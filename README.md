@@ -3,12 +3,16 @@
 Learning generalizable swarm intelligence through adaptive local rule optimization
 (18-660 Optimization final project). Python + JAX.
 
-**Status:** Phase 0 (environment), Phase 1 (maps, episodes, datasets) and
-Phase 2 (differentiable simulator, metrics, hand-tuned baseline, benchmark) are
-done. Optimizers and experiments come next.
+**Status:** Phase 0 (environment), Phase 1 (maps, episodes, datasets),
+Phase 2 (differentiable simulator, metrics, hand-tuned baseline, benchmark) and
+optimizer phase 1 (random search, CMA-ES, Bayesian optimization for the 5-D
+fixed rule) are done. Gradient-based optimizers and the full experiments come
+next.
 
 **[User guide](docs/user_guide.md)** covers setup, datasets, the simulator API,
 evaluation, animation, the hand-tuned protocol, the benchmark and the tests.
+**[Optimizer guide](docs/optimizer.md)** covers the black-box optimizers, the
+budget accounting and `optimizer.run`.
 
 ## Setup
 
@@ -62,6 +66,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m visualization.animate --split val_id --index 0 --frozen
 ```
 
+```bash
+.venv/bin/python -m optimizer.run --method cmaes --seed 0
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -72,7 +80,8 @@ settings have changed raises `StaleDatasetError` (rebuild with `--force`).
 type, trajectory plots, animations) into `results/baseline/`; `-N` sets the
 number of agents (drones) per episode.
 `benchmark` times every objective path to size the per-run budget. `animate`
-writes a GIF/MP4 of one rollout.
+writes a GIF/MP4 of one rollout. `optimizer.run` runs random search, CMA-ES or
+BO (`--method random|cmaes|bo`) on the Exp1 objective into `results/optimizer/`.
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -84,6 +93,7 @@ configs/
   hand_tuned.yaml        logged hand-tuning trials (<= 20)
   frozen.yaml            generated: hand-tuned rule and feature centering mu_z
 docs/user_guide.md       how to use everything
+docs/optimizer.md        black-box optimizers (phase 1)
 swarm/
   config.py              strict SimParams loader, config hashing, precision switch
   geometry.py            differentiable norms, clipnorm, smoothstep, swept geometry (JAX)
@@ -110,11 +120,20 @@ experiments/
   hand_tuned.py          hand-tuning protocol, lambda check, mu_z
   baseline.py            fixed rule on benchmark maps: per-scenario metrics, animations
   benchmark.py           timings, c_grad, budget planning
+optimizer/
+  problem.py             Problem (box + batched objective), analytic test functions
+  budget.py              Budget, Tracker (evals / rollouts / wall-clock), OptimizeResult
+  random_search.py       random search baseline
+  cmaes.py               CMA-ES (bounded, exact budgets, restarts)
+  bayesopt.py            GP-EI Bayesian optimization
+  swarm_problem.py       the swarm SAA loss as a Problem
+  run.py                 command line: one optimizer run with results and validation
 visualization/
   plots.py               map, episode and trajectory drawing
   animate.py             rollout animation
 tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
+tests/optimizer/phase1/  optimizer tests
 ```
 
 ## Data conventions

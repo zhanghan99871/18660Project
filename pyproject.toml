@@ -9,7 +9,7 @@ description = "Adaptive local rule optimization for collective navigation (18-66
 requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
-include = ["swarm*", "experiments*", "visualization*"]
+include = ["swarm*", "experiments*", "visualization*", "optimizer*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
