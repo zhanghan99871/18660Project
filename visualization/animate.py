@@ -3,6 +3,7 @@
     python -m visualization.animate --split val_id --index 0 --weights 2 1 1 3 3
     python -m visualization.animate --split pi_test_id --index 3 --p 0.2 --frozen
     python -m visualization.animate --split val_id --index 0 --theta-file theta.npy --controller adaptive --frozen
+    python -m visualization.animate --split test_id --index 4 -N 80 --frozen     # 80 drones
 
 Agents are colored by their dominant behavior, argmax_j |w_j f_j / nu_j|.
 Informed agents get a black outline when p < 1. The heads-up line shows time,
@@ -107,13 +108,17 @@ def main(argv: list[str] | None = None) -> None:
     import jax.numpy as jnp
 
     from swarm.controllers import ControllerSpec, logits_from_weights
-    from swarm.datasets import load_split
+    from swarm.datasets import get_split
     from swarm.model import SimSpec, episodes_from_batch, take
     from swarm.rollout import simulate
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--split", default="val_id")
     ap.add_argument("--index", type=int, default=0)
+    ap.add_argument("-N", "--n-agents", type=int,
+                    help="total number of agents (drones); regenerates the split's maps for this N")
+    ap.add_argument("--size-setting", choices=["fixed_area", "fixed_density"],
+                    help="domain size rule for -N (default: the split's own)")
     ap.add_argument("--p", type=float, default=1.0, help="informed fraction")
     ap.add_argument("--controller", default="fixed", choices=["fixed", "adaptive", "time"])
     ap.add_argument("--weights", type=float, nargs=5, help="fixed-rule behavior weights (sep ali coh goal obs)")
@@ -126,7 +131,7 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
 
     sim = load_sim_params()
-    batch, meta = load_split(args.split, sim)
+    batch, meta = get_split(args.split, sim, n_agents=args.n_agents, size_setting=args.size_setting)
     ep = take(episodes_from_batch(batch, p=args.p), args.index)
     spec = SimSpec(sim, ControllerSpec(args.controller), hard=args.soft_eta is None, horizon=meta["horizon"])
     frozen = load_frozen() if args.frozen else None
@@ -147,9 +152,10 @@ def main(argv: list[str] | None = None) -> None:
         theta = warm_start(theta, spec.controller)
     traj = simulate(theta, ep, spec, args.soft_eta or 0.0, mu_z)
     scenario = meta["map_scenarios"][int(batch.map_index[args.index])]
-    out = args.out or Path("results/animations") / f"{args.split}_{args.index}_{args.controller}.gif"
+    n = batch.n_agents
+    out = args.out or Path("results/animations") / f"{args.split}_N{n}_{args.index}_{args.controller}.gif"
     path = animate(traj, ep, sim, out, stride=args.stride,
-                   title=f"{args.split} #{args.index} ({scenario}), {args.controller}, p={args.p}")
+                   title=f"{args.split} #{args.index} ({scenario}), N={n}, {args.controller}, p={args.p}")
     print(f"wrote {path}")
 
 

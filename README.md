@@ -51,6 +51,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 ```
 
 ```bash
+.venv/bin/python -m experiments.baseline -N 60
+```
+
+```bash
 .venv/bin/python -m experiments.benchmark
 ```
 
@@ -65,7 +69,8 @@ settings have changed raises `StaleDatasetError` (rebuild with `--force`).
 `preview_maps` renders every scenario type to `results/figures/map_preview.png`.
 `hand_tuned` runs the logged hand-tuning trials and writes `configs/frozen.yaml`.
 `baseline` runs the hand-tuned fixed rule on the test maps (metrics per scenario
-type, trajectory plots, animations) into `results/baseline/`.
+type, trajectory plots, animations) into `results/baseline/`; `-N` sets the
+number of agents (drones) per episode.
 `benchmark` times every objective path to size the per-run budget. `animate`
 writes a GIF/MP4 of one rollout.
 `data/` and `results/` are gitignored.

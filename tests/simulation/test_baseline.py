@@ -92,3 +92,21 @@ def test_pick_worst_prefers_failures():
     assert baseline.pick_episodes(m, scen, 1, "first") == [0, 2]
     assert baseline.pick_episodes(m, scen, 1, "worst") == [1, 3]
     assert baseline.pick_episodes(m, scen, 2, "worst") == [0, 1, 2, 3]
+
+
+def test_number_of_agents_option(tiny_data, tmp_path):
+    run_dir = _run(tiny_data, tmp_path, "--weights", *HAND, "-N", "12", "--indices", "0")
+    split = json.loads((run_dir / "summary.json").read_text())["splits"]["tiny_base"]
+    assert split["n_agents"] == 12 and split["regenerated"] is True
+    with open(run_dir / "episodes.csv") as fh:
+        rows = list(csv.DictReader(fh))
+    assert {r["n_agents"] for r in rows} == {"12"}
+    assert [p.name for p in (run_dir / "animations").glob("*.gif")][0].startswith("tiny_base_N12_000_")
+
+    own = _run(tiny_data, tmp_path, "--weights", *HAND, "-N", "8", "--no-animate", "--indices", "0")
+    assert json.loads((own / "summary.json").read_text())["splits"]["tiny_base"]["regenerated"] is False
+
+
+def test_too_many_agents_for_fixed_area_suggests_fixed_density(tiny_data, tmp_path):
+    with pytest.raises(SystemExit, match="fixed_density"):
+        _run(tiny_data, tmp_path, "--weights", *HAND, "-N", "1000", "--no-animate")

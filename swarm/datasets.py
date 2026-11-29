@@ -322,3 +322,38 @@ def is_current(name: str, sim: SimParams, cfg: DataConfig, directory: str | Path
     except (FileNotFoundError, StaleDatasetError):
         return False
     return True
+
+
+def get_split(
+    name: str,
+    sim: SimParams,
+    cfg: DataConfig | None = None,
+    directory: str | Path = DATA_ROOT,
+    n_agents: int | None = None,
+    size_setting: str | None = None,
+) -> tuple[EpisodeBatch, dict[str, Any]]:
+    """A split as cached, or regenerated in memory with another swarm size N.
+
+    Map layout depends on N (start-box size, goal radius R_g ~ sqrt(N), and for
+    fixed density the domain side and horizon), so a different N regenerates
+    every map. It keeps the split's own seeds, mixture, map and episode counts,
+    and roles. Asking for the split's own N and size setting returns the cached
+    split. Regenerated splits are never written to disk, so the cached common
+    random numbers stay untouched.
+
+    Raises RuntimeError if some map is infeasible at this N (e.g. a large swarm
+    at fixed area); size_setting="fixed_density" scales the domain instead.
+    """
+    cfg = cfg or load_data_config()
+    spec = cfg.split(name)
+    n = spec.n_agents if n_agents is None else int(n_agents)
+    setting = spec.size_setting if size_setting is None else size_setting
+    if n < 1:
+        raise ValueError(f"n_agents must be >= 1, got {n}")
+    if (n, setting) == (spec.n_agents, spec.size_setting):
+        return load_split(name, sim, cfg, directory)
+    batch, meta = build_split(dataclasses.replace(spec, n_agents=n, size_setting=setting), sim, cfg)
+    meta["regenerated"] = True
+    meta["cached_n_agents"] = spec.n_agents
+    meta["cached_size_setting"] = spec.size_setting
+    return batch, meta

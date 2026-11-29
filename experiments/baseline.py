@@ -6,6 +6,8 @@
     python -m experiments.baseline --splits pi_test_id --p 0.2
     python -m experiments.baseline --weights 2 1 1 3 3 --tag literature_default
     python -m experiments.baseline --splits test_id --indices 0,7,42
+    python -m experiments.baseline -N 50                    # 50 drones per episode
+    python -m experiments.baseline -N 200 --size-setting fixed_density
     python -m experiments.baseline --no-animate             # metrics and trajectory plots only
 
 By default the rule is the frozen hand-tuned one (configs/frozen.yaml, fixed
@@ -13,6 +15,13 @@ controller, 5 logits). Every episode of every split is evaluated on the hard
 simulator. A few maps per split are then rendered: `--per-scenario` per scenario
 type, picked as the first or the worst episodes of that type, or exactly the
 `--indices` given.
+
+`-N` sets the total number of agents (drones) per episode. Cached splits have a
+fixed N, so another N regenerates the split's maps in memory with the same
+seeds and scenario mix (start box and goal radius grow with N). The cache is
+not touched, and the split's own N gives exactly the cached episodes. Large
+swarms don't fit the 10 x 10 domain: use `--size-setting fixed_density`, which
+scales the domain side and horizon by sqrt(N / 30).
 
 Output in results/baseline/<timestamp>[_tag]/:
     summary.json       metrics per split, overall and per scenario type
@@ -43,7 +52,7 @@ import numpy as np  # noqa: E402
 from experiments.common import make_run_dir  # noqa: E402
 from swarm.config import DATA_ROOT  # noqa: E402
 from swarm.controllers import ControllerSpec, logits_from_weights, weights_from_logits  # noqa: E402
-from swarm.datasets import load_data_config, load_split  # noqa: E402
+from swarm.datasets import get_split, load_data_config  # noqa: E402
 from swarm.metrics import EpisodeMetrics, evaluate, summarize  # noqa: E402
 from swarm.model import SimSpec, episodes_from_batch, take  # noqa: E402
 from swarm.rollout import simulate  # noqa: E402
@@ -59,6 +68,10 @@ def _parse(argv):
     ap.add_argument("--splits", default="test_id,test_ood", help="comma-separated split names")
     ap.add_argument("--weights", type=float, nargs=5, metavar="W",
                     help="behavior weights (sep ali coh goal obs); default: frozen hand-tuned rule")
+    ap.add_argument("-N", "--n-agents", type=int,
+                    help="total number of agents (drones) per episode; default: the split's own N")
+    ap.add_argument("--size-setting", choices=["fixed_area", "fixed_density"],
+                    help="domain size rule for -N: keep 10x10 or scale with sqrt(N/30) (default: the split's own)")
     ap.add_argument("--p", type=float, default=1.0, help="informed fraction")
     ap.add_argument("--per-scenario", type=int, default=1, help="maps to render per scenario type")
     ap.add_argument("--pick", choices=["first", "worst"], default="first",
@@ -122,8 +135,18 @@ def main(argv: list[str] | None = None) -> Path:
     summary = {"weights": [float(v) for v in weights], "logits": [float(v) for v in b],
                "rule_source": source, "p": args.p, "splits": {}}
     rows, panels = [], []
+    if args.n_agents is not None and args.n_agents < 1:
+        raise SystemExit("-N must be at least 1")
     for split in splits:
-        batch, meta = load_split(split, sim, cfg, args.data_dir)
+        try:
+            batch, meta = get_split(split, sim, cfg, args.data_dir, args.n_agents, args.size_setting)
+        except RuntimeError as err:
+            raise SystemExit(f"{split}: cannot generate maps for N={args.n_agents} ({err}). "
+                             "Try --size-setting fixed_density for large swarms.") from err
+        n_agents = batch.n_agents
+        if meta.get("regenerated"):
+            print(f"{split}: regenerated {meta['n_maps']} maps for N={n_agents} "
+                  f"({meta['spec']['size_setting']}, domain {meta['world_size'][0]:.1f}, T={meta['horizon']})")
         eps = episodes_from_batch(batch, p=args.p)
         horizon = args.horizon or meta["horizon"]
         spec = SimSpec(sim, ControllerSpec("fixed"), hard=True, horizon=horizon)
@@ -131,7 +154,10 @@ def main(argv: list[str] | None = None) -> Path:
         scenarios = [meta["map_scenarios"][int(i)] for i in batch.map_index]
 
         by_scenario = {s: summarize(subset(m, [x == s for x in scenarios]), spec) for s in dict.fromkeys(scenarios)}
-        summary["splits"][split] = {"n_agents": batch.n_agents, "horizon": horizon,
+        summary["splits"][split] = {"n_agents": n_agents, "horizon": horizon,
+                                    "size_setting": meta["spec"]["size_setting"],
+                                    "world_size": meta["world_size"],
+                                    "regenerated": bool(meta.get("regenerated", False)),
                                     "overall": summarize(m, spec), "by_scenario": by_scenario}
 
         if indices is not None:
@@ -148,8 +174,8 @@ def main(argv: list[str] | None = None) -> Path:
             traj = simulate(theta, ep, spec)
             panels.append((split, i, scenarios[i], ep, traj, m))
             if not args.no_animate:
-                out = anim_dir / f"{split}_{i:03d}_{scenarios[i]}.{args.format}"
-                title = f"{split} #{i} ({scenarios[i]}), hand-tuned fixed rule, p={args.p}"
+                out = anim_dir / f"{split}_N{n_agents}_{i:03d}_{scenarios[i]}.{args.format}"
+                title = f"{split} #{i} ({scenarios[i]}), N={n_agents}, fixed rule, p={args.p}"
                 animate(traj, ep, sim, out, stride=args.stride, fps=args.fps, title=title)
                 animated[i] = str(out.relative_to(run_dir))
                 print(f"  rendered {out.relative_to(run_dir)}")
@@ -157,7 +183,7 @@ def main(argv: list[str] | None = None) -> Path:
         dt = sim.simulation.dt
         for i in range(batch.n_episodes):
             rows.append({
-                "split": split, "index": i, "map_index": int(batch.map_index[i]),
+                "split": split, "n_agents": n_agents, "index": i, "map_index": int(batch.map_index[i]),
                 "episode_index": int(batch.episode_index[i]), "scenario": scenarios[i],
                 "success": bool(m.success[i]), "collision_free": bool(m.collision_free[i]),
                 "success_and_collision_free": bool(m.success[i]) and bool(m.collision_free[i]),
@@ -191,7 +217,7 @@ def _trajectory_grid(panels, path: Path) -> None:
     for ax in axes.flat[len(panels):]:
         ax.axis("off")
     for ax, (split, i, scenario, ep, traj, m) in zip(axes.flat, panels):
-        title = (f"{split} #{i} {scenario}\narrival={float(m.arrival[i]):.2f} "
+        title = (f"{split} #{i} {scenario} N={ep.x0.shape[0]}\narrival={float(m.arrival[i]):.2f} "
                  f"success={'Y' if bool(m.success[i]) else 'N'} "
                  f"coll-free={'Y' if bool(m.collision_free[i]) else 'N'}")
         draw_trajectory(ax, ep, traj, title)
@@ -201,7 +227,7 @@ def _trajectory_grid(panels, path: Path) -> None:
 
 
 def _print_table(summary: dict) -> None:
-    head = f"\n{'split':28s} {'scenario':18s} {'n':>4s} " + " ".join(
+    head = f"\n{'split':28s} {'N':>4s} {'scenario':18s} {'eps':>4s} " + " ".join(
         f"{k.replace('success_and_collision_free', 'succ&cf').replace('_rate', '').replace('completion_time_s', 'compl_s'):>11s}"
         for k in TABLE_KEYS)
     print(head)
@@ -209,7 +235,7 @@ def _print_table(summary: dict) -> None:
     for split, s in summary["splits"].items():
         for name, block in [("ALL", s["overall"]), *s["by_scenario"].items()]:
             vals = " ".join(f"{block[k]:11.3f}" for k in TABLE_KEYS)
-            print(f"{split:28s} {name:18s} {block['episodes']:4d} {vals}")
+            print(f"{split:28s} {s['n_agents']:4d} {name:18s} {block['episodes']:4d} {vals}")
 
 
 if __name__ == "__main__":

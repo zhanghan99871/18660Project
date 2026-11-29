@@ -110,6 +110,26 @@ meta["horizon"], meta["map_scenarios"][0]
 different splits with the same N and T share one compiled function.
 `batch.role` marks Exp3 adaptation (0) and evaluation (1) episodes.
 
+**Other swarm sizes.** Each cached split has a fixed number of agents (drones):
+30, or 20/50/100 for the scale sets. `get_split` returns the same split with
+any N:
+
+```python
+from swarm.datasets import get_split
+
+batch80, meta80 = get_split("test_id", sim, n_agents=80)       # regenerated in memory
+batch200, meta200 = get_split("test_id", sim, n_agents=200, size_setting="fixed_density")
+```
+
+The maps are regenerated with the split's own seeds, scenario mix, map and
+episode counts. They can't stay identical across N, because the start box and
+the goal radius R_g = 0.8 r_sep √N grow with N. The result is never written to
+disk, and asking for the split's own N returns the cached split exactly.
+
+The 10 × 10 domain fits up to roughly N = 100–150 agents. Larger swarms raise
+`RuntimeError` (no feasible map); use `size_setting="fixed_density"`, which
+scales the domain side and horizon by √(N/30).
+
 ## 4. Running the simulator
 
 ### 4.1 The simulation spec
@@ -239,6 +259,13 @@ python -m visualization.animate --split pi_test_id --index 3 --p 0.2 --frozen
 python -m visualization.animate --split val_id --index 5 --weights 1.5 1.0 0.3 0.7 3.9 --out results/animations/demo.mp4
 ```
 
+```bash
+python -m visualization.animate --split test_id --index 4 -N 80 --frozen
+```
+
+`-N` sets the number of agents (drones), regenerating the map as described in
+section 3. Add `--size-setting fixed_density` for large swarms.
+
 Agents are colored by their dominant behavior, and informed agents get a black
 outline when p < 1. The heads-up line shows time, arrival fraction, contacts so
 far and the current minimum clearance. GIF output needs nothing extra; `.mp4`
@@ -305,10 +332,22 @@ python -m experiments.baseline --weights 2 1 1 3 3 --tag literature_default
 python -m experiments.baseline --splits test_id --indices 0,7,42 --format mp4
 ```
 
+To set the number of agents (drones) per episode:
+
+```bash
+python -m experiments.baseline -N 60
+```
+
+```bash
+python -m experiments.baseline -N 200 --size-setting fixed_density
+```
+
 | Option | Meaning (default) |
 |---|---|
 | `--splits` | Comma-separated splits (`test_id,test_ood`); any split from section 3 works, including scale and PI sets |
 | `--weights W W W W W` | Behavior weights for (sep, ali, coh, goal, obs) (the frozen hand-tuned rule) |
+| `-N`, `--n-agents` | Agents (drones) per episode; any other value regenerates each split's maps for that N, as in section 3 (the split's own N) |
+| `--size-setting fixed_area\|fixed_density` | With `-N`: keep the 10 × 10 domain, or scale it and the horizon by √(N/30) (the split's own setting) |
 | `--p` | Informed fraction (1.0) |
 | `--per-scenario` | Maps rendered per scenario type (1) |
 | `--pick first\|worst` | Render the first episodes of each type, or the failures with the highest task loss (first) |
@@ -322,10 +361,10 @@ Output goes to `results/baseline/<timestamp>[_tag]/`:
 
 | File | Contents |
 |---|---|
-| `summary.json` | Rule weights and logits, then per split: N, horizon, `overall` and `by_scenario` summaries (the `summarize` fields from section 5) |
-| `episodes.csv` | One row per episode: scenario, success, collision-free, arrival, contact events, min clearance, deadlock, completion time, task loss, animation file |
+| `summary.json` | Rule weights and logits, then per split: N, horizon, size setting, domain size, whether it was regenerated, plus `overall` and `by_scenario` summaries (the `summarize` fields from section 5) |
+| `episodes.csv` | One row per episode: N, scenario, success, collision-free, arrival, contact events, min clearance, deadlock, completion time, task loss, animation file |
 | `trajectories.png` | Static paths of every selected episode: hollow = start, dark = arrived, red = did not arrive |
-| `animations/` | `<split>_<index>_<scenario>.gif` with dominant-behavior colors and a heads-up line |
+| `animations/` | `<split>_N<N>_<index>_<scenario>.gif` with dominant-behavior colors and a heads-up line |
 | `config.yaml`, `meta.json` | Exact options, git commit, versions |
 
 It also prints a table with one row per split and scenario type. Current
@@ -342,6 +381,13 @@ results for the hand-tuned rule:
 | | dense random | 0.15 | 0.77 | 0.92 |
 | | large obstacles | 0.88 | 0.97 | 0.97 |
 | | narrow bottleneck | 0.00 | 0.09 | 0.55 |
+
+With other swarm sizes on `test_id`:
+
+| N | Success & collision-free | Success | Arrival |
+|---|---|---|---|
+| 60 (fixed area) | 0.40 | 0.89 | 0.96 |
+| 200 (fixed density, 25.8 × 25.8, T = 1033) | 0.25 | 0.84 | 0.94 |
 
 From Python, `experiments.baseline.main([...])` takes the same arguments and
 returns the results folder.
@@ -402,7 +448,7 @@ The full suite takes about a minute. Data and infrastructure tests live in
 | `test_rollout.py` | Autodiff vs central differences (§9.4 P4, hard and soft), checkpointing, population = loop, leakage in the full control law |
 | `test_metrics.py` | Tangency with tolerance, event counting, completion and dwell, deadlock, Δt/2 check |
 | `test_frozen.py` | `configs/frozen.yaml` is consistent with the search box |
-| `test_baseline.py` | `experiments.baseline` end to end on a tiny dataset: outputs, per-scenario summaries, episode selection |
+| `test_baseline.py` | `experiments.baseline` end to end on a tiny dataset: outputs, per-scenario summaries, episode selection, `-N` |
 
 Fixtures: `tests/conftest.py` applies to both folders; it enables float64 and
 provides `sim`, `data_cfg` and `make_map`. `tests/simulation/conftest.py` adds
