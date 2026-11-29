@@ -10,6 +10,7 @@ from swarm.datasets import (
     StaleDatasetError,
     assign_scenarios,
     build_split,
+    get_split,
     is_current,
     load_split,
     parse_data_config,
@@ -195,3 +196,45 @@ def test_settings_that_do_not_affect_data_keep_the_cache_valid(tiny, sim, tiny_c
 def test_missing_split_raises(sim, tiny_cfg, tmp_path):
     with pytest.raises(FileNotFoundError):
         load_split("tiny", sim, tiny_cfg, tmp_path)
+
+
+# --------------------------------------------------------------------------- #
+# Other swarm sizes (get_split)
+# --------------------------------------------------------------------------- #
+def test_get_split_uses_the_cache_for_the_splits_own_size(tiny, sim, tiny_cfg, tmp_path):
+    batch, meta = tiny
+    save_split(batch, meta, tmp_path)
+    for kwargs in ({}, {"n_agents": 12}, {"n_agents": 12, "size_setting": "fixed_area"}):
+        same, m = get_split("tiny", sim, tiny_cfg, tmp_path, **kwargs)
+        assert "regenerated" not in m
+        for a, b in zip(batch, same):
+            np.testing.assert_array_equal(a, b)
+
+
+def test_get_split_regenerates_other_sizes_without_touching_the_cache(tiny, sim, tiny_cfg, tmp_path):
+    batch, meta = tiny
+    save_split(batch, meta, tmp_path)
+    big, m = get_split("tiny", sim, tiny_cfg, tmp_path, n_agents=20)
+    assert big.n_agents == 20 and m["regenerated"] and m["cached_n_agents"] == 12
+    # same structure: maps, episodes per map, roles and scenario mix
+    np.testing.assert_array_equal(big.map_index, batch.map_index)
+    np.testing.assert_array_equal(big.role, batch.role)
+    assert m["map_scenarios"] == meta["map_scenarios"]
+    np.testing.assert_allclose(big.goal_radius, sim.goal_radius(20))
+    again, _ = get_split("tiny", sim, tiny_cfg, tmp_path, n_agents=20)
+    for a, b in zip(big, again):                       # deterministic
+        np.testing.assert_array_equal(a, b)
+    cached, _ = load_split("tiny", sim, tiny_cfg, tmp_path)
+    for a, b in zip(batch, cached):                    # cache unchanged
+        np.testing.assert_array_equal(a, b)
+
+
+def test_get_split_size_setting_and_errors(tiny, sim, tiny_cfg, tmp_path):
+    batch, meta = tiny
+    save_split(batch, meta, tmp_path)
+    dense, m = get_split("tiny", sim, tiny_cfg, tmp_path, n_agents=120, size_setting="fixed_density")
+    assert m["world_size"] == pytest.approx([20.0, 20.0]) and m["horizon"] == 800
+    with pytest.raises(ValueError, match=">= 1"):
+        get_split("tiny", sim, tiny_cfg, tmp_path, n_agents=0)
+    with pytest.raises(RuntimeError, match="no feasible map"):
+        get_split("tiny", sim, tiny_cfg, tmp_path, n_agents=1000)   # does not fit 10 x 10
