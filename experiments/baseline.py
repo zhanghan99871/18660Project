@@ -107,6 +107,122 @@ def pick_episodes(m: EpisodeMetrics, scenarios: list[str], per_scenario: int, ho
     return sorted(chosen)
 
 
+def run_rule(
+    theta,
+    controller: ControllerSpec,
+    sim,
+    cfg,
+    splits: list[str],
+    out_dir: Path,
+    *,
+    data_dir: Path = DATA_ROOT,
+    n_agents: int | None = None,
+    size_setting: str | None = None,
+    p: float = 1.0,
+    horizon: int | None = None,
+    per_scenario: int = 1,
+    pick: str = "first",
+    indices: list[int] | None = None,
+    chosen_by_split: dict[str, list[int]] | None = None,
+    animate_on: bool = True,
+    fmt: str = "gif",
+    stride: int = 4,
+    fps: int = 15,
+    label: str = "",
+    rule_name: str = "fixed rule",
+) -> tuple[dict, list[dict], dict[str, list[int]]]:
+    """Evaluate one rule on every episode of `splits`, then plot and animate a selection.
+
+    theta / controller: any fixed-controller parameter vector and its spec (masks allowed).
+    Episodes to render: `chosen_by_split` if given, else `indices`, else
+    `per_scenario` per scenario type picked by `pick`. Animations go to
+    out_dir/animations/[label_]<split>_N<N>_<index>_<scenario>.<fmt> and the
+    trajectory panels to out_dir/trajectories[_label].png.
+
+    Returns (per-split summaries, per-episode rows, rendered indices per split).
+    """
+    theta = jnp.asarray(theta)
+    if n_agents is not None and n_agents < 1:
+        raise SystemExit("-N must be at least 1")
+    prefix = f"{label}_" if label else ""
+    anim_dir = out_dir / "animations"
+    splits_summary, rows, panels, chosen_all = {}, [], [], {}
+    for split in splits:
+        try:
+            batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
+        except RuntimeError as err:
+            raise SystemExit(f"{split}: cannot generate maps for N={n_agents} ({err}). "
+                             "Try --size-setting fixed_density for large swarms.") from err
+        n = batch.n_agents
+        if meta.get("regenerated"):
+            print(f"{split}: regenerated {meta['n_maps']} maps for N={n} "
+                  f"({meta['spec']['size_setting']}, domain {meta['world_size'][0]:.1f}, T={meta['horizon']})")
+        eps = episodes_from_batch(batch, p=p)
+        T = horizon or meta["horizon"]
+        spec = SimSpec(sim, controller, hard=True, horizon=T)
+        m = evaluate(theta, eps, spec)
+        scenarios = [meta["map_scenarios"][int(i)] for i in batch.map_index]
+
+        by_scenario = {s: summarize(subset(m, [x == s for x in scenarios]), spec) for s in dict.fromkeys(scenarios)}
+        splits_summary[split] = {"n_agents": n, "horizon": T,
+                                 "size_setting": meta["spec"]["size_setting"],
+                                 "world_size": meta["world_size"],
+                                 "regenerated": bool(meta.get("regenerated", False)),
+                                 "overall": summarize(m, spec), "by_scenario": by_scenario}
+
+        if chosen_by_split is not None:
+            chosen = list(chosen_by_split.get(split, []))
+        elif indices is not None:
+            chosen = list(indices)
+        else:
+            chosen = pick_episodes(m, scenarios, per_scenario, pick)
+        bad = [i for i in chosen if not 0 <= i < batch.n_episodes]
+        if bad:
+            raise SystemExit(f"{split}: indices {bad} out of range (0..{batch.n_episodes - 1})")
+        chosen_all[split] = chosen
+
+        animated = {}
+        for i in chosen:
+            ep = take(eps, i)
+            traj = simulate(theta, ep, spec)
+            panels.append((split, i, scenarios[i], ep, traj, m))
+            if animate_on:
+                out = anim_dir / f"{prefix}{split}_N{n}_{i:03d}_{scenarios[i]}.{fmt}"
+                title = f"{split} #{i} ({scenarios[i]}), N={n}, {rule_name}, p={p}"
+                animate(traj, ep, sim, out, stride=stride, fps=fps, title=title)
+                animated[i] = str(out.relative_to(out_dir))
+                print(f"  rendered {out.relative_to(out_dir)}")
+
+        dt = sim.simulation.dt
+        for i in range(batch.n_episodes):
+            rows.append({
+                "split": split, "n_agents": n, "index": i, "map_index": int(batch.map_index[i]),
+                "episode_index": int(batch.episode_index[i]), "scenario": scenarios[i],
+                "success": bool(m.success[i]), "collision_free": bool(m.collision_free[i]),
+                "success_and_collision_free": bool(m.success[i]) and bool(m.collision_free[i]),
+                "arrival": round(float(m.arrival[i]), 4),
+                "arrival_uninformed": round(float(m.arrival_uninformed[i]), 4),
+                "pair_events": int(m.pair_events[i]), "obstacle_events": int(m.obstacle_events[i]),
+                "wall_events": int(m.wall_events[i]), "min_clearance": round(float(m.min_clearance[i]), 4),
+                "deadlock": round(float(m.deadlock[i]), 4), "completed": bool(m.completed[i]),
+                "completion_time_s": round(float(m.completion_step[i]) * dt, 3),
+                "energy": round(float(m.energy[i]), 4), "task_loss": round(float(m.loss.total[i]), 6),
+                "animation": animated.get(i, ""),
+            })
+    if panels:
+        _trajectory_grid(panels, out_dir / f"trajectories{'_' + label if label else ''}.png")
+    return splits_summary, rows, chosen_all
+
+
+def write_outputs(out_dir: Path, summary: dict, rows: list[dict]) -> None:
+    with open(out_dir / "summary.json", "w") as fh:
+        json.dump(summary, fh, indent=2)
+    with open(out_dir / "episodes.csv", "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main(argv: list[str] | None = None) -> Path:
     args = _parse(argv)
     sim = load_sim_params()
@@ -122,90 +238,23 @@ def main(argv: list[str] | None = None) -> Path:
     if np.any(b < lo) or np.any(b > hi):
         raise SystemExit(f"logits {b.round(2)} leave the search box [{lo}, {hi}]")
     weights = weights_from_logits(b, w_max)
-    theta = jnp.asarray(b)
     splits = [s.strip() for s in args.splits.split(",") if s.strip()]
     indices = [int(i) for i in args.indices.split(",")] if args.indices else None
 
     run_cfg = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
     run_cfg |= {"weights": [float(v) for v in weights], "logits": [float(v) for v in b], "rule_source": source}
     run_dir = make_run_dir("baseline", run_cfg, args.results_root, args.tag)
-    anim_dir = run_dir / "animations"
 
     print(f"rule ({source}): weights {np.round(weights, 3).tolist()}  (sep ali coh goal obs)")
+    splits_summary, rows, _ = run_rule(
+        b, ControllerSpec("fixed"), sim, cfg, splits, run_dir, data_dir=args.data_dir,
+        n_agents=args.n_agents, size_setting=args.size_setting, p=args.p, horizon=args.horizon,
+        per_scenario=args.per_scenario, pick=args.pick, indices=indices, animate_on=not args.no_animate,
+        fmt=args.format, stride=args.stride, fps=args.fps)
     summary = {"weights": [float(v) for v in weights], "logits": [float(v) for v in b],
-               "rule_source": source, "p": args.p, "splits": {}}
-    rows, panels = [], []
-    if args.n_agents is not None and args.n_agents < 1:
-        raise SystemExit("-N must be at least 1")
-    for split in splits:
-        try:
-            batch, meta = get_split(split, sim, cfg, args.data_dir, args.n_agents, args.size_setting)
-        except RuntimeError as err:
-            raise SystemExit(f"{split}: cannot generate maps for N={args.n_agents} ({err}). "
-                             "Try --size-setting fixed_density for large swarms.") from err
-        n_agents = batch.n_agents
-        if meta.get("regenerated"):
-            print(f"{split}: regenerated {meta['n_maps']} maps for N={n_agents} "
-                  f"({meta['spec']['size_setting']}, domain {meta['world_size'][0]:.1f}, T={meta['horizon']})")
-        eps = episodes_from_batch(batch, p=args.p)
-        horizon = args.horizon or meta["horizon"]
-        spec = SimSpec(sim, ControllerSpec("fixed"), hard=True, horizon=horizon)
-        m = evaluate(theta, eps, spec)
-        scenarios = [meta["map_scenarios"][int(i)] for i in batch.map_index]
-
-        by_scenario = {s: summarize(subset(m, [x == s for x in scenarios]), spec) for s in dict.fromkeys(scenarios)}
-        summary["splits"][split] = {"n_agents": n_agents, "horizon": horizon,
-                                    "size_setting": meta["spec"]["size_setting"],
-                                    "world_size": meta["world_size"],
-                                    "regenerated": bool(meta.get("regenerated", False)),
-                                    "overall": summarize(m, spec), "by_scenario": by_scenario}
-
-        if indices is not None:
-            bad = [i for i in indices if not 0 <= i < batch.n_episodes]
-            if bad:
-                raise SystemExit(f"{split}: indices {bad} out of range (0..{batch.n_episodes - 1})")
-            chosen = indices
-        else:
-            chosen = pick_episodes(m, scenarios, args.per_scenario, args.pick)
-
-        animated = {}
-        for i in chosen:
-            ep = take(eps, i)
-            traj = simulate(theta, ep, spec)
-            panels.append((split, i, scenarios[i], ep, traj, m))
-            if not args.no_animate:
-                out = anim_dir / f"{split}_N{n_agents}_{i:03d}_{scenarios[i]}.{args.format}"
-                title = f"{split} #{i} ({scenarios[i]}), N={n_agents}, fixed rule, p={args.p}"
-                animate(traj, ep, sim, out, stride=args.stride, fps=args.fps, title=title)
-                animated[i] = str(out.relative_to(run_dir))
-                print(f"  rendered {out.relative_to(run_dir)}")
-
-        dt = sim.simulation.dt
-        for i in range(batch.n_episodes):
-            rows.append({
-                "split": split, "n_agents": n_agents, "index": i, "map_index": int(batch.map_index[i]),
-                "episode_index": int(batch.episode_index[i]), "scenario": scenarios[i],
-                "success": bool(m.success[i]), "collision_free": bool(m.collision_free[i]),
-                "success_and_collision_free": bool(m.success[i]) and bool(m.collision_free[i]),
-                "arrival": round(float(m.arrival[i]), 4),
-                "arrival_uninformed": round(float(m.arrival_uninformed[i]), 4),
-                "pair_events": int(m.pair_events[i]), "obstacle_events": int(m.obstacle_events[i]),
-                "wall_events": int(m.wall_events[i]), "min_clearance": round(float(m.min_clearance[i]), 4),
-                "deadlock": round(float(m.deadlock[i]), 4), "completed": bool(m.completed[i]),
-                "completion_time_s": round(float(m.completion_step[i]) * dt, 3),
-                "energy": round(float(m.energy[i]), 4), "task_loss": round(float(m.loss.total[i]), 6),
-                "animation": animated.get(i, ""),
-            })
-
-    with open(run_dir / "summary.json", "w") as fh:
-        json.dump(summary, fh, indent=2)
-    with open(run_dir / "episodes.csv", "w", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    if panels:
-        _trajectory_grid(panels, run_dir / "trajectories.png")
-    _print_table(summary)
+               "rule_source": source, "p": args.p, "splits": splits_summary}
+    write_outputs(run_dir, summary, rows)
+    print_table(splits_summary)
     print(f"\nresults: {run_dir}")
     return run_dir
 
@@ -226,13 +275,15 @@ def _trajectory_grid(panels, path: Path) -> None:
     plt.close(fig)
 
 
-def _print_table(summary: dict) -> None:
+def print_table(splits_summary: dict, title: str | None = None) -> None:
     head = f"\n{'split':28s} {'N':>4s} {'scenario':18s} {'eps':>4s} " + " ".join(
         f"{k.replace('success_and_collision_free', 'succ&cf').replace('_rate', '').replace('completion_time_s', 'compl_s'):>11s}"
         for k in TABLE_KEYS)
+    if title:
+        print(f"\n{title}")
     print(head)
     print("-" * len(head))
-    for split, s in summary["splits"].items():
+    for split, s in splits_summary.items():
         for name, block in [("ALL", s["overall"]), *s["by_scenario"].items()]:
             vals = " ".join(f"{block[k]:11.3f}" for k in TABLE_KEYS)
             print(f"{split:28s} {s['n_agents']:4d} {name:18s} {block['episodes']:4d} {vals}")

@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> Path:
     print(f"best weights (sep ali coh goal obs): {np.round(weights, 3).tolist()}")
 
     if args.validate and args.validate.lower() != "none":
-        report = validate(b, controller, args, sim, cfg)
+        report = validate(result.x_best, controller, args, sim, cfg)
         with open(run_dir / "validation.json", "w") as fh:
             json.dump(report, fh, indent=2)
         keys = ("success_and_collision_free", "success_rate", "collision_free_rate", "arrival", "task_loss")
@@ -139,16 +139,16 @@ def main(argv: list[str] | None = None) -> Path:
     return run_dir
 
 
-def validate(b_opt: np.ndarray, controller: ControllerSpec, args, sim, cfg) -> dict:
-    """Evaluate the optimized rule and the hand-tuned rule on the validation split."""
+def validate(theta: np.ndarray, controller: ControllerSpec, args, sim, cfg) -> dict:
+    """Evaluate the optimized rule (theta under its own mask) and the hand-tuned rule."""
     batch, meta = get_split(args.validate, sim, cfg, args.data_dir, args.n_agents, args.size_setting)
     eps = episodes_from_batch(batch, p=args.p)
-    spec = SimSpec(sim, ControllerSpec("fixed", controller.mask), horizon=args.horizon or meta["horizon"])
+    spec = SimSpec(sim, controller, horizon=args.horizon or meta["horizon"])
     hand = load_frozen()["b_hand"]
     return {
         "split": args.validate,
         "episodes": batch.n_episodes,
-        "optimized": summarize(evaluate(jnp.asarray(b_opt), eps, spec), spec),
+        "optimized": summarize(evaluate(jnp.asarray(theta), eps, spec), spec),
         "hand_tuned": summarize(evaluate(jnp.asarray(hand), eps, spec.replace(
             controller=ControllerSpec("fixed"))), spec),
     }

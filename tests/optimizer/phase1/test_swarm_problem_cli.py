@@ -113,3 +113,11 @@ def test_run_ablation_mask(tiny_swarm_data, tmp_path):
     w = result["info"]["weights"]
     assert w[1] == 0.0 and w[2] == 0.0 and all(v > 0 for v in (w[0], w[3], w[4]))
     assert not (run_dir / "validation.json").exists()
+
+
+def test_run_ablation_mask_with_validation(tiny_swarm_data, tmp_path):
+    """Regression: validation used to pass all 5 logits to the 3-parameter masked controller."""
+    run_dir = _run(tiny_swarm_data, tmp_path, "--method", "random", "--evals", "4", "--mask", "no_alignment")
+    report = json.loads((run_dir / "validation.json").read_text())
+    assert 0.0 <= report["optimized"]["arrival"] <= 1.0
+    assert len(json.loads((run_dir / "result.json").read_text())["x_best"]) == 4

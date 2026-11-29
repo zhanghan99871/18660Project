@@ -24,10 +24,11 @@ Contents:
 3. The swarm objective
 4. Methods
 5. Command line
-6. Python API
-7. Measured Exp1 runs
-8. Tests
-9. Not in this phase
+6. Evaluating and animating a run
+7. Python API
+8. Measured Exp1 runs
+9. Tests
+10. Not in this phase
 
 ---
 
@@ -42,6 +43,7 @@ optimizer/
   bayesopt.py        bayesopt(problem, budget, seed, ...), expected_improvement
   swarm_problem.py   swarm_problem(...): the simulator's SAA loss as a Problem
   run.py             command line: one run, results folder, convergence plot, validation
+  eval.py            command line: evaluate and animate the best rule of a run (latest by default)
 tests/optimizer/phase1/
 ```
 
@@ -204,13 +206,78 @@ Output goes to `results/optimizer/<method>/<timestamp>_seed<S>[_tag]/`:
 | `validation.json` | `summarize` metrics (user guide §5) of the optimized and the hand-tuned rule on `--validate` |
 | `config.yaml`, `meta.json` | exact options, git commit, versions |
 
-To watch the result, pass its weights to the baseline runner or the animation:
+To watch the result, use `optimizer.eval` (next section).
+
+## 6. Evaluating and animating a run
+
+`optimizer.eval` picks up a finished run, re-creates its settings from the
+run's own `config.yaml` and `result.json`, evaluates the best rule (with its
+behavior mask), and renders animations:
 
 ```bash
-python -m experiments.baseline --weights W_sep W_ali W_coh W_goal W_obs --tag cmaes_seed0
+python -m optimizer.eval --method cmaes
 ```
 
-## 6. Python API
+This finds the latest finished CMA-ES run and evaluates it on the run's
+validation split (`val_id` by default), using the run's N, size setting,
+informed fraction and horizon. It renders one map per scenario type. To render
+the hand-tuned rule on the same maps for side-by-side viewing:
+
+```bash
+python -m optimizer.eval --method bo --hand-tuned
+```
+
+```bash
+python -m optimizer.eval --method cmaes --splits test_id,test_ood --per-scenario 2 --pick worst
+```
+
+```bash
+python -m optimizer.eval --method cmaes --seed 0 --run-tag exp1_check
+```
+
+```bash
+python -m optimizer.eval --run results/optimizer/bo/20261129-194321-758886_seed0_exp1_check
+```
+
+**Which run.** `--method` takes `random`, `cmaes` or `bo` (also the full names
+`random_search` and `bayesopt`) and picks the newest folder under
+`results/optimizer/<method>/` that has a `result.json`, so unfinished runs are
+skipped. Narrow the choice with `--seed` and `--run-tag` (text in the folder
+name), or give a folder with `--run`.
+
+| Option | Meaning (default) |
+|---|---|
+| `--method` / `--run` | Latest run of a method, or one specific run folder (one of the two is required) |
+| `--seed`, `--run-tag` | Filters for `--method` |
+| `--hand-tuned` | Also evaluate and animate the hand-tuned rule on the same episodes |
+| `--splits` | Maps to evaluate (the run's validation split, or its training split if validation was off) |
+| `-N`, `--size-setting`, `--p`, `--horizon` | Override the run's settings |
+| `--per-scenario`, `--pick first\|worst`, `--indices` | Which episodes to render, as in `experiments.baseline` (1, first) |
+| `--no-animate`, `--format gif\|mp4`, `--stride`, `--fps` | Animation output (gif, every 4th step, 15 fps) |
+| `--tag` | Suffix for the eval folder |
+| `--data-dir`, `--data-config` | Override where the run's data came from |
+
+Output goes **inside the run folder**, at `<run>/eval/<timestamp>[_tag]/`:
+
+| File | Contents |
+|---|---|
+| `summary.json` | method, seed, training loss, rendered episode indices, and per rule (weights, mask): overall and per-scenario metrics for each split |
+| `episodes.csv` | one row per rule and episode (`rule` column: `cmaes` / `bo` / `random`, `hand_tuned`) |
+| `trajectories_<rule>.png` | static paths of the rendered episodes |
+| `animations/` | `<rule>_<split>_N<N>_<index>_<scenario>.gif`; with `--hand-tuned`, both rules on the same episodes |
+| `config.yaml`, `meta.json` | exact options and settings used |
+
+It also prints the per-scenario table for each rule. For the measured CMA-ES
+run (section 8) with `--hand-tuned`, the table shows where the optimized rule
+loses on the primary metric. On single obstacles it arrives faster than the
+hand-tuned rule (7.5 s vs 9.6 s) but is collision-free far less often (0.13 vs
+0.50); open maps stay perfect for both.
+
+The evaluation code is shared with `experiments.baseline`
+(`experiments.baseline.run_rule`), so metrics, plots and animations are
+identical in both.
+
+## 7. Python API
 
 ```python
 from swarm.config import configure_jax
@@ -231,7 +298,7 @@ result.history["best_f"]                         # convergence curve
 result.save("results/my_bo_run")
 ```
 
-## 7. Measured Exp1 runs
+## 8. Measured Exp1 runs
 
 One run per method with the Exp1 settings (`exp1_train`, M = 16, 300
 evaluations = 4,800 rollouts, seed 0), on the 4-core development container,
@@ -294,13 +361,13 @@ What this single seed suggests (Exp1 needs 5 seeds before any conclusion):
 Each run's folder has `convergence.png`, the full history and both validation
 summaries.
 
-## 8. Tests
+## 9. Tests
 
 ```bash
 python -m pytest tests/optimizer
 ```
 
-The suite takes about 20 s. The swarm tests build a 4-map, 8-agent split in a
+The suite takes about 40 s. The swarm tests build a 4-map, 8-agent split in a
 temporary folder, so they don't need `data/`.
 
 | File | Covers |
@@ -308,9 +375,10 @@ temporary folder, so they don't need `data/`.
 | `test_problem_budget.py` | Analytic minima, unit-cube mapping, budget validation, evaluation and rollout counting, refusing over-budget / out-of-box / wrong-dimension batches, time budgets, warm-up excluded from wall-clock, timers, result save/load |
 | `test_random_search_cmaes.py` | Exact budgets, bounds, seeding (including seed 0), population sizes 8/7/13, convergence on the 5-D sphere (< 0.05 in 300 evaluations, 3 seeds), boundary optima, start points, restarts on a flat function, time budgets |
 | `test_bayesopt.py` | EI properties and a Monte Carlo check, Sobol initial design, BO beats random search at 30 evaluations (sphere and Rosenbrock, 3 seeds each), no duplicate points, seeding, learned noise on a discontinuous function, log transform, small budgets, 3-D |
-| `test_swarm_problem_cli.py` | Swarm problem dimensions and names (5-D, 3-D ablation, 25-D adaptive), objective equals the simulator's population loss, padding gives identical values, `-N`, CMA-ES on the swarm, `optimizer.run` for all three methods and the ablation mask |
+| `test_swarm_problem_cli.py` | Swarm problem dimensions and names (5-D, 3-D ablation, 25-D adaptive), objective equals the simulator's population loss, padding gives identical values, `-N`, CMA-ES on the swarm, `optimizer.run` for all three methods and ablation masks (with and without validation) |
+| `test_eval.py` | `optimizer.eval`: latest finished run (unfinished ones skipped), seed / tag / method-alias filters, the run's own settings reused, validation numbers reproduced, animations and per-rule outputs, `--hand-tuned` on identical episodes, masked runs, overrides |
 
-## 9. Not in this phase
+## 10. Not in this phase
 
 - **The Exp1 protocol runner** (Phase 4): RS / BO / CMA-ES × 5 seeds plus the
   3-D ablation, test-set evaluation on `test_id`, paired statistics, and

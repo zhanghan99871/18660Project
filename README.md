@@ -70,6 +70,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m optimizer.run --method cmaes --seed 0
 ```
 
+```bash
+.venv/bin/python -m optimizer.eval --method cmaes --hand-tuned
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -81,7 +85,8 @@ type, trajectory plots, animations) into `results/baseline/`; `-N` sets the
 number of agents (drones) per episode.
 `benchmark` times every objective path to size the per-run budget. `animate`
 writes a GIF/MP4 of one rollout. `optimizer.run` runs random search, CMA-ES or
-BO (`--method random|cmaes|bo`) on the Exp1 objective into `results/optimizer/`.
+BO (`--method random|cmaes|bo`) on the Exp1 objective into `results/optimizer/`;
+`optimizer.eval` evaluates and animates the best rule of the latest run.
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -128,6 +133,7 @@ optimizer/
   bayesopt.py            GP-EI Bayesian optimization
   swarm_problem.py       the swarm SAA loss as a Problem
   run.py                 command line: one optimizer run with results and validation
+  eval.py                command line: evaluate and animate the latest (or a given) run
 visualization/
   plots.py               map, episode and trajectory drawing
   animate.py             rollout animation
