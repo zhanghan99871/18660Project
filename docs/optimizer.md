@@ -233,8 +233,66 @@ result.save("results/my_bo_run")
 
 ## 7. Measured Exp1 runs
 
-*Pending: one 300-evaluation run per method (seed 0) on `exp1_train`, with
-validation on `val_id`, is being measured and will be added here.*
+One run per method with the Exp1 settings (`exp1_train`, M = 16, 300
+evaluations = 4,800 rollouts, seed 0), on the 4-core development container,
+float64:
+
+```bash
+python -m optimizer.run --method random --seed 0
+```
+
+```bash
+python -m optimizer.run --method cmaes --seed 0
+```
+
+```bash
+python -m optimizer.run --method bo --seed 0
+```
+
+**Training loss** (the objective). The hand-tuned rule scores 0.1865 on
+`exp1_train`.
+
+| Method | Best after 25 / 50 / 100 / 200 / 300 evals | Evals to beat hand-tuned | Wall-clock (compile) |
+|---|---|---|---|
+| Random search | 0.428 / 0.248 / 0.229 / 0.208 / 0.196 | never | 95 s (3.2 s) |
+| CMA-ES | 0.179 / 0.168 / 0.161 / 0.158 / **0.158** | **20** (7.6 s) | **93 s** (3.1 s) |
+| BO | 0.286 / 0.212 / 0.176 / 0.168 / 0.168 | 78 (57.6 s) | 441 s (4.8 s) |
+
+BO's 441 s include 214 s of GP fitting and 53 s of acquisition search. Its 300
+evaluations run one at a time, while CMA-ES and random search evaluate 8 per
+call.
+
+**Validation** on `val_id` (32 episodes, hard simulator):
+
+| Rule | Weights (sep, ali, coh, goal, obs) | Success & collision-free | Success | Task loss |
+|---|---|---|---|---|
+| Hand-tuned | 1.50, 1.00, 0.30, 0.70, 3.90 | **0.53** | 0.81 | 0.220 |
+| Random search | 0.78, 3.86, 0.24, 0.51, 3.05 | 0.50 | 0.84 | 0.223 |
+| CMA-ES | 1.15, 1.85, 0.08, 1.17, **3.93** | 0.41 | 0.84 | **0.189** |
+| BO | 1.14, **3.93**, **0.07**, 0.88, 3.76 | 0.44 | 0.84 | 0.194 |
+
+What this single seed suggests (Exp1 needs 5 seeds before any conclusion):
+
+- **Both methods optimize.** CMA-ES and BO beat random search and the
+  hand-tuned rule on training loss, and the gain carries over to validation
+  task loss (0.189 / 0.194 vs 0.220).
+- **Sample efficiency.** H1 expects BO to need fewer evaluations; here CMA-ES
+  needed fewer (20 vs 78 to beat the hand-tuned loss). It was also about 4.7×
+  faster in wall-clock, because BO's model fitting outweighs the simulator at
+  M = 16.
+- **The search box binds.** CMA-ES pushed the obstacle logit to +4 (weight
+  3.928, the maximum). BO pushed alignment to +4 and cohesion to −4
+  (weight 0.072, the minimum). Both drive cohesion as low as the box allows.
+- **Lower loss is not a better primary metric.** Every optimized rule has a
+  *lower* success-and-collision-free rate than the hand-tuned one (0.41–0.50 vs
+  0.53), despite higher success and lower task loss. With the safety weights at
+  λ = 10, the loss accepts a few contacts in exchange for faster arrival; see
+  the λ check in the user guide, §11. Since the doc pre-declares
+  success-and-collision-free as the primary metric (§8.3), keep this in mind
+  when reading Exp1.
+
+Each run's folder has `convergence.png`, the full history and both validation
+summaries.
 
 ## 8. Tests
 
