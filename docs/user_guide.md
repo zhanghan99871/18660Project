@@ -12,9 +12,10 @@ Contents:
 5. Evaluating a controller
 6. Animations
 7. Hand-tuned baseline and frozen quantities
-8. Benchmark
-9. Tests
-10. Model notes and deviations from the design document
+8. Baseline runs on benchmark maps
+9. Benchmark (timing)
+10. Tests
+11. Model notes and deviations from the design document
 
 ---
 
@@ -269,7 +270,83 @@ Current state: 15 trials logged. The selected rule is `slow_approach` with
 w = (1.5, 1.0, 0.3, 0.7, 3.9), which scores 0.53 success-and-collision-free and
 0.81 success on `val_id`.
 
-## 8. Benchmark
+## 8. Baseline runs on benchmark maps
+
+`experiments.baseline` runs a fixed 5-parameter rule on whole test splits. By
+default that's the hand-tuned rule from `configs/frozen.yaml`. It reports
+metrics overall and per scenario type, and renders animations of a few maps of
+each type.
+
+```bash
+python -m experiments.baseline
+```
+
+The default evaluates all 200 episodes of `test_id` and `test_ood`, then
+renders one map per scenario type (7 GIFs, about 2.5 min on a 4-core CPU). More
+examples:
+
+```bash
+python -m experiments.baseline --splits test_id,test_ood,test_scale_n100_fixed_density
+```
+
+```bash
+python -m experiments.baseline --per-scenario 2 --pick worst
+```
+
+```bash
+python -m experiments.baseline --splits pi_test_id --p 0.2
+```
+
+```bash
+python -m experiments.baseline --weights 2 1 1 3 3 --tag literature_default
+```
+
+```bash
+python -m experiments.baseline --splits test_id --indices 0,7,42 --format mp4
+```
+
+| Option | Meaning (default) |
+|---|---|
+| `--splits` | Comma-separated splits (`test_id,test_ood`); any split from section 3 works, including scale and PI sets |
+| `--weights W W W W W` | Behavior weights for (sep, ali, coh, goal, obs) (the frozen hand-tuned rule) |
+| `--p` | Informed fraction (1.0) |
+| `--per-scenario` | Maps rendered per scenario type (1) |
+| `--pick first\|worst` | Render the first episodes of each type, or the failures with the highest task loss (first) |
+| `--indices` | Exact episode indices to render, applied to every split |
+| `--no-animate` | Metrics and trajectory plots only (fast) |
+| `--format gif\|mp4`, `--stride`, `--fps` | Animation output (gif, every 4th step, 15 fps) |
+| `--horizon` | Override the split horizon, for quick looks only |
+| `--tag` | Suffix for the results folder |
+
+Output goes to `results/baseline/<timestamp>[_tag]/`:
+
+| File | Contents |
+|---|---|
+| `summary.json` | Rule weights and logits, then per split: N, horizon, `overall` and `by_scenario` summaries (the `summarize` fields from section 5) |
+| `episodes.csv` | One row per episode: scenario, success, collision-free, arrival, contact events, min clearance, deadlock, completion time, task loss, animation file |
+| `trajectories.png` | Static paths of every selected episode: hollow = start, dark = arrived, red = did not arrive |
+| `animations/` | `<split>_<index>_<scenario>.gif` with dominant-behavior colors and a heads-up line |
+| `config.yaml`, `meta.json` | Exact options, git commit, versions |
+
+It also prints a table with one row per split and scenario type. Current
+results for the hand-tuned rule:
+
+| Split | Scenario | Success & collision-free | Success | Arrival |
+|---|---|---|---|---|
+| test_id | all (100) | 0.43 | 0.86 | 0.96 |
+| | open | 1.00 | 1.00 | 1.00 |
+| | random obstacles | 0.52 | 0.88 | 0.99 |
+| | single obstacle | 0.20 | 1.00 | 1.00 |
+| | bottleneck | 0.00 | 0.56 | 0.87 |
+| test_ood | all (100) | 0.34 | 0.61 | 0.82 |
+| | dense random | 0.15 | 0.77 | 0.92 |
+| | large obstacles | 0.88 | 0.97 | 0.97 |
+| | narrow bottleneck | 0.00 | 0.09 | 0.55 |
+
+From Python, `experiments.baseline.main([...])` takes the same arguments and
+returns the results folder.
+
+## 9. Benchmark (timing)
 
 ```bash
 python -m experiments.benchmark --budget-minutes 15
@@ -294,10 +371,14 @@ generations or 380 L-BFGS-B gradient calls. One Exp1 run (300 evaluations)
 takes about 2.6 min. Exp3's offline solves (3×10⁵ rollouts) take about 1.3 h.
 Re-run the benchmark on the machine you'll use for the experiments.
 
-## 9. Tests
+## 10. Tests
 
 ```bash
 python -m pytest
+```
+
+```bash
+python -m pytest tests/unit
 ```
 
 ```bash
@@ -309,7 +390,7 @@ python -m pytest tests/simulation/test_rollout.py -k autodiff
 ```
 
 The full suite takes about a minute. Data and infrastructure tests live in
-`tests/`; simulator tests live in `tests/simulation/`:
+`tests/unit/`; simulator tests live in `tests/simulation/`:
 
 | File | Covers |
 |---|---|
@@ -321,12 +402,13 @@ The full suite takes about a minute. Data and infrastructure tests live in
 | `test_rollout.py` | Autodiff vs central differences (§9.4 P4, hard and soft), checkpointing, population = loop, leakage in the full control law |
 | `test_metrics.py` | Tangency with tolerance, event counting, completion and dwell, deadlock, Δt/2 check |
 | `test_frozen.py` | `configs/frozen.yaml` is consistent with the search box |
+| `test_baseline.py` | `experiments.baseline` end to end on a tiny dataset: outputs, per-scenario summaries, episode selection |
 
-Fixtures: `tests/conftest.py` enables float64 and provides `sim`, `data_cfg`
-and `make_map`. `tests/simulation/conftest.py` adds `make_episode`,
-`make_spec` and `random_state`.
+Fixtures: `tests/conftest.py` applies to both folders; it enables float64 and
+provides `sim`, `data_cfg` and `make_map`. `tests/simulation/conftest.py` adds
+`make_episode`, `make_spec` and `random_state`.
 
-## 10. Model notes and deviations from the design document
+## 11. Model notes and deviations from the design document
 
 Implemented as specified: dynamics (§3.1), perception with m = n + 1 (§3.2),
 the five behaviors (§3.3), the shared weight map and controllers (§4.1–4.2),

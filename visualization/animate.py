@@ -24,12 +24,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import Circle, Rectangle  # noqa: E402
 
 from swarm.config import BEHAVIORS, SimParams  # noqa: E402
 from swarm.metrics import swept_contacts, swept_min_clearance  # noqa: E402
 from swarm.model import Episode  # noqa: E402
 from swarm.rollout import Trajectory  # noqa: E402
+from visualization.plots import draw_episode  # noqa: E402
 
 BEHAVIOR_COLORS = ("#d1495b", "#2a78d6", "#8e6bbf", "#2e9b5f", "#e8a33d")
 
@@ -59,24 +59,12 @@ def animate(
     dom = np.asarray(traj.dominant)
     informed = np.asarray(ep.informed, dtype=bool)
     goal, rg = np.asarray(ep.goal), float(ep.goal_radius)
-    lo, hi = np.asarray(ep.lower), np.asarray(ep.upper)
     counts, clear = contact_timeline(traj, ep, sim)
     arrival = np.mean(np.linalg.norm(x - goal, axis=-1) <= rg, axis=1)
     dt = sim.simulation.dt
 
     fig, ax = plt.subplots(figsize=(6, 6.4))
-    ax.add_patch(Rectangle(tuple(lo), *(hi - lo), fill=False, lw=1.2, ec="black"))
-    ax.add_patch(Circle(tuple(goal), rg, fc="#2e9b5f", alpha=0.15, ec="#2e9b5f"))
-    for c, r, valid in zip(np.asarray(ep.centers), np.asarray(ep.radii), np.asarray(ep.valid)):
-        if valid > 0:
-            ax.add_patch(Circle(tuple(c), r, fc="#6b6b6b", ec="none", alpha=0.85))
-    ax.set_xlim(lo[0] - 0.3, hi[0] + 0.3)
-    ax.set_ylim(lo[1] - 0.3, hi[1] + 0.3)
-    ax.set_aspect("equal")
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for s in ax.spines.values():
-        s.set_visible(False)
+    draw_episode(ax, ep)
     # marker size in points^2 so agents are drawn at their true radius
     px_per_unit = ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]
     size = (2 * sim.agent.radius * px_per_unit * 72 / fig.dpi) ** 2

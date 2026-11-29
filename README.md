@@ -47,6 +47,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 ```
 
 ```bash
+.venv/bin/python -m experiments.baseline
+```
+
+```bash
 .venv/bin/python -m experiments.benchmark
 ```
 
@@ -60,6 +64,8 @@ Each carries a hash of the settings that produced it; loading a split whose
 settings have changed raises `StaleDatasetError` (rebuild with `--force`).
 `preview_maps` renders every scenario type to `results/figures/map_preview.png`.
 `hand_tuned` runs the logged hand-tuning trials and writes `configs/frozen.yaml`.
+`baseline` runs the hand-tuned fixed rule on the test maps (metrics per scenario
+type, trajectory plots, animations) into `results/baseline/`.
 `benchmark` times every objective path to size the per-run budget. `animate`
 writes a GIF/MP4 of one rollout.
 `data/` and `results/` are gitignored.
@@ -97,11 +103,12 @@ experiments/
   build_datasets.py      generate and cache all splits
   preview_maps.py        visual check of the generators
   hand_tuned.py          hand-tuning protocol, lambda check, mu_z
+  baseline.py            fixed rule on benchmark maps: per-scenario metrics, animations
   benchmark.py           timings, c_grad, budget planning
 visualization/
-  plots.py               map drawing
+  plots.py               map, episode and trajectory drawing
   animate.py             rollout animation
-tests/                   data and infrastructure tests
+tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
 ```
 
