@@ -100,6 +100,7 @@ its local features z = [ρ, o, γ, κ]:
 | `Tracker.new_stage(problem)` | switches the objective mid-run (continuation). The best point is tracked **per stage**, because stage objectives are not comparable; the history gets a `stage` column and its `best_f` restarts at each stage |
 | `Tracker.set_checkpoints(fn, every)` | records `fn(best x)` every `every` seconds (time budgets) or evaluations, plus at the start and the end; the checkpoint with the lowest value is `info["selected"]`. `run_adaptive` passes the hard validation **task loss without regularization**, so runs with different λ_R are selected on the same scale |
 | `swarm_problem(..., l2_reg=...)` | overrides λ_R for one problem; `l2_reg=0.0` gives the pure task loss |
+| `swarm_problem(..., loss_weights={...})` | overrides task-loss weights by name (`goal`, `time`, `collision`, `obstacle`, `boundary`, `energy`) for one problem; `override_sim(sim, l2_reg, loss_weights)` does the same to a `SimParams` |
 | Warm-up cache | a stage that rebuilds the objective with the same simulator spec and data shapes (e.g. only η changes) needs no warm-up call, so stage switches cost nothing |
 
 Accounting reported per run:
@@ -225,6 +226,7 @@ start 1, seed 0, checkpoints every 10% of the budget on `val_id`.
 | `--split` | Training split (`exp2_train`) |
 | `--validate`, `--checkpoint-every` | Checkpoint / final validation split (`val_id`, or `none`) and interval as a fraction of the budget (0.1) |
 | `--l2-reg` | λ_R on ‖A‖² in the training loss (CMA-ES: 3·10⁻³, `CMAES_L2_REG`; L-BFGS-B: the config's 10⁻³). Pass the same value to both methods for a matrix with identical objectives |
+| `--safety-weight` | sets the collision, obstacle and boundary weights (λ_c = λ_o = λ_b, config 10) of this run's training loss and validation checkpoints. The metrics in `validation.json` (task loss included) keep the config weights, so they stay comparable across runs (section 10.3) |
 | `--sigma0`, `--popsize`, `--cma-inherit` | CMA-ES: σ₀ (1.0), population (13), stage hand-over (full) |
 | `--maxcor`, `--restarts`, `--restart-scale` | L-BFGS-B: memory (10), restart on early termination (off), restart noise (0.5) |
 | `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting |
@@ -236,7 +238,7 @@ Output goes to
 
 | File | Contents |
 |---|---|
-| `result.json` | `x_best` (best point of the final stage), `info.selected_theta` (best validation checkpoint), evaluations, gradient calls, rollouts, `elapsed_s`, `compile_s`; in `info`: stages, schedule with L-BFGS-B messages or CMA-ES σ per stage, checkpoints (time, evaluations, stage, value, θ), start point and its source, parameter names, `l2_reg` and `context_norm` (‖A‖ of the selected rule) |
+| `result.json` | `x_best` (best point of the final stage), `info.selected_theta` (best validation checkpoint), evaluations, gradient calls, rollouts, `elapsed_s`, `compile_s`; in `info`: stages, schedule with L-BFGS-B messages or CMA-ES σ per stage, checkpoints (time, evaluations, stage, value, θ), start point and its source, parameter names, `l2_reg`, `loss_weights` (the run's task-loss weights) and `context_norm` (‖A‖ of the selected rule) |
 | `history.npz` | `x` (evals × 25), `f` (stage objective), `best_f` (per stage), `time`, `stage` |
 | `convergence.png` | left: the stage objective vs wall-clock, with stage boundaries; right: hard validation loss at the checkpoints, with the start value dashed and the selected checkpoint circled |
 | `validation.json` | `summarize` metrics (user guide §5) of the selected rule, the start rule and the hand-tuned rule on `--validate`, plus the selected rule's bias weights |
@@ -301,17 +303,17 @@ schedules:
 | Column | Definition |
 |---|---|
 | Evals, Grad calls, Wall-clock s, Compile s | from `result.json` (wall-clock excludes compilation, stage switches and checkpoints) |
-| λ_R, ‖A‖ | the run's regularization and the context norm of its selected rule |
-| Val loss start / selected | hard validation task loss of the warm start and of the selected rule (`info.checkpoints`, `info.selected`) |
+| λ_R, λ_safety, ‖A‖ | the run's regularization, its safety weight (λ_c = λ_o = λ_b) and the context norm of its selected rule |
+| Val loss start / selected | hard validation task loss of the warm start and of the selected rule (`info.checkpoints`, `info.selected`), under the run's own loss weights |
 | Seconds to beat start | first checkpoint below the start's validation loss; "never" if none |
-| Success & coll.-free, Success, Coll.-free, Arrival, Task loss, Min clearance, Completion s | the selected rule's metrics, from `validation.json` (`selected`) or evaluated now on `--eval-split` |
+| Success & coll.-free, Success, Coll.-free, Agent / Obstacle contacts per episode, Arrival, Task loss, Min clearance, Completion s | the selected rule's metrics, from `validation.json` (`selected`) or evaluated now on `--eval-split`; the task loss always uses the config weights |
 | `warm_start` row | the same metrics for the start rule (A = 0) |
 | `hand_tuned` row | the same metrics for the hand-tuned fixed rule |
 
 Stage training losses are deliberately left out: different schedules optimize
 different objectives. The fairness check compares the training split,
 controller, N, horizon, budget (`seconds`, `evals`), validation split, start
-point, warm-start source and the effective λ_R. A matrix run with the default
+point, warm-start source, the effective λ_R and the safety weight. A matrix run with the default
 λ_R values therefore reports an `l2_reg` mismatch between CMA-ES and L-BFGS-B
 cells. That is intended: the objectives differ unless you pass the same
 `--l2-reg`.
@@ -534,13 +536,106 @@ the comparison (table and `checkpoints.png`) under
 `checkpoints.png` show how noisy the validation loss is along a run: they rise
 above the start in the first minute, then come back below it.
 
+### 10.3 Collisions and the safety weight
+
+Success is 0.86–0.89 for every rule above, but collision-free only
+0.39–0.46: collisions decide success-and-collision-free. A diagnosis of the
+hand-tuned, warm-start and CMA-ES rules on `test_id` (100 episodes, every
+contact logged):
+
+- **Collisions happen only around obstacles.** Open maps are collision-free
+  for every rule. Collision-free is 0–0.20 on single-obstacle maps, 0–0.08 at
+  bottlenecks and 0.40–0.64 among random obstacles. There are no wall
+  contacts, none in the first 20 steps and at most 4% in the goal disk.
+- **Agent–agent contacts are squeezes, not crashes.** 88–99% happen within
+  0.5 m of an obstacle, in a crowd of 18–23 neighbors within 1 m. They close
+  at 0.4–0.6 m/s (median), last about 5 steps and overlap by 1.5–2.5 cm.
+- **The obstacle weight is at its cap** (3.9 of 4) at contact; separation is
+  0.75–1.5.
+- **The default loss prices collisions low.** The time term is 73–83% of the
+  task loss; all safety terms together are 10–21%.
+
+A scan of fixed rules (obstacle weight 3.99, alignment 1.85, cohesion 0.08)
+shows that the weights can avoid most collisions at a cost in time, and that
+the default task loss prefers the colliding rule:
+
+| Goal weight | Separation weight | `test_id` succ. & coll.-free | Contacts per episode (agent / obstacle) | Completion | Task loss (config weights) |
+|---|---|---|---|---|---|
+| 1.17 (warm start) | 1.15 | 0.40 | 2.02 / 1.13 | 8.7 s | **0.190** |
+| 1.17 | 3.99 | 0.41 | 0.17 / 3.30 | 9.6 s | 0.339 |
+| 0.4 | 3.0 | **0.74** | 0.08 / 0.39 | 14.2 s | 0.250 |
+
+Raising separation alone moves the contacts into the obstacles; lowering the
+goal drive removes them. By these numbers the task loss prefers the safe rule
+only once the safety weights are about 25 or more (config: 10).
+
+**The sweep.** CMA-ES hard cell, 180 s, seed 0, start 1, λ_R = 3·10⁻³, with
+λ_c = λ_o = λ_b ∈ {10 (the `matrix180` run of section 10.2), 30, 100, 300}.
+Each run selects its checkpoint by its own task loss; the table compares them
+on success-and-collision-free.
+
+```bash
+for lam in 30 100 300; do python -m optimizer.run_adaptive --method cmaes --sim hard --seconds 180 --safety-weight $lam --tag safety_$lam; done
+```
+
+```bash
+python -m optimizer.compare --runs results/optimizer_phase2/cmaes_hard/*_matrix180 results/optimizer_phase2/cmaes_hard/*_safety_{30,100,300} --eval-split test_id
+```
+
+| Safety weight | ‖A‖ | `val_id` succ. & coll.-free | `test_id` succ. & coll.-free | Success | Coll.-free | Contacts per episode (agent / obstacle) | Completion | Task loss (config weights) |
+|---|---|---|---|---|---|---|---|---|
+| 10 (config) | 3.79 | 0.44 | 0.45 | 0.88 | 0.46 | 1.37 / 0.65 | 10.1 s | **0.167** |
+| 30 | 3.35 | 0.63 | 0.55 | 0.86 | 0.55 | 1.94 / 0.19 | 10.4 s | 0.191 |
+| 100 | 5.05 | 0.66 | **0.77** | 0.87 | **0.84** | 0.18 / 0.18 | 13.8 s | 0.208 |
+| 300 | 4.74 | **0.69** | 0.75 | 0.88 | 0.79 | 0.23 / 0.23 | 10.3 s | 0.205 |
+| Warm start | 0 | 0.41 | 0.40 | 0.86 | 0.40 | 1.88 / 1.27 | 8.8 s | 0.191 |
+| Hand-tuned | — | 0.53 | 0.43 | 0.86 | 0.46 | 1.38 / 0.62 | 10.6 s | 0.207 |
+| Best fixed rule of the scan | 0 | — | 0.74 | 0.85 | 0.83 | 0.08 / 0.39 | 14.2 s | 0.250 |
+
+Collision-free / completion time per scenario on `test_id`
+(`python -m optimizer.eval --run <run> --splits test_id --no-animate`):
+
+| Safety weight | Open | Single obstacle | Random obstacles | Bottleneck (success) |
+|---|---|---|---|---|
+| 10 | 1.00 / 6.4 s | 0.20 / 9.9 s | 0.64 / 9.8 s | 0.00 / 14.3 s (0.60) |
+| 30 | 1.00 / 6.8 s | 0.64 / 9.8 s | 0.56 / 10.3 s | 0.00 / 14.8 s (0.56) |
+| 100 | 1.00 / 8.9 s | 0.92 / 15.6 s | 0.84 / 13.9 s | 0.60 / 16.6 s (0.56) |
+| 300 | 1.00 / 7.1 s | 0.84 / 10.5 s | 0.80 / 9.6 s | 0.52 / 13.9 s (0.60) |
+
+- **A safety weight of 100–300 removes most collisions without losing
+  success.** Collision-free rises from 0.46 to 0.79–0.84 and contacts per
+  episode fall from 2.0 to 0.36–0.46, while success stays at 0.87–0.88.
+  Both runs match the best fixed rule of the scan (0.74), and bottlenecks go
+  from 0.00 to 0.52–0.60 collision-free.
+- **At 300 the rule stays fast.** Its completion time (10.3 s) is about the
+  λ = 10 rule's (10.1 s), close to it in every scenario type, and 27% shorter
+  than the best fixed rule's at the same safety (14.2 s). That is the context adaptation
+  Exp2 is about: cautious near obstacles, fast in the open. The λ = 100 rule
+  is slower everywhere, open maps included (8.9 vs 6.4 s); with one seed it
+  is open whether 300 is reliably faster.
+- **30 is not enough.** It removes most obstacle contacts (0.65 → 0.19), but
+  agent contacts rise (1.37 → 1.94). Obstacle contacts last longer and go
+  deeper, so they cost more per event and go first.
+- **The task loss with config weights gets worse** (0.167 → 0.205–0.208, the
+  hand-tuned level), because it barely values safety. With a higher safety
+  weight, report success-and-collision-free and the contacts per episode, or
+  the task loss under the run's own weights.
+- **Still open.** Bottleneck success stays at 0.56–0.60 for every weight, and
+  the smallest clearance is still −0.10 to −0.14 m, so a few deep contacts
+  remain. The λ = 300 run improved at its last checkpoint, so a longer budget
+  may help. This is one seed, one start and 3 minutes per run; on 100 test
+  episodes the standard error of a rate near 0.75 is about 0.04.
+
+The defaults are unchanged (safety weights 10 from `configs/base.yaml`); pass
+`--safety-weight` to use a higher one.
+
 ## 11. Tests
 
 ```bash
 python -m pytest tests/optimizer/phase2
 ```
 
-The suite takes about 35 s. The swarm tests build a 4-map, 8-agent split in a
+The suite takes about 50 s. The swarm tests build a 4-map, 8-agent split in a
 temporary folder with T = 30, so they don't need `data/`.
 
 | File | Covers |
@@ -550,6 +645,7 @@ temporary folder with T = 30, so they don't need `data/`.
 | `test_adaptive_problem.py` | 25-D names (adaptive and Time-25), value and gradient equal the simulator's, **AD vs central differences** on the swarm objective (soft η = 0.4, 0.05 and hard), the warm start equals the fixed rule exactly, the warm-up cache |
 | `test_run_adaptive.py` | `optimizer.run_adaptive` end to end: CMA-ES on hard (checkpoints at start / ½ / end, validation of selected / start / hand-tuned), L-BFGS-B with continuation (4 stages, messages), start points shared across cells, warm start from a phase-1 run (and refusing masked runs or a missing run), Time-25 |
 | `test_regularization.py` | `l2_reg` changes only the penalty (value and gradient; b is not penalized), negative values refused; the per-method defaults (`CMAES_L2_REG` for CMA-ES, the config value for L-BFGS-B) and `--l2-reg`; validation checkpoints score the task loss without the penalty (start 2, where A ≠ 0) |
+| `test_safety_weight.py` | `override_sim` (named weights, unknown or negative ones refused); the weights enter the objective linearly and exactly; `--safety-weight` sets λ_c = λ_o = λ_b, checkpoints use the run's weights while `validation.json` keeps the config's; `optimizer.compare` reports the safety-weight mismatch and the contact columns |
 | `test_eval_compare_phase2.py` | `optimizer.eval` on cells: finding the latest run of a cell, the selected and final rules, metrics equal to the run's `validation.json` (selected and hand-tuned), animation names, `--rule final`; `optimizer.compare --phase 2`: rows per cell plus `warm_start` and `hand_tuned`, start / selected validation values, the λ_R mismatch, `checkpoints.png`, a fresh `--eval-split` evaluation matching `validation.json`, phase-1 and phase-2 runs in one comparison, unknown cells refused |
 
 ## 12. Not in this phase

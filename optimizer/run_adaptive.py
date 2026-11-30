@@ -6,6 +6,7 @@
     python -m optimizer.run_adaptive --method lbfgsb --sim continuation --seconds 900
     python -m optimizer.run_adaptive --method cmaes  --sim continuation --start 2 --seed 1
     python -m optimizer.run_adaptive --method cmaes  --sim hard --controller time       # Time-25 control
+    python -m optimizer.run_adaptive --method cmaes  --sim hard --safety-weight 100     # lambda_c = lambda_o = lambda_b
 
 Exp2 (doc §8.2): controller Adaptive-25 (or Time-25), training split exp2_train
 (M = 32), the same wall-clock budget B_run for every run (--seconds), start
@@ -20,9 +21,11 @@ else the hand-tuned rule), hand, phase1, or the path of a phase-1 run folder.
 
 During the run, the hard-simulator validation loss at full horizon is checked
 every --checkpoint-every of the budget. The clock is paused meanwhile, and the
-cost is reported separately. The checkpoint with the lowest validation loss is
-the *selected* rule. At the end, the selected rule, the start rule and the
-hand-tuned rule are evaluated on --validate.
+cost is reported separately. The checkpoint loss is the run's own task loss
+(its --safety-weight included) without lambda_R. The checkpoint with the lowest
+validation loss is the *selected* rule. At the end, the selected rule, the
+start rule and the hand-tuned rule are evaluated on --validate; these metrics,
+task_loss included, always use the config's loss weights.
 
 Output in results/optimizer_phase2/<method>_<sim>[_time]/<timestamp>_seed<S>_start<i>[_tag]/:
     result.json       final-stage best theta, selected theta, evaluations, gradient calls, rollouts,
@@ -36,6 +39,7 @@ Output in results/optimizer_phase2/<method>_<sim>[_time]/<timestamp>_seed<S>_sta
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import math
 from pathlib import Path
@@ -54,7 +58,7 @@ import numpy as np  # noqa: E402
 from experiments.common import make_run_dir  # noqa: E402
 from optimizer.budget import Budget, OptimizeResult  # noqa: E402
 from optimizer.continuation import SCHEDULE_NAMES, make_schedule, optimize_schedule  # noqa: E402
-from optimizer.swarm_problem import parameter_names, swarm_problem  # noqa: E402
+from optimizer.swarm_problem import override_sim, parameter_names, swarm_problem  # noqa: E402
 from swarm.controllers import ControllerSpec, unpack, warm_start, weights_from_logits  # noqa: E402
 from swarm.datasets import get_split, load_data_config  # noqa: E402
 from swarm.metrics import evaluate, summarize  # noqa: E402
@@ -88,6 +92,9 @@ def _parse(argv):
     ap.add_argument("--l2-reg", type=float,
                     help=f"lambda_R on ||A||^2 in the training loss (default: {CMAES_L2_REG} for CMA-ES, "
                          "configs/base.yaml for L-BFGS-B)")
+    ap.add_argument("--safety-weight", type=float,
+                    help="set the collision, obstacle and boundary loss weights (lambda_c, lambda_o, lambda_b) "
+                         "for this run's training and checkpoints (default: configs/base.yaml, 10)")
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")
     ap.add_argument("--popsize", type=int, help="CMA-ES population (default 13 for 25-D)")
     ap.add_argument("--cma-inherit", choices=["full", "mean"], default="full", help="CMA-ES state at stage switches")
@@ -163,12 +170,17 @@ def main(argv: list[str] | None = None) -> Path:
 
     l2_reg = args.l2_reg if args.l2_reg is not None else (
         CMAES_L2_REG if args.method == "cmaes" else sim.controller.l2_reg)
+    loss_weights = None
+    if args.safety_weight is not None:
+        loss_weights = {k: args.safety_weight for k in ("collision", "obstacle", "boundary")}
+    run_weights = dataclasses.asdict(override_sim(sim, loss_weights=loss_weights).loss.weights)
 
     def make_problem(stage):
         horizon = stage.horizon if stage.horizon is not None else args.horizon
         return swarm_problem(args.split, controller, sim, cfg, args.data_dir, hard=stage.hard,
                              eta=stage.eta or 0.0, p=args.p, n_agents=args.n_agents,
-                             size_setting=args.size_setting, horizon=horizon, l2_reg=l2_reg)
+                             size_setting=args.size_setting, horizon=horizon, l2_reg=l2_reg,
+                             loss_weights=loss_weights)
 
     first = make_problem(stages[0])
     b, init_source = initial_logits(args.init, args.results_root)
@@ -179,15 +191,16 @@ def main(argv: list[str] | None = None) -> Path:
     if validate:
         val_problem = swarm_problem(args.validate, controller, sim, cfg, args.data_dir, hard=True, p=args.p,
                                     n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon,
-                                    l2_reg=0.0)
-        checkpoint = val_problem.f                 # hard validation task loss at full horizon, no regularization
+                                    l2_reg=0.0, loss_weights=loss_weights)
+        checkpoint = val_problem.f     # hard validation task loss (the run's weights) at full horizon, no lambda_R
 
     suffix = "" if args.controller == "adaptive" else f"_{args.controller}"
     tag = f"seed{args.seed}_start{args.start}" + (f"_{args.tag}" if args.tag else "")
     run_cfg = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
     run_dir = make_run_dir(f"optimizer_phase2/{args.method}_{args.sim}{suffix}", run_cfg, args.results_root, tag)
     print(f"{args.method} / {args.sim} on {first.name} (d={first.dim}, M={first.rollouts_per_eval}); "
-          f"budget {budget}; lambda_R = {l2_reg:g}; start {args.start} from {init_source}")
+          f"budget {budget}; lambda_R = {l2_reg:g}; safety weight "
+          f"{run_weights['collision']:g}; start {args.start} from {init_source}")
 
     options = {}
     if args.method == "cmaes":
@@ -206,6 +219,7 @@ def main(argv: list[str] | None = None) -> Path:
         "parameter_names": parameter_names(controller),
         "schedule_name": args.sim,
         "l2_reg": l2_reg,
+        "loss_weights": run_weights,
         "context_norm": float(np.linalg.norm(np.asarray(unpack(jnp.asarray(selected), controller)[0]))),
         "start": {"index": args.start, "init": init_source, "b_fixed": b.tolist(), "theta": x0.tolist(),
                   "validation_loss": start_val},

@@ -53,6 +53,25 @@ def parameter_names(controller: ControllerSpec) -> list[str]:
     return [f"A_{b}_{z}" for b in active for z in inputs] + [f"b_{b}" for b in active]
 
 
+def override_sim(sim: SimParams, l2_reg: float | None = None,
+                 loss_weights: dict[str, float] | None = None) -> SimParams:
+    """SimParams with lambda_R and / or some task-loss weights replaced (None keeps the config value)."""
+    if l2_reg is not None:
+        if l2_reg < 0:
+            raise ValueError("l2_reg must be non-negative")
+        sim = dataclasses.replace(sim, controller=dataclasses.replace(sim.controller, l2_reg=float(l2_reg)))
+    if loss_weights:
+        names = {f.name for f in dataclasses.fields(sim.loss.weights)}
+        unknown = sorted(set(loss_weights) - names)
+        if unknown:
+            raise ValueError(f"unknown loss weights {unknown}; known: {sorted(names)}")
+        if any(v < 0 for v in loss_weights.values()):
+            raise ValueError("loss weights must be non-negative")
+        weights = dataclasses.replace(sim.loss.weights, **{k: float(v) for k, v in loss_weights.items()})
+        sim = dataclasses.replace(sim, loss=dataclasses.replace(sim.loss, weights=weights))
+    return sim
+
+
 def swarm_problem(
     split: str = "exp1_train",
     controller: ControllerSpec | None = None,
@@ -67,19 +86,19 @@ def swarm_problem(
     size_setting: str | None = None,
     horizon: int | None = None,
     l2_reg: float | None = None,
+    loss_weights: dict[str, float] | None = None,
 ) -> Problem:
     """Problem over theta for one controller on one training split.
 
     l2_reg overrides lambda_R, the weight of ||A||_F^2 for adaptive / time
     controllers (configs/base.yaml: controller.l2_reg). Use 0.0 for the pure
     task loss, e.g. for validation checkpoints.
+    loss_weights overrides task-loss weights by name (goal, time, collision,
+    obstacle, boundary, energy; configs/base.yaml: loss.weights), e.g.
+    {"collision": 100, "obstacle": 100, "boundary": 100}.
     """
     controller = controller or ControllerSpec("fixed")
-    sim = sim or load_sim_params()
-    if l2_reg is not None:
-        if l2_reg < 0:
-            raise ValueError("l2_reg must be non-negative")
-        sim = dataclasses.replace(sim, controller=dataclasses.replace(sim.controller, l2_reg=float(l2_reg)))
+    sim = override_sim(sim or load_sim_params(), l2_reg, loss_weights)
     cfg = cfg or load_data_config()
     batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
     episodes = episodes_from_batch(batch, p=p)
@@ -140,6 +159,7 @@ def swarm_problem(
         "parameter_names": parameter_names(controller),
         "regenerated": bool(meta.get("regenerated", False)),
         "l2_reg": sim.controller.l2_reg,
+        "loss_weights": dataclasses.asdict(sim.loss.weights),
     }
     return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info,
                    f_and_grad=f_and_grad, warmup_grad=warmup_grad)

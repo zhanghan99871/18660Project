@@ -24,7 +24,7 @@ For each method (phase 1) or cell (phase 2) the newest finished run is used
 
 For phase-2 runs (run_adaptive), whose stage training losses are not
 comparable across schedules, it reports instead: gradient calls, lambda_R and
-the context norm |A| of the selected rule, the hard validation loss of the start
+the context norm |A| of the selected rule, the safety weight, the hard validation loss of the start
 and of the selected rule, and the first checkpoint time at which validation
 beat the start. Quality columns describe the selected rule, and a "warm_start"
 row joins the hand-tuned reference.
@@ -76,9 +76,9 @@ DEFAULT_CELLS = ("cmaes_hard", "cmaes_fixed_soft", "cmaes_continuation",
                  "lbfgsb_hard", "lbfgsb_fixed_soft", "lbfgsb_continuation")
 SETTING_KEYS = ("split", "mask", "n_agents", "size_setting", "p", "horizon", "evals", "validate")
 PHASE2_SETTING_KEYS = ("split", "controller", "n_agents", "size_setting", "p", "horizon", "seconds", "evals",
-                       "validate", "start", "init", "l2_reg")
-QUALITY_KEYS = ("success_and_collision_free", "success_rate", "collision_free_rate", "arrival",
-                "task_loss", "min_clearance", "completion_time_s")
+                       "validate", "start", "init", "l2_reg", "safety_weight")
+QUALITY_KEYS = ("success_and_collision_free", "success_rate", "collision_free_rate", "pair_events",
+                "obstacle_events", "arrival", "task_loss", "min_clearance", "completion_time_s")
 
 # reference palette (dataviz skill): fixed color per method; baselines recede in gray
 COLORS = {"cmaes": "#257de0", "bo": "#f47230", "diffevo": "#00b894", "random": "#8c8c8c"}
@@ -109,9 +109,16 @@ def _settings(entry: dict) -> dict:
     """The settings that must agree for a fair comparison (effective lambda_R for phase 2)."""
     if entry["phase"] == 2:
         values = {k: entry["config"].get(k) for k in PHASE2_SETTING_KEYS}
-        values["l2_reg"] = entry["result"]["info"].get("l2_reg")
+        info = entry["result"]["info"]
+        values["l2_reg"] = info.get("l2_reg")
+        values["safety_weight"] = _safety_weight(info)
         return values
     return {k: entry["config"].get(k) for k in SETTING_KEYS}
+
+
+def _safety_weight(info: dict) -> float:
+    """The run's collision weight lambda_c (= lambda_o = lambda_b with --safety-weight); config value if absent."""
+    return info.get("loss_weights", {}).get("collision", load_sim_params().loss.weights.collision)
 
 
 def _data(config: dict):
@@ -235,7 +242,7 @@ def main(argv: list[str] | None = None) -> Path:
             start_val = cps[0]["value"] if cps else None
             beat = next((c["elapsed"] for c in cps[1:] if start_val is not None and c["value"] < start_val), None)
             row |= {"grad_calls": r.get("n_grad_calls", 0), "l2_reg": info.get("l2_reg"),
-                    "context_norm": info.get("context_norm"), "val_start": start_val,
+                    "safety_weight": _safety_weight(info), "context_norm": info.get("context_norm"), "val_start": start_val,
                     "val_selected": info.get("selected", {}).get("value"), "seconds_to_beat_start": beat}
         if args.eval_split:
             quality = evaluate_now(e["theta"], e["controller"], args.eval_split, e["config"], sim)
@@ -305,11 +312,12 @@ COLUMNS = [
     ("best_train_loss", "Best train loss", "{:.4f}"),
     ("evals_to_hand_tuned", "Evals to beat hand-tuned", "{}"),
     ("seconds_to_hand_tuned", "Seconds to beat hand-tuned", "{:.1f}"),
-    ("l2_reg", "λ_R", "{:g}"), ("context_norm", "‖A‖", "{:.2f}"),
+    ("l2_reg", "λ_R", "{:g}"), ("safety_weight", "λ_safety", "{:g}"), ("context_norm", "‖A‖", "{:.2f}"),
     ("val_start", "Val loss start", "{:.4f}"), ("val_selected", "Val loss selected", "{:.4f}"),
     ("seconds_to_beat_start", "Seconds to beat start", "{:.1f}"),
     ("success_and_collision_free", "Success & coll.-free", "{:.3f}"), ("success_rate", "Success", "{:.3f}"),
-    ("collision_free_rate", "Coll.-free", "{:.3f}"), ("arrival", "Arrival", "{:.3f}"),
+    ("collision_free_rate", "Coll.-free", "{:.3f}"), ("pair_events", "Agent contacts/ep", "{:.2f}"),
+    ("obstacle_events", "Obstacle contacts/ep", "{:.2f}"), ("arrival", "Arrival", "{:.3f}"),
     ("task_loss", "Task loss", "{:.4f}"), ("min_clearance", "Min clearance", "{:+.3f}"),
     ("completion_time_s", "Completion s", "{:.2f}"),
 ]
