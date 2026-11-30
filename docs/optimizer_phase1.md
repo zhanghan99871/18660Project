@@ -9,6 +9,8 @@ This phase implements the derivative-free optimizers for **Exp1** (doc §6.1–6
   denoising run used as an evolutionary algorithm (Zhang et al., ICLR 2025).
 
 `optimizer.compare` puts the latest run of every method side by side.
+Both `optimizer.eval` and `optimizer.compare` also read the phase-2 (25-D)
+runs; see [the phase-2 guide](optimizer_phase2.md), section 7.
 
 They tune the 5 logits of the fixed controller
 (w = w_max · sigmoid(b), behaviors: separation, alignment, cohesion, goal,
@@ -248,6 +250,7 @@ rule are both evaluated on `val_id`.
 | `-N`, `--size-setting` | Agents per episode and domain rule (the split's own) |
 | `--p` | Informed fraction (1.0) |
 | `--validate` | Split for the final check, or `none` (`val_id`) |
+| `--safety-weight` | Collision, obstacle and boundary loss weights for training (config: 100); validation metrics keep the config weights |
 | `--sigma0`, `--popsize`, `--x0` | CMA-ES settings (1.0, 4+⌊3 ln d⌋, random) |
 | `--n-init`, `--log-y` | BO settings (10, off) |
 | `--batch-size` | Random-search batch (8) |
@@ -493,7 +496,7 @@ What this single seed suggests (Exp1 needs 5 seeds before any conclusion):
 - **Lower loss is not a better primary metric.** On `test_id` the optimized
   rules are within ±0.03 of the hand-tuned rule on success-and-collision-free.
   On `val_id` they are 0.09–0.12 below it. Faster, lower-loss rules accept more
-  contacts, because the safety weights (λ = 10) don't make contacts dominate the
+  contacts, because the safety weights (λ = 10, the default then; now 100) don't make contacts dominate the
   loss (user guide §11). Since the doc pre-declares success-and-collision-free as
   the primary metric (§8.3), keep this in mind when reading Exp1.
 

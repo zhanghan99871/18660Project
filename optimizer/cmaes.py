@@ -31,6 +31,108 @@ def default_popsize(dim: int) -> int:
     return 4 + int(3 * math.log(dim))
 
 
+class CMAES:
+    """A CMA-ES run that can be continued across objectives (continuation stages).
+
+    `run(tracker, ...)` evaluates whole generations through the tracker until the
+    budget, a stage evaluation limit or a stage time limit is reached. The
+    search state (mean, step size, covariance, evolution paths) persists between
+    calls, so a stage switch only changes the objective. `reset(mean, sigma)`
+    starts a fresh state at a given mean, which is the "inherit the mean only"
+    stage switch.
+    """
+
+    def __init__(self, problem: Problem, seed: int = 0, x0: str | np.ndarray = "random", sigma0: float = 1.0,
+                 popsize: int | None = None, restarts: bool = True, options: dict | None = None):
+        self.lo, self.hi = problem.lower, problem.upper
+        self.dim = problem.dim
+        self.rng = np.random.default_rng(seed)
+        self.popsize = popsize or default_popsize(problem.dim)
+        self.sigma0 = sigma0
+        self.restarts = restarts
+        self.options = options or {}
+        self.x0_mode = x0 if isinstance(x0, str) else "given"
+        self.starts = [self._start_point(x0, problem)]
+        self.es = self._new_es(self.starts[0], sigma0)
+        self.generations = 0
+        self.stops: list[dict] = []
+        self.resets = 0
+
+    def _start_point(self, x0, problem: Problem) -> np.ndarray:
+        if isinstance(x0, str):
+            if x0 == "random":
+                return self.rng.uniform(self.lo, self.hi)
+            if x0 == "center":
+                return 0.5 * (self.lo + self.hi)
+            raise ValueError(f"x0 must be 'random', 'center' or a vector, got {x0!r}")
+        point = np.asarray(x0, dtype=np.float64)
+        if point.shape != (self.dim,) or not problem.contains(point):
+            raise ValueError("x0 must be a point inside the box")
+        return point
+
+    def _new_es(self, start: np.ndarray, sigma: float) -> cma.CMAEvolutionStrategy:
+        opts = {
+            "bounds": [self.lo.tolist(), self.hi.tolist()],
+            "BoundaryHandler": "BoundTransform",
+            "popsize": self.popsize,
+            "seed": int(self.rng.integers(1, 2**31 - 1)),
+            "verbose": -9,
+            "verb_log": 0,
+            "verb_disp": 0,
+        }
+        opts.update(self.options)
+        return cma.CMAEvolutionStrategy(start.tolist(), sigma, opts)
+
+    def reset(self, mean: np.ndarray, sigma: float) -> None:
+        """Fresh search state centered at `mean` (covariance and paths reset)."""
+        self.es = self._new_es(np.clip(np.asarray(mean, dtype=np.float64), self.lo, self.hi), sigma)
+        self.resets += 1
+
+    @property
+    def mean(self) -> np.ndarray:
+        return np.asarray(self.es.mean, dtype=np.float64)
+
+    def run(self, tracker: Tracker, eval_limit: float = math.inf, time_limit: float = math.inf,
+            final: bool = True) -> None:
+        """Run generations until the budget, n_evals >= eval_limit or elapsed >= time_limit.
+
+        With final=True, a last generation that doesn't fit the remaining budget is
+        partly evaluated (not told), so the budget is spent exactly.
+        """
+        lam = self.popsize
+        while tracker.can_evaluate(1) and tracker.elapsed < time_limit:
+            room = min(tracker.remaining_evals, eval_limit - tracker.n_evals)
+            if room < lam:
+                if final and 0 < room == tracker.remaining_evals:
+                    X = np.clip(np.asarray(self.es.ask()), self.lo, self.hi)
+                    tracker.evaluate(X[: int(room)])
+                break
+            X = np.clip(np.asarray(self.es.ask()), self.lo, self.hi)
+            y = tracker.evaluate(X)
+            self.es.tell(list(X), y.tolist())
+            self.generations += 1
+            stop = self.es.stop()
+            if stop:
+                self.stops.append({k: str(v) for k, v in dict(stop).items()})
+                if not self.restarts:
+                    break
+                self.starts.append(self.rng.uniform(self.lo, self.hi))
+                self.es = self._new_es(self.starts[-1], self.sigma0)
+
+    def info(self) -> dict:
+        return {
+            "popsize": self.popsize,
+            "sigma0": self.sigma0,
+            "x0": self.x0_mode,
+            "start_points": [st.tolist() for st in self.starts],
+            "generations": self.generations,
+            "restarts": len(self.starts) - 1,
+            "stop_reasons": self.stops,
+            "final_sigma": float(self.es.sigma),
+            "final_mean": self.mean.tolist(),
+        }
+
+
 def cmaes(
     problem: Problem,
     budget: Budget,
@@ -42,64 +144,7 @@ def cmaes(
     options: dict | None = None,
 ) -> OptimizeResult:
     """Minimize `problem` with CMA-ES within `budget`."""
-    rng = np.random.default_rng(seed)
-    lo, hi = problem.lower, problem.upper
-    lam = popsize or default_popsize(problem.dim)
-
-    def start_point() -> np.ndarray:
-        if isinstance(x0, str):
-            if x0 == "random":
-                return rng.uniform(lo, hi)
-            if x0 == "center":
-                return 0.5 * (lo + hi)
-            raise ValueError(f"x0 must be 'random', 'center' or a vector, got {x0!r}")
-        point = np.asarray(x0, dtype=np.float64)
-        if point.shape != (problem.dim,) or not problem.contains(point):
-            raise ValueError("x0 must be a point inside the box")
-        return point
-
-    def new_es(start: np.ndarray) -> cma.CMAEvolutionStrategy:
-        opts = {
-            "bounds": [lo.tolist(), hi.tolist()],
-            "BoundaryHandler": "BoundTransform",
-            "popsize": lam,
-            "seed": int(rng.integers(1, 2**31 - 1)),
-            "verbose": -9,
-            "verb_log": 0,
-            "verb_disp": 0,
-        }
-        opts.update(options or {})
-        return cma.CMAEvolutionStrategy(start.tolist(), sigma0, opts)
-
-    tracker = Tracker(problem, budget).start(batch_sizes=[lam])
-    starts = [start_point()]
-    es = new_es(starts[0])
-    generations, stops = 0, []
-    while tracker.can_evaluate(1):
-        X = np.clip(np.asarray(es.ask()), lo, hi)
-        if tracker.remaining_evals < lam:              # final partial generation
-            tracker.evaluate(X[: int(tracker.remaining_evals)])
-            break
-        y = tracker.evaluate(X)
-        es.tell(list(X), y.tolist())
-        generations += 1
-        stop = es.stop()
-        if stop:
-            stops.append({k: str(v) for k, v in dict(stop).items()})
-            if not restarts:
-                break
-            starts.append(rng.uniform(lo, hi))
-            es = new_es(starts[-1])
-
-    info = {
-        "popsize": lam,
-        "sigma0": sigma0,
-        "x0": x0 if isinstance(x0, str) else "given",
-        "start_points": [s.tolist() for s in starts],
-        "generations": generations,
-        "restarts": len(starts) - 1,
-        "stop_reasons": stops,
-        "final_sigma": float(es.sigma),
-        "final_mean": np.asarray(es.mean).tolist(),
-    }
-    return tracker.result("cmaes", seed, info)
+    runner = CMAES(problem, seed, x0, sigma0, popsize, restarts, options)
+    tracker = Tracker(problem, budget).start(batch_sizes=[runner.popsize])
+    runner.run(tracker)
+    return tracker.result("cmaes", seed, runner.info())

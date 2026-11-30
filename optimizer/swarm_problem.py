@@ -12,11 +12,18 @@ announces, and smaller batches (e.g. CMA-ES's final partial generation) are
 padded up to an already-compiled size instead of triggering a compile inside
 the timed run. Padded rows are discarded and not counted as evaluations.
 
+The problem also carries f_and_grad (rollout.loss_and_grad: value and
+gradient of the same SAA loss through the whole rollout) for gradient methods
+such as L-BFGS-B, compiled by `warmup_grad` before the clock starts. On the hard
+simulator the gradient ignores the neighbor-mask jumps (piecewise-smooth
+model, doc §8.2 cell D); the soft simulator (hard=False, eta > 0) is smooth.
+
 Needs float64: call swarm.config.configure_jax("float64") before using it.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 from typing import Sequence
 
@@ -30,6 +37,11 @@ from swarm.controllers import ControllerSpec, bounds
 from swarm.datasets import DataConfig, get_split, load_data_config
 from swarm.model import SimSpec, episodes_from_batch
 
+# Compiled (and already run once) objectives, shared across Problem instances: a
+# continuation stage that rebuilds a problem with an identical simulator spec and
+# data shapes needs no warm-up call.
+_WARMED: set = set()
+
 
 def parameter_names(controller: ControllerSpec) -> list[str]:
     """Names of the entries of theta, in order (see swarm.controllers)."""
@@ -39,6 +51,25 @@ def parameter_names(controller: ControllerSpec) -> list[str]:
     inputs = (["rho", "o", "gamma", "kappa"] if controller.kind == "adaptive"
               else ["t", "t2", "sin", "cos"])
     return [f"A_{b}_{z}" for b in active for z in inputs] + [f"b_{b}" for b in active]
+
+
+def override_sim(sim: SimParams, l2_reg: float | None = None,
+                 loss_weights: dict[str, float] | None = None) -> SimParams:
+    """SimParams with lambda_R and / or some task-loss weights replaced (None keeps the config value)."""
+    if l2_reg is not None:
+        if l2_reg < 0:
+            raise ValueError("l2_reg must be non-negative")
+        sim = dataclasses.replace(sim, controller=dataclasses.replace(sim.controller, l2_reg=float(l2_reg)))
+    if loss_weights:
+        names = {f.name for f in dataclasses.fields(sim.loss.weights)}
+        unknown = sorted(set(loss_weights) - names)
+        if unknown:
+            raise ValueError(f"unknown loss weights {unknown}; known: {sorted(names)}")
+        if any(v < 0 for v in loss_weights.values()):
+            raise ValueError("loss weights must be non-negative")
+        weights = dataclasses.replace(sim.loss.weights, **{k: float(v) for k, v in loss_weights.items()})
+        sim = dataclasses.replace(sim, loss=dataclasses.replace(sim.loss, weights=weights))
+    return sim
 
 
 def swarm_problem(
@@ -54,10 +85,20 @@ def swarm_problem(
     n_agents: int | None = None,
     size_setting: str | None = None,
     horizon: int | None = None,
+    l2_reg: float | None = None,
+    loss_weights: dict[str, float] | None = None,
 ) -> Problem:
-    """Problem over theta for one controller on one training split."""
+    """Problem over theta for one controller on one training split.
+
+    l2_reg overrides lambda_R, the weight of ||A||_F^2 for adaptive / time
+    controllers (configs/base.yaml: controller.l2_reg). Use 0.0 for the pure
+    task loss, e.g. for validation checkpoints.
+    loss_weights overrides task-loss weights by name (goal, time, collision,
+    obstacle, boundary, energy; configs/base.yaml: loss.weights), e.g.
+    {"collision": 100, "obstacle": 100, "boundary": 100}.
+    """
     controller = controller or ControllerSpec("fixed")
-    sim = sim or load_sim_params()
+    sim = override_sim(sim or load_sim_params(), l2_reg, loss_weights)
     cfg = cfg or load_data_config()
     batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
     episodes = episodes_from_batch(batch, p=p)
@@ -85,11 +126,23 @@ def swarm_problem(
         compiled.add(size)
         return run(X)[:n]
 
+    shape_key = (spec, tuple(episodes.x0.shape), tuple(episodes.centers.shape), str(episodes.x0.dtype))
+
     def warmup(sizes: Sequence[int]) -> None:
         for s in sizes:
-            if s not in compiled:
+            if s not in compiled and (shape_key, "pop", s) not in _WARMED:
                 run(np.tile(center, (s, 1)))
-                compiled.add(s)
+                _WARMED.add((shape_key, "pop", s))
+            compiled.add(s)
+
+    def f_and_grad(x) -> tuple[float, np.ndarray]:
+        val, grad = rollout.loss_and_grad(jnp.asarray(x, dtype=episodes.x0.dtype), episodes, spec, eta, mu)
+        return float(val), np.asarray(grad, dtype=np.float64)
+
+    def warmup_grad() -> None:
+        if (shape_key, "grad") not in _WARMED:
+            f_and_grad(center)
+            _WARMED.add((shape_key, "grad"))
 
     sim_name = "hard" if hard else f"soft(eta={eta})"
     name = f"swarm:{split}:{controller.kind}{list(controller.mask)}:N{batch.n_agents}:{sim_name}"
@@ -105,5 +158,8 @@ def swarm_problem(
         "p": p,
         "parameter_names": parameter_names(controller),
         "regenerated": bool(meta.get("regenerated", False)),
+        "l2_reg": sim.controller.l2_reg,
+        "loss_weights": dataclasses.asdict(sim.loss.weights),
     }
-    return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info)
+    return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info,
+                   f_and_grad=f_and_grad, warmup_grad=warmup_grad)

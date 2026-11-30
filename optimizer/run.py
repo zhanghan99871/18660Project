@@ -71,6 +71,9 @@ def _parse(argv):
     ap.add_argument("--p", type=float, default=1.0, help="informed fraction")
     ap.add_argument("--horizon", type=int, help="override the split horizon (quick looks only)")
     ap.add_argument("--validate", default="val_id", help="split for the final check, or 'none'")
+    ap.add_argument("--safety-weight", type=float,
+                    help="collision, obstacle and boundary loss weights for training (default: configs/base.yaml); "
+                         "validation metrics keep the config weights")
     # method options
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")
     ap.add_argument("--popsize", type=int,
@@ -114,8 +117,12 @@ def main(argv: list[str] | None = None) -> Path:
     sim = load_sim_params()
     cfg = load_data_config(args.data_config)
     controller = ControllerSpec("fixed", MASKS[args.mask])
+    loss_weights = None
+    if args.safety_weight is not None:
+        loss_weights = {k: args.safety_weight for k in ("collision", "obstacle", "boundary")}
     problem = swarm_problem(args.split, controller, sim, cfg, args.data_dir, p=args.p,
-                            n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon)
+                            n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon,
+                            loss_weights=loss_weights)
     budget = Budget(max_evals=args.evals, max_seconds=args.seconds)
 
     tag = f"seed{args.seed}" + (f"_{args.tag}" if args.tag else "")
@@ -131,6 +138,7 @@ def main(argv: list[str] | None = None) -> Path:
     result.info["logits_all"] = b.tolist()
     result.info["weights"] = weights.tolist()
     result.info["mask"] = list(controller.mask)
+    result.info["loss_weights"] = problem.info["loss_weights"]
     result.save(run_dir)
     plot_convergence(result, run_dir / "convergence.png")
 

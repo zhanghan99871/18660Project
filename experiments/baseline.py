@@ -130,10 +130,15 @@ def run_rule(
     fps: int = 15,
     label: str = "",
     rule_name: str = "fixed rule",
+    mu_z=None,
+    gamma_missing: float = 0.0,
 ) -> tuple[dict, list[dict], dict[str, list[int]]]:
     """Evaluate one rule on every episode of `splits`, then plot and animate a selection.
 
-    theta / controller: any fixed-controller parameter vector and its spec (masks allowed).
+    theta / controller: any parameter vector and its controller spec (fixed with
+    any mask, adaptive or time). The adaptive controller needs its frozen
+    feature centering `mu_z`. gamma_missing is the goal-distance feature of
+    uninformed agents (0, or 1 for the FI->PI transfer check; doc §4.5).
     Episodes to render: `chosen_by_split` if given, else `indices`, else
     `per_scenario` per scenario type picked by `pick`. Animations go to
     out_dir/animations/[label_]<split>_N<N>_<index>_<scenario>.<fmt> and the
@@ -159,8 +164,8 @@ def run_rule(
                   f"({meta['spec']['size_setting']}, domain {meta['world_size'][0]:.1f}, T={meta['horizon']})")
         eps = episodes_from_batch(batch, p=p)
         T = horizon or meta["horizon"]
-        spec = SimSpec(sim, controller, hard=True, horizon=T)
-        m = evaluate(theta, eps, spec)
+        spec = SimSpec(sim, controller, hard=True, horizon=T, gamma_missing=float(gamma_missing))
+        m = evaluate(theta, eps, spec, 0.0, mu_z)
         scenarios = [meta["map_scenarios"][int(i)] for i in batch.map_index]
 
         by_scenario = {s: summarize(subset(m, [x == s for x in scenarios]), spec) for s in dict.fromkeys(scenarios)}
@@ -184,7 +189,7 @@ def run_rule(
         animated = {}
         for i in chosen:
             ep = take(eps, i)
-            traj = simulate(theta, ep, spec)
+            traj = simulate(theta, ep, spec, 0.0, mu_z)
             panels.append((split, i, scenarios[i], ep, traj, m))
             if animate_on:
                 out = anim_dir / f"{prefix}{split}_N{n}_{i:03d}_{scenarios[i]}.{fmt}"
