@@ -1,0 +1,109 @@
+"""The swarm SAA objective as a black-box `Problem` (doc §5.4, Exp1).
+
+    F_M(theta) = (1/M) sum_m J(theta; xi_m)   (+ lambda_R ||A||^2 for matrix controllers)
+
+over a fixed training split (common random numbers: every optimizer and every
+evaluation sees the same M episodes). By default it's the Exp1 setting: the
+5-D fixed controller, the hard simulator and `exp1_train` (M = 16).
+
+Batches are evaluated in one compiled call (rollout.population_loss). JAX
+compiles once per batch size, so `warmup` compiles the sizes an optimizer
+announces, and smaller batches (e.g. CMA-ES's final partial generation) are
+padded up to an already-compiled size instead of triggering a compile inside
+the timed run. Padded rows are discarded and not counted as evaluations.
+
+Needs float64: call swarm.config.configure_jax("float64") before using it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Sequence
+
+import jax.numpy as jnp
+import numpy as np
+
+from optimizer.problem import Problem
+from swarm import rollout
+from swarm.config import BEHAVIORS, DATA_ROOT, SimParams, load_frozen, load_sim_params
+from swarm.controllers import ControllerSpec, bounds
+from swarm.datasets import DataConfig, get_split, load_data_config
+from swarm.model import SimSpec, episodes_from_batch
+
+
+def parameter_names(controller: ControllerSpec) -> list[str]:
+    """Names of the entries of theta, in order (see swarm.controllers)."""
+    active = [BEHAVIORS[i] for i in controller.active]
+    if not controller.has_matrix:
+        return [f"b_{b}" for b in active]
+    inputs = (["rho", "o", "gamma", "kappa"] if controller.kind == "adaptive"
+              else ["t", "t2", "sin", "cos"])
+    return [f"A_{b}_{z}" for b in active for z in inputs] + [f"b_{b}" for b in active]
+
+
+def swarm_problem(
+    split: str = "exp1_train",
+    controller: ControllerSpec | None = None,
+    sim: SimParams | None = None,
+    cfg: DataConfig | None = None,
+    data_dir: str | Path = DATA_ROOT,
+    hard: bool = True,
+    eta: float = 0.0,
+    mu_z=None,
+    p: float = 1.0,
+    n_agents: int | None = None,
+    size_setting: str | None = None,
+    horizon: int | None = None,
+) -> Problem:
+    """Problem over theta for one controller on one training split."""
+    controller = controller or ControllerSpec("fixed")
+    sim = sim or load_sim_params()
+    cfg = cfg or load_data_config()
+    batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
+    episodes = episodes_from_batch(batch, p=p)
+    T = horizon or meta["horizon"]
+    spec = SimSpec(sim, controller, hard=hard, horizon=T)
+    if controller.kind == "adaptive" and mu_z is None:
+        mu_z = load_frozen()["mu_z_pi" if p < 1 else "mu_z_fi"]
+    mu = None if mu_z is None else jnp.asarray(mu_z, dtype=episodes.x0.dtype)
+    if not hard and eta <= 0:
+        raise ValueError("the soft simulator needs eta > 0")
+    lo, hi = bounds(controller, sim)
+    center = 0.5 * (lo + hi)
+    compiled: set[int] = set()
+
+    def run(X: np.ndarray) -> np.ndarray:
+        vals = rollout.population_loss(jnp.asarray(X, dtype=episodes.x0.dtype), episodes, spec, eta, mu)
+        return np.asarray(vals, dtype=np.float64)
+
+    def f_pop(X) -> np.ndarray:
+        X = np.atleast_2d(np.asarray(X, dtype=np.float64))
+        n = len(X)
+        size = min((s for s in compiled if s >= n), default=n)
+        if size > n:
+            X = np.vstack([X, np.repeat(X[:1], size - n, axis=0)])
+        compiled.add(size)
+        return run(X)[:n]
+
+    def warmup(sizes: Sequence[int]) -> None:
+        for s in sizes:
+            if s not in compiled:
+                run(np.tile(center, (s, 1)))
+                compiled.add(s)
+
+    sim_name = "hard" if hard else f"soft(eta={eta})"
+    name = f"swarm:{split}:{controller.kind}{list(controller.mask)}:N{batch.n_agents}:{sim_name}"
+    info = {
+        "split": split,
+        "n_episodes": batch.n_episodes,
+        "n_agents": batch.n_agents,
+        "horizon": T,
+        "controller": controller,
+        "spec": spec,
+        "eta": eta,
+        "mu_z": mu,
+        "p": p,
+        "parameter_names": parameter_names(controller),
+        "regenerated": bool(meta.get("regenerated", False)),
+    }
+    return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info)
