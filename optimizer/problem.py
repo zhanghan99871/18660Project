@@ -22,6 +22,9 @@ class Problem:
     rollouts_per_eval simulator rollouts behind one evaluation (M episodes), 1 otherwise
     warmup            optional hook that compiles the objective for the given batch
                       sizes, so compile time is kept out of measured wall-clock
+    f_and_grad        optional value and gradient at one point, d -> (float, (d,)),
+                      for gradient methods (L-BFGS-B)
+    warmup_grad       optional hook that compiles f_and_grad
     """
 
     name: str
@@ -31,6 +34,8 @@ class Problem:
     rollouts_per_eval: int = 1
     warmup: Callable[[Sequence[int]], None] | None = None
     info: dict = dataclasses.field(default_factory=dict)
+    f_and_grad: Callable[[np.ndarray], tuple[float, np.ndarray]] | None = None
+    warmup_grad: Callable[[], None] | None = None
 
     def __post_init__(self):
         self.lower = np.asarray(self.lower, dtype=np.float64).reshape(-1)
@@ -59,9 +64,11 @@ class Problem:
     def from_unit(self, U):
         return self.lower + np.asarray(U) * self.span
 
-    def prepare(self, batch_sizes: Sequence[int]) -> None:
+    def prepare(self, batch_sizes: Sequence[int], grad: bool = False) -> None:
         if self.warmup is not None:
             self.warmup(sorted(set(int(b) for b in batch_sizes)))
+        if grad and self.warmup_grad is not None:
+            self.warmup_grad()
 
 
 # --------------------------------------------------------------------------- #
@@ -78,8 +85,12 @@ def sphere(dim: int = 5, center=None, low: float = -4.0, high: float = 4.0) -> P
     def f_pop(X):
         return np.sum((np.asarray(X) - c) ** 2, axis=1)
 
+    def f_and_grad(x):
+        r = np.asarray(x) - c
+        return float(r @ r), 2.0 * r
+
     lo, hi = _box(dim, low, high)
-    return Problem(f"sphere{dim}", lo, hi, f_pop, info={"x_opt": np.clip(c, lo, hi)})
+    return Problem(f"sphere{dim}", lo, hi, f_pop, info={"x_opt": np.clip(c, lo, hi)}, f_and_grad=f_and_grad)
 
 
 def rosenbrock(dim: int = 5, low: float = -4.0, high: float = 4.0) -> Problem:
@@ -89,8 +100,16 @@ def rosenbrock(dim: int = 5, low: float = -4.0, high: float = 4.0) -> Problem:
         X = np.asarray(X)
         return np.sum(100.0 * (X[:, 1:] - X[:, :-1] ** 2) ** 2 + (1.0 - X[:, :-1]) ** 2, axis=1)
 
+    def f_and_grad(x):
+        x = np.asarray(x, dtype=np.float64)
+        a, b = x[:-1], x[1:]
+        g = np.zeros_like(x)
+        g[:-1] += -400.0 * a * (b - a**2) - 2.0 * (1.0 - a)
+        g[1:] += 200.0 * (b - a**2)
+        return float(f_pop(x[None])[0]), g
+
     lo, hi = _box(dim, low, high)
-    return Problem(f"rosenbrock{dim}", lo, hi, f_pop, info={"x_opt": np.ones(dim)})
+    return Problem(f"rosenbrock{dim}", lo, hi, f_pop, info={"x_opt": np.ones(dim)}, f_and_grad=f_and_grad)
 
 
 def step_sphere(dim: int = 5, step: float = 0.25, low: float = -4.0, high: float = 4.0) -> Problem:

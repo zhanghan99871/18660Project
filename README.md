@@ -7,13 +7,17 @@ Learning generalizable swarm intelligence through adaptive local rule optimizati
 Phase 2 (differentiable simulator, metrics, hand-tuned baseline, benchmark) and
 optimizer phase 1 (random search, CMA-ES, Bayesian optimization and Diffusion
 Evolution for the 5-D fixed rule, with run evaluation and method comparison)
-are done. Gradient-based optimizers and the full experiments come
+and optimizer phase 2 (CMA-ES and L-BFGS-B on the 25-D adaptive rule with
+continuation) are done. Gradient-based optimizers and the full experiments come
 next.
 
 **[User guide](docs/user_guide.md)** covers setup, datasets, the simulator API,
 evaluation, animation, the hand-tuned protocol, the benchmark and the tests.
-**[Optimizer guide](docs/optimizer.md)** covers the black-box optimizers, the
-budget accounting, `optimizer.run`, `optimizer.eval` and `optimizer.compare`.
+**[Optimizer guide, phase 1](docs/optimizer_phase1.md)** covers the 5-D
+black-box optimizers, the budget accounting, `optimizer.run`, `optimizer.eval`
+and `optimizer.compare`. **[Optimizer guide, phase 2](docs/optimizer_phase2.md)**
+covers CMA-ES and L-BFGS-B on the 25-D adaptive rule (hard, fixed-soft and
+continuation schedules) and `optimizer.run_adaptive`.
 
 ## Setup
 
@@ -79,6 +83,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m optimizer.compare
 ```
 
+```bash
+.venv/bin/python -m optimizer.run_adaptive --method lbfgsb --sim continuation --seconds 900
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -93,7 +101,9 @@ writes a GIF/MP4 of one rollout. `optimizer.run` runs random search, CMA-ES,
 BO or Diffusion Evolution (`--method random|cmaes|bo|diffevo`) on the Exp1
 objective into `results/optimizer/`; `optimizer.eval` evaluates and animates
 the best rule of the latest run; `optimizer.compare` tabulates and plots the
-latest runs of all methods.
+latest runs of all methods. `optimizer.run_adaptive` runs one cell of the Exp2
+matrix (CMA-ES or L-BFGS-B × hard / fixed soft / continuation) on the 25-D
+adaptive rule into `results/optimizer_phase2/`.
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -105,7 +115,8 @@ configs/
   hand_tuned.yaml        logged hand-tuning trials (<= 20)
   frozen.yaml            generated: hand-tuned rule and feature centering mu_z
 docs/user_guide.md       how to use everything
-docs/optimizer.md        black-box optimizers (phase 1)
+docs/optimizer_phase1.md black-box optimizers for the 5-D fixed rule
+docs/optimizer_phase2.md CMA-ES and L-BFGS-B for the 25-D adaptive rule
 swarm/
   config.py              strict SimParams loader, config hashing, precision switch
   geometry.py            differentiable norms, clipnorm, smoothstep, swept geometry (JAX)
@@ -143,12 +154,16 @@ optimizer/
   run.py                 command line: one optimizer run with results and validation
   eval.py                command line: evaluate and animate the latest (or a given) run
   compare.py             command line: compare the latest runs of all methods
+  lbfgsb.py              L-BFGS-B with budget stops and termination messages
+  continuation.py        hard / fixed-soft / eta- and horizon-continuation schedules
+  run_adaptive.py        command line: one Exp2 run on the 25-D adaptive (or Time-25) rule
 visualization/
   plots.py               map, episode and trajectory drawing
   animate.py             rollout animation
 tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
-tests/optimizer/phase1/  optimizer tests
+tests/optimizer/phase1/  optimizer tests (5-D black-box)
+tests/optimizer/phase2/  optimizer tests (25-D, gradients, continuation)
 ```
 
 ## Data conventions

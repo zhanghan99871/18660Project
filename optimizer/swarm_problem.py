@@ -12,6 +12,12 @@ announces, and smaller batches (e.g. CMA-ES's final partial generation) are
 padded up to an already-compiled size instead of triggering a compile inside
 the timed run. Padded rows are discarded and not counted as evaluations.
 
+The problem also carries f_and_grad (rollout.loss_and_grad: value and
+gradient of the same SAA loss through the whole rollout) for gradient methods
+such as L-BFGS-B, compiled by `warmup_grad` before the clock starts. On the hard
+simulator the gradient ignores the neighbor-mask jumps (piecewise-smooth
+model, doc §8.2 cell D); the soft simulator (hard=False, eta > 0) is smooth.
+
 Needs float64: call swarm.config.configure_jax("float64") before using it.
 """
 
@@ -29,6 +35,11 @@ from swarm.config import BEHAVIORS, DATA_ROOT, SimParams, load_frozen, load_sim_
 from swarm.controllers import ControllerSpec, bounds
 from swarm.datasets import DataConfig, get_split, load_data_config
 from swarm.model import SimSpec, episodes_from_batch
+
+# Compiled (and already run once) objectives, shared across Problem instances: a
+# continuation stage that rebuilds a problem with an identical simulator spec and
+# data shapes needs no warm-up call.
+_WARMED: set = set()
 
 
 def parameter_names(controller: ControllerSpec) -> list[str]:
@@ -85,11 +96,23 @@ def swarm_problem(
         compiled.add(size)
         return run(X)[:n]
 
+    shape_key = (spec, tuple(episodes.x0.shape), tuple(episodes.centers.shape), str(episodes.x0.dtype))
+
     def warmup(sizes: Sequence[int]) -> None:
         for s in sizes:
-            if s not in compiled:
+            if s not in compiled and (shape_key, "pop", s) not in _WARMED:
                 run(np.tile(center, (s, 1)))
-                compiled.add(s)
+                _WARMED.add((shape_key, "pop", s))
+            compiled.add(s)
+
+    def f_and_grad(x) -> tuple[float, np.ndarray]:
+        val, grad = rollout.loss_and_grad(jnp.asarray(x, dtype=episodes.x0.dtype), episodes, spec, eta, mu)
+        return float(val), np.asarray(grad, dtype=np.float64)
+
+    def warmup_grad() -> None:
+        if (shape_key, "grad") not in _WARMED:
+            f_and_grad(center)
+            _WARMED.add((shape_key, "grad"))
 
     sim_name = "hard" if hard else f"soft(eta={eta})"
     name = f"swarm:{split}:{controller.kind}{list(controller.mask)}:N{batch.n_agents}:{sim_name}"
@@ -106,4 +129,5 @@ def swarm_problem(
         "parameter_names": parameter_names(controller),
         "regenerated": bool(meta.get("regenerated", False)),
     }
-    return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info)
+    return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info,
+                   f_and_grad=f_and_grad, warmup_grad=warmup_grad)
