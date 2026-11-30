@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Exp2-PI (design doc §4.5, §8.2): the partially informed swarm at informed fraction p.
 #
-#   experiments/partially_informed.sh                       # p = 0.2, the full protocol (several hours)
-#   experiments/partially_informed.sh --p 0.5
-#   experiments/partially_informed.sh --quick               # smoke run: 1 seed, 60 evals, 120 s, p in {1, 0.2}
-#   experiments/partially_informed.sh --stages test --tag pi0.2_20261130-120000   # re-test earlier runs
+#   ./partially_informed.sh                              # p = 0.2, the full protocol (several hours)
+#   ./partially_informed.sh --p 0.5
+#   ./partially_informed.sh --quick               # smoke run: 1 seed, 60 evals, 120 s, p in {1, 0.2}
+#   ./partially_informed.sh --stages test --tag pi0.2_20261130-120000   # re-test earlier runs
 #
 # Stages (--stages, comma-separated, default pi,fi,adaptive,test):
 #   pi        phase 1 at p: Fixed-5 and the ablations Fixed-4 (no alignment), Fixed-4 (no cohesion) and
@@ -40,7 +40,7 @@ set -euo pipefail
 # Everything runs inside main(), which bash parses completely before it starts: editing this file
 # while a run is in progress cannot change what that run executes.
 main() {
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # the project root (this script lives there)
 cd "$ROOT"
 
 P=0.2

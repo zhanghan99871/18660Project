@@ -678,6 +678,6 @@ temporary folder with T = 30, so they don't need `data/`.
   test-set evaluation (T-ID / T-OOD / T-Scale), the landscape diagnostics
   figure, and the weight heatmaps (Fig. 7). `optimizer.run_adaptive` is its
   building block.
-- **Exp2-PI** at full budget. `experiments/partially_informed.sh` runs it
+- **Exp2-PI** at full budget. `partially_informed.sh` runs it
   (phase 1, FI controls, phase 2 and the test sweep over p); see the
   [partially informed guide](partially_informed.md).

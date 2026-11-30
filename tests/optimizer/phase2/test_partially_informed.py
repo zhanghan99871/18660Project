@@ -164,7 +164,7 @@ def test_ablation_gaps():
 
 
 # --------------------------------------------------------------------------- #
-# experiments/partially_informed.sh
+# partially_informed.sh (project root)
 # --------------------------------------------------------------------------- #
 def test_script_end_to_end(phase2_data, tmp_path):
     data_dir, cfg_path, _ = phase2_data
@@ -173,7 +173,7 @@ def test_script_end_to_end(phase2_data, tmp_path):
                         "MASKS": "full no_cohesion", "TEST_PS": f"1 {P}", "LONG_P_MAX": str(P),
                         "PI_TRAIN": "tiny_p2", "PI_VAL": "tiny_p2", "FI_TRAIN": "tiny_p2", "FI_VAL": "tiny_p2",
                         "TEST_SPLITS": "tiny_p2", "FI_ADAPTIVE_RUN": "none"}
-    script = PROJECT_ROOT / "experiments" / "partially_informed.sh"
+    script = PROJECT_ROOT / "partially_informed.sh"
     done = subprocess.run([str(script), "--p", str(P), "--tag", "e2e"], env=env, capture_output=True, text=True,
                           timeout=600)
     assert done.returncode == 0, done.stderr[-3000:]

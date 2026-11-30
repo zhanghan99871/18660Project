@@ -78,10 +78,16 @@ def is_phase2(result: dict) -> bool:
 
 
 def run_label(run_dir: Path, result: dict) -> str:
-    """Short name: the method (phase 1) or the cell folder name, e.g. cmaes_hard (phase 2)."""
+    """Short name: the method, plus the mask for ablations (phase 1, e.g. cmaes_no_alignment_cohesion),
+    or the cell folder name (phase 2, e.g. cmaes_hard)."""
     if is_phase2(result):
         return Path(run_dir).parent.name
-    return SHORT.get(result["method"], result["method"])
+    name = SHORT.get(result["method"], result["method"])
+    mask = tuple(result.get("info", {}).get("mask", MASKS["full"]))
+    mask_name = next((k for k, v in MASKS.items() if v == mask), None)
+    if mask != MASKS["full"]:
+        name += f"_{mask_name}" if mask_name else "_masked"
+    return name
 
 
 def feature_centering(controller: ControllerSpec, p: float):

@@ -259,6 +259,8 @@ def main(argv: list[str] | None = None) -> Path:
                "wall_clock_s": r["elapsed_s"], "compile_s": r["compile_s"]}
         if e["phase"] == 1:
             row["best_train_loss"] = r["f_best"]
+            if "weights" in info:
+                row["weights"] = [round(float(w), 3) for w in info["weights"]]
             if e["label"] in references:
                 ref = references[e["label"]]
                 n, t = first_reaching(h["best_f"], h["time"], ref)
@@ -316,12 +318,20 @@ def main(argv: list[str] | None = None) -> Path:
         writer.writeheader()
         writer.writerows(table)
     with open(out_dir / "comparison.json", "w") as fh:
-        json.dump({"rows": table, "quality_source": quality_source,
+        json.dump({"rows": table, "groups": group_rows(entries, rows), "quality_source": quality_source,
                    "hand_tuned_train_loss": reference if reference is not None else (references or None),
                    "runs": {e["label"]: str(e["dir"]) for e in entries},
                    "settings": _settings(entries[0]), "mismatched_settings": mismatches}, fh, indent=2,
                   default=str)
     markdown = to_markdown(table, quality_source, shared_reference=reference is not None or not references)
+    groups = group_rows(entries, rows)
+    if groups:
+        group_fields = list(dict.fromkeys(k for g in groups for k in g))
+        with open(out_dir / "comparison_groups.csv", "w", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=group_fields)
+            writer.writeheader()
+            writer.writerows(groups)
+        markdown += "\n" + groups_markdown(groups)
     (out_dir / "comparison.md").write_text(markdown)
     if phase1:
         plot_comparison(phase1, reference, out_dir / "convergence.png")
@@ -332,11 +342,60 @@ def main(argv: list[str] | None = None) -> Path:
     return out_dir
 
 
+GROUP_KEYS = ("best_train_loss", "val_selected", "context_norm") + QUALITY_KEYS
+
+
+def group_rows(entries: list[dict], rows: list[dict]) -> list[dict]:
+    """Mean and standard deviation over the runs of each method or cell (seeds, start points).
+
+    Runs group by cell and training split, so e.g. single-map (H3) runs of a
+    cell stay apart from its multi-map runs. Empty when no group has two runs.
+    """
+    keyed = {}
+    for e, row in zip(entries, rows):
+        keyed.setdefault((e["cell"], e["config"].get("split")), []).append(row)
+    if all(len(v) < 2 for v in keyed.values()):
+        return []
+    cells_with_splits = {}
+    for cell, split in keyed:
+        cells_with_splits.setdefault(cell, set()).add(split)
+    out = []
+    for (cell, split), group in keyed.items():
+        name = cell if len(cells_with_splits[cell]) == 1 else f"{cell} ({split})"
+        g = {"group": name, "runs": len(group)}
+        if any("evals_to_hand_tuned" in r for r in group):
+            g["beat_hand_tuned"] = f"{sum(r.get('evals_to_hand_tuned') is not None for r in group)}/{len(group)}"
+        for key in GROUP_KEYS:
+            vals = [r[key] for r in group if r.get(key) is not None]
+            if vals:
+                g[f"{key}_mean"] = float(np.mean(vals))
+                g[f"{key}_sd"] = float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0
+        out.append(g)
+    return out
+
+
+def groups_markdown(groups: list[dict]) -> str:
+    labels = dict((k, label) for k, label, _ in COLUMNS)
+    labels["beat_hand_tuned"] = "Beat hand-tuned"
+    present = [k for k in GROUP_KEYS if any(f"{k}_mean" in g for g in groups)]
+    extra = ["beat_hand_tuned"] if any("beat_hand_tuned" in g for g in groups) else []
+    head = ["Method / cell", "Runs"] + [labels.get(k, k) for k in extra + present]
+    lines = ["Mean ± standard deviation over the runs of each method or cell:", "",
+             "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for g in groups:
+        cells = [g["group"], str(g["runs"])] + [g.get(k, "—") for k in extra]
+        for k in present:
+            cells.append(f"{g[k + '_mean']:.3f} ± {g[k + '_sd']:.3f}" if f"{k}_mean" in g else "—")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 COLUMNS = [
     ("method", "Method", "{}"), ("seed", "Seed", "{}"), ("evals", "Evals", "{}"),
     ("grad_calls", "Grad calls", "{}"),
     ("wall_clock_s", "Wall-clock s", "{:.1f}"), ("compile_s", "Compile s", "{:.1f}"),
     ("best_train_loss", "Best train loss", "{:.4f}"),
+    ("weights", "Weights (sep ali coh goal obs)", "{}"),
     ("hand_tuned_train_loss", "Hand-tuned train loss", "{:.4f}"),
     ("evals_to_hand_tuned", "Evals to beat hand-tuned", "{}"),
     ("seconds_to_hand_tuned", "Seconds to beat hand-tuned", "{:.1f}"),
@@ -441,14 +500,21 @@ def plot_comparison(entries: list[dict], reference: float | None, path: Path) ->
     pad = max(hi - lo, 0.05 * hi)
     ylim = (max(lo - 0.25 * pad, 0.0), hi + 1.2 * pad)
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9))
+    repeated = len({e["cell"] for e in entries}) < len(entries)
     for ax, xkey, xlabel in ((axes[0], "evals", "evaluations"), (axes[1], "time", "wall-clock seconds (compile excluded)")):
-        ends = []
+        ends, seen = [], set()
         for e in entries:
             h = e["history"]
             x = np.arange(1, len(h["best_f"]) + 1) if xkey == "evals" else h["time"]
-            color = COLORS.get(e["cell"], TEXT_2)
-            ax.plot(x, h["best_f"], color=color, lw=2, drawstyle="steps-post", label=e["label"])
-            ends.append((x[-1], h["best_f"][-1], e["label"], color))
+            method = e["cell"].split("_")[0]
+            color = COLORS.get(method, TEXT_2)
+            ls = "-" if e["cell"] == method else (0, (4, 2))          # ablations dashed, in their method's color
+            label = (e["cell"] if e["cell"] not in seen else None) if repeated else e["label"]
+            seen.add(e["cell"])
+            ax.plot(x, h["best_f"], color=color, lw=1.2 if repeated else 2, ls=ls, alpha=0.8 if repeated else 1.0,
+                    drawstyle="steps-post", label=label)
+            if not repeated:
+                ends.append((x[-1], h["best_f"][-1], e["label"], color))
         if reference is not None:
             ax.axhline(reference, color=REF, lw=1, ls=(0, (4, 3)), label="hand-tuned")
         ax.set_ylim(*ylim)
@@ -463,7 +529,8 @@ def plot_comparison(entries: list[dict], reference: float | None, path: Path) ->
         _direct_labels(ax, ends)
     axes[0].set_ylabel("best training loss so far", color=TEXT_2)
     axes[1].legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper right")
-    fig.suptitle("Best-so-far training loss by method (latest runs; y-axis zoomed on the converged range)",
+    fig.suptitle("Best-so-far training loss by method (" + ("one line per run" if repeated else "latest runs")
+                 + "; y-axis zoomed on the converged range)",
                  color=TEXT, fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=130)

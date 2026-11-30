@@ -5,7 +5,7 @@ goal (doc §4.5). The others never see the goal or its radius; they can only
 follow their neighbors through alignment and cohesion. Exp2-PI (doc §8.2)
 trains the fixed and adaptive rules at one p and tests every rule across p.
 
-`experiments/partially_informed.sh` runs the whole protocol at one training p:
+`partially_informed.sh` runs the whole protocol at one training p:
 phase 1 (the 5-D fixed rule and its ablations), the fully informed (FI)
 controls, phase 2 (the 25-D adaptive rule) and the test sweep over p. It only
 calls the existing commands (`optimizer.run`, `optimizer.run_adaptive`) and
@@ -36,24 +36,24 @@ A smoke run (one seed, 60 evaluations per fixed rule, 120 s for the adaptive
 rule, tested at p = 1 and 0.2):
 
 ```bash
-experiments/partially_informed.sh --quick
+./partially_informed.sh --quick
 ```
 
 The full protocol at p = 0.2 (the doc's setting), or at another p:
 
 ```bash
-experiments/partially_informed.sh
+./partially_informed.sh
 ```
 
 ```bash
-experiments/partially_informed.sh --p 0.5
+./partially_informed.sh --p 0.5
 ```
 
 Re-test the runs of an earlier invocation (for example with other test p),
 or add a stage to it, by passing its tag:
 
 ```bash
-TEST_PS="1 0.5 0.2 0.1 0.05" experiments/partially_informed.sh --stages test --tag pi0.2_20261130-120000
+TEST_PS="1 0.5 0.2 0.1 0.05" ./partially_informed.sh --stages test --tag pi0.2_20261130-120000
 ```
 
 The script prints one line per run; the full output of every command goes to
@@ -179,7 +179,7 @@ own with `--runs`) writes `results/partially_informed/<timestamp>_<tag>/`:
 
 ## 6. A quick run on the real data
 
-`experiments/partially_informed.sh --quick` (tag `pi0.2_quick`) ran before
+`./partially_informed.sh --quick` (tag `pi0.2_quick`) ran before
 the default safety weights went from 10 to 100, so every run here used 10. It
 took 11 min on the 4-core development container: 47 s per 60-evaluation fixed-rule run
 (compile and validation included), 2.5 min for the 120 s adaptive run and

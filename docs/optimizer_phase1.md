@@ -388,7 +388,7 @@ python -m optimizer.compare --runs results/optimizer/cmaes/<run> results/optimiz
 | Option | Meaning (default) |
 |---|---|
 | `--methods` | Comma-separated methods (all four) |
-| `--runs` | Explicit run folders instead of the latest ones |
+| `--runs` | Explicit run folders instead of the latest ones (e.g. every seed of a method; then the table adds the mean ± standard deviation per method) |
 | `--seed`, `--run-tag`, `--train-p`, `--mask`, `--safety-weight`, `--train-split` | Filters, as in `optimizer.eval` (without a tag: the standard setting) |
 | `--eval-split` | Re-evaluate every best rule and the hand-tuned rule on this split (e.g. the 100-episode `test_id`) |
 | `--no-reference` | Skip the hand-tuned training-loss reference (saves one evaluation) |
@@ -403,7 +403,8 @@ Output goes to `results/optimizer/compare/<timestamp>[_tag]/`:
 
 | File | Contents |
 |---|---|
-| `comparison.md` | the table (Markdown), ready to paste |
+| `comparison.md` | the table (Markdown), ready to paste; with several runs per method (or cell and training split) also the mean ± standard deviation per group. Ablation runs are labeled by their mask, e.g. `cmaes_no_alignment_cohesion`, and phase-1 rows show the weights found |
+| `comparison_groups.csv` | the per-group means and standard deviations (only with repeated runs) |
 | `comparison.csv` | the same table, one row per method plus `hand_tuned` |
 | `comparison.json` | the table, the runs used, the settings, any mismatches, and where the quality columns came from |
 | `convergence.png` | best-so-far training loss vs evaluations and vs wall-clock, one line per method, with the hand-tuned reference dashed; the y-axis is zoomed on the converged range |

@@ -8,8 +8,8 @@ Phase 2 (differentiable simulator, metrics, hand-tuned baseline, benchmark) and
 optimizer phase 1 (random search, CMA-ES, Bayesian optimization and Diffusion
 Evolution for the 5-D fixed rule, with run evaluation and method comparison)
 and optimizer phase 2 (CMA-ES and L-BFGS-B on the 25-D adaptive rule with
-continuation) are done. Gradient-based optimizers and the full experiments come
-next.
+continuation) are done. `phase1.sh`, `phase2.sh` and `partially_informed.sh` run
+the Exp1, Exp2 and Exp2-PI protocols; Exp3 comes next.
 
 **[User guide](docs/user_guide.md)** covers setup, datasets, the simulator API,
 evaluation, animation, the hand-tuned protocol, the benchmark and the tests.
@@ -17,7 +17,10 @@ evaluation, animation, the hand-tuned protocol, the benchmark and the tests.
 black-box optimizers, the budget accounting, `optimizer.run`, `optimizer.eval`
 and `optimizer.compare`. **[Optimizer guide, phase 2](docs/optimizer_phase2.md)**
 covers CMA-ES and L-BFGS-B on the 25-D adaptive rule (hard, fixed-soft and
-continuation schedules) and `optimizer.run_adaptive`.
+continuation schedules) and `optimizer.run_adaptive`. **[Running the
+experiments](docs/experiments.md)** covers `phase1.sh`, `phase2.sh` and
+`partially_informed.sh`: the order, the hand-overs (b_F\*, θ_U), the options,
+the outputs and the run times.
 
 ## Setup
 
@@ -96,7 +99,15 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 ```
 
 ```bash
-experiments/partially_informed.sh --quick
+./phase1.sh --quick --tag exp1_quick
+```
+
+```bash
+./phase2.sh --quick --exp1-tag exp1_quick
+```
+
+```bash
+./partially_informed.sh --quick
 ```
 
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
@@ -117,9 +128,11 @@ latest runs of all methods. `optimizer.run_adaptive` runs one cell of the Exp2
 matrix (CMA-ES or L-BFGS-B × hard / fixed soft / continuation) on the 25-D
 adaptive rule into `results/optimizer_phase2/`; `optimizer.eval` and
 `optimizer.compare` take these cells too (`--method cmaes_continuation`,
-`--phase 2`). `experiments/partially_informed.sh` runs Exp2-PI at an informed
-fraction p: phase 1 with its ablations, the FI controls, phase 2 and a test
-sweep over p.
+`--phase 2`). The three scripts at the project root run whole experiments:
+`phase1.sh` (Exp1: every method × 5 seeds, the ablation, the test comparison,
+b_F*), `phase2.sh` (Exp2: the 2×3 matrix × 3 starts, Time-25, H3, the ID /
+OOD / Scale tests, θ_U) and `partially_informed.sh` (Exp2-PI at an informed
+fraction p, with a test sweep over p).
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -133,7 +146,11 @@ configs/
 docs/user_guide.md       how to use everything
 docs/optimizer_phase1.md black-box optimizers for the 5-D fixed rule
 docs/optimizer_phase2.md CMA-ES and L-BFGS-B for the 25-D adaptive rule
-docs/partially_informed.md Exp2-PI: experiments/partially_informed.sh and the test sweep over p
+docs/partially_informed.md Exp2-PI: partially_informed.sh and the test sweep over p
+docs/experiments.md      running the experiment scripts: order, hand-overs, options, outputs
+phase1.sh                Exp1: methods x seeds, ablation, test comparison, b_F*
+phase2.sh                Exp2: 2x3 matrix x starts, Time-25, H3, ID / OOD / Scale tests, theta_U
+partially_informed.sh    Exp2-PI at informed fraction p: phase 1 + ablations, FI controls, phase 2, test sweep
 swarm/
   config.py              strict SimParams loader, config hashing, precision switch
   geometry.py            differentiable norms, clipnorm, smoothstep, swept geometry (JAX)
@@ -160,7 +177,6 @@ experiments/
   hand_tuned.py          hand-tuning protocol, lambda check, mu_z
   baseline.py            fixed rule on benchmark maps: per-scenario metrics, animations
   benchmark.py           timings, c_grad, budget planning
-  partially_informed.sh  Exp2-PI at informed fraction p: phase 1 + ablations, FI controls, phase 2, test sweep
   pi_evaluate.py         Exp2-PI test sweep over p (2T, gamma missing 0 / 1, ablation gaps)
 optimizer/
   problem.py             Problem (box + batched objective), analytic test functions
@@ -183,6 +199,7 @@ tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
 tests/optimizer/phase1/  optimizer tests (5-D black-box)
 tests/optimizer/phase2/  optimizer tests (25-D, gradients, continuation)
+tests/scripts/           phase1.sh and phase2.sh end to end
 ```
 
 ## Data conventions

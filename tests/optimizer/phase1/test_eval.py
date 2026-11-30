@@ -88,7 +88,7 @@ def test_masked_run_and_overrides(runs):
     root, made = runs
     out = _eval(root, "--method", "cmaes", "--run-tag", "ablation", "--no-animate", "-N", "12")
     summary = json.loads((out / "summary.json").read_text())
-    rule = summary["rules"]["cmaes"]
+    rule = summary["rules"]["cmaes_no_alignment_cohesion"]                # ablations are labeled by their mask
     assert rule["mask"] == [1, 0, 0, 1, 1]
     assert rule["weights"][1] == 0.0 and rule["weights"][2] == 0.0
     assert rule["splits"]["tiny_opt"]["n_agents"] == 12
