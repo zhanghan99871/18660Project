@@ -97,7 +97,7 @@ def _parse(argv):
                          "configs/base.yaml for L-BFGS-B)")
     ap.add_argument("--safety-weight", type=float,
                     help="set the collision, obstacle and boundary loss weights (lambda_c, lambda_o, lambda_b) "
-                         "for this run's training and checkpoints (default: configs/base.yaml, 10)")
+                         "for this run's training and checkpoints (default: configs/base.yaml, 100)")
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")
     ap.add_argument("--popsize", type=int, help="CMA-ES population (default 13 for 25-D)")
     ap.add_argument("--cma-inherit", choices=["full", "mean"], default="full", help="CMA-ES state at stage switches")
