@@ -5,14 +5,15 @@ Learning generalizable swarm intelligence through adaptive local rule optimizati
 
 **Status:** Phase 0 (environment), Phase 1 (maps, episodes, datasets),
 Phase 2 (differentiable simulator, metrics, hand-tuned baseline, benchmark) and
-optimizer phase 1 (random search, CMA-ES, Bayesian optimization for the 5-D
-fixed rule) are done. Gradient-based optimizers and the full experiments come
+optimizer phase 1 (random search, CMA-ES, Bayesian optimization and Diffusion
+Evolution for the 5-D fixed rule, with run evaluation and method comparison)
+are done. Gradient-based optimizers and the full experiments come
 next.
 
 **[User guide](docs/user_guide.md)** covers setup, datasets, the simulator API,
 evaluation, animation, the hand-tuned protocol, the benchmark and the tests.
 **[Optimizer guide](docs/optimizer.md)** covers the black-box optimizers, the
-budget accounting and `optimizer.run`.
+budget accounting, `optimizer.run`, `optimizer.eval` and `optimizer.compare`.
 
 ## Setup
 
@@ -74,6 +75,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m optimizer.eval --method cmaes --hand-tuned
 ```
 
+```bash
+.venv/bin/python -m optimizer.compare
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -84,9 +89,11 @@ settings have changed raises `StaleDatasetError` (rebuild with `--force`).
 type, trajectory plots, animations) into `results/baseline/`; `-N` sets the
 number of agents (drones) per episode.
 `benchmark` times every objective path to size the per-run budget. `animate`
-writes a GIF/MP4 of one rollout. `optimizer.run` runs random search, CMA-ES or
-BO (`--method random|cmaes|bo`) on the Exp1 objective into `results/optimizer/`;
-`optimizer.eval` evaluates and animates the best rule of the latest run.
+writes a GIF/MP4 of one rollout. `optimizer.run` runs random search, CMA-ES,
+BO or Diffusion Evolution (`--method random|cmaes|bo|diffevo`) on the Exp1
+objective into `results/optimizer/`; `optimizer.eval` evaluates and animates
+the best rule of the latest run; `optimizer.compare` tabulates and plots the
+latest runs of all methods.
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -131,9 +138,11 @@ optimizer/
   random_search.py       random search baseline
   cmaes.py               CMA-ES (bounded, exact budgets, restarts)
   bayesopt.py            GP-EI Bayesian optimization
+  diffevo.py             Diffusion Evolution (Zhang et al., ICLR 2025)
   swarm_problem.py       the swarm SAA loss as a Problem
   run.py                 command line: one optimizer run with results and validation
   eval.py                command line: evaluate and animate the latest (or a given) run
+  compare.py             command line: compare the latest runs of all methods
 visualization/
   plots.py               map, episode and trajectory drawing
   animate.py             rollout animation

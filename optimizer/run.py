@@ -3,6 +3,7 @@
     python -m optimizer.run --method cmaes --seed 0
     python -m optimizer.run --method bo --seed 0
     python -m optimizer.run --method random --seed 0
+    python -m optimizer.run --method diffevo --seed 0
     python -m optimizer.run --method cmaes --mask no_alignment_cohesion     # 3-D ablation
     python -m optimizer.run --method bo --evals 60 --tag quick
     python -m optimizer.run --method cmaes -N 50 --validate val_id
@@ -41,6 +42,7 @@ from experiments.common import make_run_dir  # noqa: E402
 from optimizer.bayesopt import bayesopt  # noqa: E402
 from optimizer.budget import Budget, OptimizeResult  # noqa: E402
 from optimizer.cmaes import cmaes  # noqa: E402
+from optimizer.diffevo import diffusion_evolution  # noqa: E402
 from optimizer.random_search import random_search  # noqa: E402
 from optimizer.swarm_problem import swarm_problem  # noqa: E402
 from swarm.controllers import MASKS, ControllerSpec, unpack, weights_from_logits  # noqa: E402
@@ -48,7 +50,7 @@ from swarm.datasets import get_split, load_data_config  # noqa: E402
 from swarm.metrics import evaluate, summarize  # noqa: E402
 from swarm.model import SimSpec, episodes_from_batch  # noqa: E402
 
-METHODS = {"random": random_search, "cmaes": cmaes, "bo": bayesopt}
+METHODS = {"random": random_search, "cmaes": cmaes, "bo": bayesopt, "diffevo": diffusion_evolution}
 
 # reference palette (dataviz skill): series slot 1, text inks, recessive grid
 SERIES = "#257de0"
@@ -71,11 +73,17 @@ def _parse(argv):
     ap.add_argument("--validate", default="val_id", help="split for the final check, or 'none'")
     # method options
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")
-    ap.add_argument("--popsize", type=int, help="CMA-ES population (default 4 + floor(3 ln d))")
+    ap.add_argument("--popsize", type=int,
+                    help="CMA-ES population (default 4 + floor(3 ln d)); diffusion evolution population (40)")
     ap.add_argument("--x0", default="random", choices=["random", "center"], help="CMA-ES start point")
     ap.add_argument("--n-init", type=int, default=10, help="BO initial Sobol points")
     ap.add_argument("--log-y", action="store_true", help="BO: model log(loss)")
     ap.add_argument("--batch-size", type=int, default=8, help="random search batch size")
+    ap.add_argument("--rounds", type=int, help="diffusion evolution rounds (default evals // popsize)")
+    ap.add_argument("--noise", type=float, default=1.0, help="diffusion evolution DDIM noise multiplier")
+    ap.add_argument("--temperature", type=float, default=0.1, help="diffusion evolution fitness temperature")
+    ap.add_argument("--schedule", choices=["cosine", "linear"], default="cosine",
+                    help="diffusion evolution alpha schedule")
     ap.add_argument("--tag")
     ap.add_argument("--data-dir", type=Path, default=DATA_ROOT)
     ap.add_argument("--data-config", type=Path)
@@ -88,6 +96,10 @@ def _method_kwargs(args) -> dict:
         return {"sigma0": args.sigma0, "popsize": args.popsize, "x0": args.x0}
     if args.method == "bo":
         return {"n_init": args.n_init, "log_y": args.log_y}
+    if args.method == "diffevo":
+        kw = {"rounds": args.rounds, "noise": args.noise, "temperature": args.temperature,
+              "schedule": args.schedule}
+        return kw | ({"popsize": args.popsize} if args.popsize else {})
     return {"batch_size": args.batch_size}
 
 

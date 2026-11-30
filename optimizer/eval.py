@@ -43,8 +43,9 @@ from swarm.config import DATA_ROOT  # noqa: E402
 from swarm.controllers import ControllerSpec, unpack, weights_from_logits  # noqa: E402
 from swarm.datasets import load_data_config  # noqa: E402
 
-METHOD_DIRS = {"random": "random", "random_search": "random", "cmaes": "cmaes", "bo": "bo", "bayesopt": "bo"}
-SHORT = {"random_search": "random", "cmaes": "cmaes", "bayesopt": "bo"}
+METHOD_DIRS = {"random": "random", "random_search": "random", "cmaes": "cmaes", "bo": "bo", "bayesopt": "bo",
+               "diffevo": "diffevo", "diffusion_evolution": "diffevo"}
+SHORT = {"random_search": "random", "cmaes": "cmaes", "bayesopt": "bo", "diffusion_evolution": "diffevo"}
 
 
 def _parse(argv):
