@@ -123,11 +123,12 @@ parses before starting.
 - **Warm start.** b_F* for the adaptive runs is the PI Fixed-5 run with the
   highest validation success-and-collision-free rate (ties: lower task loss),
   passed explicitly with `--init`.
-- **`--init auto` now matches p.** `run_adaptive --init auto` takes the
-  newest full-mask phase-1 CMA-ES run trained with the same p, and for p = 1
-  it prefers a run on the Exp1 split (`exp1_train`). So the FI controls of
-  this script never become the warm start of later Exp2 runs, and a PI run is
-  never the warm start of an FI run.
+- **`--init auto` matches p and the safety weight.** `run_adaptive --init
+  auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p
+  and safety weight, and for p = 1 it prefers a run on the Exp1 split
+  (`exp1_train`). A PI run is never the warm start of an FI run, and an
+  Exp1 rule trained with other safety weights is never the warm start of a
+  run with the current ones.
 - **Feature centering.** An adaptive rule keeps the μ_z of its own training
   data at every test p: `mu_z_pi` if it was trained with p < 1, else
   `mu_z_fi` (doc §4.5). `optimizer.eval` follows the same rule now; before,
@@ -145,14 +146,26 @@ parses before starting.
 
 ## 5. Output
 
-The training runs are ordinary run folders:
+The training runs are ordinary run folders, kept in the tag's own results
+folder apart from the Exp1 / Exp2 runs:
 
 ```text
-results/optimizer/cmaes/<timestamp>_seed<S>_<tag>_pi_<mask>/       phase 1 at p
-results/optimizer/cmaes/<timestamp>_seed<S>_<tag>_fi_<mask>/       FI controls
-results/optimizer_phase2/cmaes_hard/<timestamp>_seed<i>_start<i>_<tag>_adaptive/
-results/partially_informed/<tag>.log                               output of every command
+results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_pi_<mask>/   phase 1 at p
+results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_fi_<mask>/   FI controls
+results/partially_informed/<tag>/optimizer_phase2/cmaes_hard/<timestamp>_seed<i>_start<i>_<tag>_adaptive/
+results/partially_informed/<tag>.log                                                    output of every command
 ```
+
+So they never become "the latest run" of `optimizer.eval`, `optimizer.compare`
+or `run_adaptive --init auto`. To look at them with those commands, point
+`--results-root` at the tag's folder, for example:
+
+```bash
+python -m optimizer.eval --results-root results/partially_informed/pi0.2_20261130-120000 --method cmaes_hard --train-p 0.2 --hand-tuned
+```
+
+Tags created before this layout kept their runs in the shared folders; the
+script still finds them there by tag.
 
 The test sweep (`python -m experiments.pi_evaluate`, which also runs on its
 own with `--runs`) writes `results/partially_informed/<timestamp>_<tag>/`:

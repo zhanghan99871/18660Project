@@ -14,7 +14,10 @@
 The run is found as the newest complete folder (one with result.json) under
 results/optimizer/<method>/ (phase 1) or results/optimizer_phase2/<cell>/
 (phase 2), optionally filtered by --seed and --run-tag, or given directly with
---run. Its config.yaml and result.json supply the rule and the settings:
+--run. Without --run-tag only runs in the standard fully informed setting are
+considered: trained with p = 1, the full behavior mask (phase 1) and the
+config's safety weight. --train-p, --mask, --safety-weight and --train-split
+select other runs ('any' lifts a filter); a --run-tag lifts the defaults. Its config.yaml and result.json supply the rule and the settings:
   phase 1  the best theta under its behavior mask (fixed controller)
   phase 2  the selected rule (best validation checkpoint; --rule final for the
            final stage's best) of the adaptive or Time-25 controller, with the
@@ -37,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -52,8 +56,9 @@ from experiments.baseline import print_table, run_rule, write_outputs  # noqa: E
 from experiments.common import make_run_dir  # noqa: E402
 from swarm.config import DATA_ROOT  # noqa: E402
 from optimizer.continuation import SCHEDULE_NAMES  # noqa: E402
-from swarm.controllers import ControllerSpec, unpack, weights_from_logits  # noqa: E402
-from swarm.datasets import load_data_config  # noqa: E402
+from optimizer.swarm_problem import trained_loss_weights  # noqa: E402
+from swarm.controllers import MASKS, ControllerSpec, unpack, weights_from_logits  # noqa: E402
+from swarm.datasets import get_split, load_data_config  # noqa: E402
 
 METHOD_DIRS = {"random": "random", "random_search": "random", "cmaes": "cmaes", "bo": "bo", "bayesopt": "bo",
                "diffevo": "diffevo", "diffusion_evolution": "diffevo"}
@@ -91,6 +96,20 @@ def feature_centering(controller: ControllerSpec, p: float):
     return np.asarray(load_frozen()["mu_z_pi" if p < 1 else "mu_z_fi"])
 
 
+def training_clock(controller: ControllerSpec, config: dict, sim, cfg, data_dir) -> int | None:
+    """T of the Time-25 basis omega(t) a rule was trained with: its training horizon (None for other controllers).
+
+    Evaluating at another horizon (2T, other swarm sizes) keeps this clock, so
+    the rule's time weights mean what they meant in training.
+    """
+    if controller.kind != "time":
+        return None
+    if config.get("horizon"):
+        return int(config["horizon"])
+    _, meta = get_split(config["split"], sim, cfg, data_dir, config.get("n_agents"), config.get("size_setting"))
+    return int(meta["horizon"])
+
+
 def describe_rule(theta, controller: ControllerSpec, sim) -> dict:
     """Weights (fixed) or bias weights + context norm (adaptive / time) of a parameter vector."""
     A, b = unpack(np.asarray(theta), controller)
@@ -102,6 +121,22 @@ def describe_rule(theta, controller: ControllerSpec, sim) -> dict:
     return out
 
 
+def add_selection_args(ap) -> None:
+    """Training-setting filters for finding the latest run (shared with optimizer.compare)."""
+    ap.add_argument("--train-p", help="informed fraction the run was trained with (default without --run-tag: 1; "
+                                      "'any')")
+    ap.add_argument("--mask", choices=sorted(MASKS) + [ANY], help="phase-1 behavior mask (default without "
+                                                                 "--run-tag: full)")
+    ap.add_argument("--safety-weight", help="training safety weight (default without --run-tag: the config's; "
+                                            "'any')")
+    ap.add_argument("--train-split", help="training split (default: any)")
+
+
+def selection(args) -> dict:
+    return {"train_p": args.train_p, "mask": args.mask, "safety_weight": args.safety_weight,
+            "split": args.train_split}
+
+
 def _parse(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     which = ap.add_mutually_exclusive_group(required=True)
@@ -109,7 +144,8 @@ def _parse(argv):
                        help="latest run of a phase-1 method or a phase-2 cell (<method>_<schedule>[_time])")
     which.add_argument("--run", type=Path, help="a specific run folder")
     ap.add_argument("--seed", type=int, help="only runs with this seed")
-    ap.add_argument("--run-tag", help="only runs whose folder name contains this text")
+    ap.add_argument("--run-tag", help="only runs whose folder name contains this text (lifts the setting defaults)")
+    add_selection_args(ap)
     ap.add_argument("--rule", choices=["selected", "final"], default="selected",
                     help="phase 2: the selected rule (best validation checkpoint) or the final stage's best")
     ap.add_argument("--hand-tuned", action="store_true", help="also render the hand-tuned rule on the same maps")
@@ -134,18 +170,91 @@ def _parse(argv):
     return ap.parse_args(argv)
 
 
-def find_run(results_root: Path, method: str, seed: int | None = None, tag: str | None = None) -> Path:
-    """Newest complete run folder of a method or cell (folder names start with a sortable timestamp)."""
+ANY = "any"
+
+
+def run_settings(run_dir: Path) -> dict:
+    """The training setting of a run folder: informed fraction p, behavior mask (phase 1), safety weight, split."""
+    with open(Path(run_dir) / "config.yaml") as fh:
+        config = yaml.safe_load(fh) or {}
+    with open(Path(run_dir) / "result.json") as fh:
+        info = json.load(fh).get("info", {})
+    return {"p": float(config.get("p") or 1.0), "mask": tuple(info["mask"]) if "mask" in info else None,
+            "safety_weight": trained_loss_weights(info)["collision"], "split": config.get("split")}
+
+
+def resolve_filters(method: str, tag: str | None, train_p=None, mask=None, safety_weight=None, split=None) -> dict:
+    """Setting filters for find_run; None = no filter.
+
+    Without a run tag, unset filters select the standard fully informed setting
+    of Exp1 / Exp2: p = 1, the full behavior mask (phase-1 methods) and the
+    config's safety weight. A tag names the experiment and lifts these defaults.
+    An explicit value always applies; "any" disables the filter.
+    """
+    standard = tag is None
+
+    def pick(value, default, convert):
+        if value is None:
+            return default if standard else None
+        return None if value == ANY else convert(value)
+
+    phase1 = method not in PHASE2_CELLS
+    return {
+        "p": pick(train_p, 1.0, float),
+        "mask": pick(mask, MASKS["full"], lambda m: MASKS[m]) if phase1 else None,
+        "safety_weight": pick(safety_weight, load_sim_params().loss.weights.collision, float),
+        "split": None if split in (None, ANY) else split,
+    }
+
+
+def _matches(settings: dict, filters: dict) -> bool:
+    for key, want in filters.items():
+        if want is None:
+            continue
+        have = settings[key]
+        if isinstance(want, float) and (have is None or not math.isclose(have, want)):
+            return False
+        if not isinstance(want, float) and have != want:
+            return False
+    return True
+
+
+def _describe(filters: dict) -> str:
+    parts = []
+    for key, want in filters.items():
+        if want is not None:
+            shown = next((n for n, m in MASKS.items() if m == want), want) if key == "mask" else want
+            parts.append(f"{key.replace('_', ' ')} {shown:g}" if isinstance(shown, float) else f"{key} {shown}")
+    return ", ".join(parts)
+
+
+def find_run(results_root: Path, method: str, seed: int | None = None, tag: str | None = None,
+             train_p=None, mask=None, safety_weight=None, split=None) -> Path:
+    """Newest complete run folder of a method or cell in the requested training setting.
+
+    Folder names start with a sortable timestamp. The setting filters follow
+    resolve_filters: without a tag, only standard Exp1 / Exp2 runs are found.
+    """
     base = run_base(results_root, method)
     runs = [d for d in sorted(base.glob("*")) if (d / "result.json").exists() and (d / "config.yaml").exists()]
     if seed is not None:                              # folder names: <timestamp>_seed<S>[_start<i>][_tag]
         runs = [d for d in runs if re.search(rf"_seed{seed}(_|$)", d.name)]
     if tag:
         runs = [d for d in runs if tag in d.name]
-    if not runs:
-        filters = ", ".join(f for f in (f"seed {seed}" if seed is not None else "", f"tag {tag!r}" if tag else "") if f)
-        raise SystemExit(f"no complete {method} run in {base}" + (f" matching {filters}" if filters else ""))
-    return runs[-1]
+    filters = resolve_filters(method, tag, train_p, mask, safety_weight, split)
+    matching = [d for d in runs if _matches(run_settings(d), filters)]
+    if not matching:
+        named = ", ".join(f for f in (f"seed {seed}" if seed is not None else "", f"tag {tag!r}" if tag else "",
+                                      _describe(filters)) if f)
+        msg = f"no complete {method} run in {base}" + (f" matching {named}" if named else "")
+        if runs:
+            newest = run_settings(runs[-1])
+            msg += (f"; {len(runs)} run(s) have other settings (newest {runs[-1].name}: p {newest['p']:g}, "
+                    f"safety weight {newest['safety_weight']:g}"
+                    + (f", mask {list(newest['mask'])}" if newest["mask"] else "") + "). Pass --run-tag, or "
+                    "--train-p / --mask / --safety-weight with a value or 'any'")
+        raise SystemExit(msg)
+    return matching[-1]
 
 
 def load_run(run_dir: Path, rule: str = "selected") -> tuple[dict, dict, ControllerSpec, np.ndarray]:
@@ -176,7 +285,7 @@ def load_run(run_dir: Path, rule: str = "selected") -> tuple[dict, dict, Control
 
 def main(argv: list[str] | None = None) -> Path:
     args = _parse(argv)
-    run_dir = args.run or find_run(args.results_root, args.method, args.seed, args.run_tag)
+    run_dir = args.run or find_run(args.results_root, args.method, args.seed, args.run_tag, **selection(args))
     config, result, controller, theta = load_run(run_dir, args.rule)
     sim = load_sim_params()
 
@@ -214,7 +323,8 @@ def main(argv: list[str] | None = None) -> Path:
     opt_splits, opt_rows, chosen = run_rule(
         theta, controller, sim, cfg, splits, out_dir, per_scenario=args.per_scenario, pick=args.pick,
         indices=indices, label=label, rule_name=f"{label} seed {result['seed']}",
-        mu_z=feature_centering(controller, config.get("p") or 1.0), gamma_missing=args.gamma_missing, **common)
+        mu_z=feature_centering(controller, config.get("p") or 1.0), gamma_missing=args.gamma_missing,
+        clock_horizon=training_clock(controller, config, sim, cfg, data_dir), **common)
     rules = {label: {**rule_info, "splits": opt_splits}}
     rows = [{"rule": label, **r} for r in opt_rows]
 

@@ -17,8 +17,9 @@ point i with seed i:
            same for every method and schedule
 
 b_F* comes from --init: auto (default: the latest full-mask phase-1 CMA-ES run
-trained with the same --p, preferring the Exp1 split for p = 1; else the
-hand-tuned rule), hand, phase1, or the path of a phase-1 run folder.
+trained with the same --p and safety weight, preferring the Exp1 split for
+p = 1; else the hand-tuned rule), hand, phase1, or the path of a phase-1 run
+folder.
 
 During the run, the hard-simulator validation loss at full horizon is checked
 every --checkpoint-every of the budget. The clock is paused meanwhile, and the
@@ -61,7 +62,7 @@ import numpy as np  # noqa: E402
 from experiments.common import make_run_dir  # noqa: E402
 from optimizer.budget import Budget, OptimizeResult  # noqa: E402
 from optimizer.continuation import SCHEDULE_NAMES, make_schedule, optimize_schedule  # noqa: E402
-from optimizer.swarm_problem import override_sim, parameter_names, swarm_problem  # noqa: E402
+from optimizer.swarm_problem import override_sim, parameter_names, swarm_problem, trained_loss_weights  # noqa: E402
 from swarm.controllers import ControllerSpec, unpack, warm_start, weights_from_logits  # noqa: E402
 from swarm.datasets import get_split, load_data_config  # noqa: E402
 from swarm.metrics import evaluate, summarize  # noqa: E402
@@ -118,12 +119,14 @@ def _parse(argv):
 # --------------------------------------------------------------------------- #
 # Start point
 # --------------------------------------------------------------------------- #
-def find_phase1_logits(results_root: Path, p: float = 1.0) -> tuple[np.ndarray, str] | None:
+def find_phase1_logits(results_root: Path, p: float = 1.0,
+                       safety_weight: float | None = None) -> tuple[np.ndarray, str] | None:
     """5 logits of the latest full-mask phase-1 CMA-ES run trained with informed fraction p.
 
+    With safety_weight, only runs trained with that collision / obstacle /
+    boundary weight count, so the warm start was optimized for the same loss.
     For p = 1 a run on the Exp1 split (exp1_train) wins, because b_F* is the
-    best Exp1 rule; other fully informed runs (e.g. the FI controls of
-    experiments/partially_informed.sh) are only the fallback.
+    best Exp1 rule; other fully informed runs are only the fallback.
     """
     base = Path(results_root) / "optimizer" / "cmaes"
     fallback = None
@@ -137,6 +140,8 @@ def find_phase1_logits(results_root: Path, p: float = 1.0) -> tuple[np.ndarray, 
         config = yaml.safe_load((d / "config.yaml").read_text()) if (d / "config.yaml").exists() else {}
         if not math.isclose(float(config.get("p") or 1.0), p):
             continue
+        if safety_weight is not None and not math.isclose(trained_loss_weights(info)["collision"], safety_weight):
+            continue
         found = (np.asarray(info["logits_all"], dtype=np.float64), str(d))
         if p < 1 or config.get("split", "exp1_train") == "exp1_train":
             return found
@@ -144,16 +149,18 @@ def find_phase1_logits(results_root: Path, p: float = 1.0) -> tuple[np.ndarray, 
     return fallback
 
 
-def initial_logits(init: str, results_root: Path, p: float = 1.0) -> tuple[np.ndarray, str]:
+def initial_logits(init: str, results_root: Path, p: float = 1.0,
+                   safety_weight: float | None = None) -> tuple[np.ndarray, str]:
     if init == "hand":
         return load_frozen()["b_hand"], "hand-tuned (configs/frozen.yaml)"
     if init in ("auto", "phase1"):
-        found = find_phase1_logits(results_root, p)
+        found = find_phase1_logits(results_root, p, safety_weight)
         if found is not None:
             return found[0], f"phase-1 CMA-ES run {found[1]}"
+        setting = f"p = {p:g}" + (f" and safety weight {safety_weight:g}" if safety_weight is not None else "")
         if init == "phase1":
-            raise SystemExit(f"no full-mask phase-1 CMA-ES run with p = {p:g} under {results_root}/optimizer/cmaes")
-        return load_frozen()["b_hand"], f"hand-tuned (no phase-1 CMA-ES run with p = {p:g} found)"
+            raise SystemExit(f"no full-mask phase-1 CMA-ES run with {setting} under {results_root}/optimizer/cmaes")
+        return load_frozen()["b_hand"], f"hand-tuned (no phase-1 CMA-ES run with {setting} found)"
     path = Path(init)
     if not (path / "result.json").exists():
         raise SystemExit(f"--init: {init!r} is not auto, hand, phase1 or a phase-1 run folder")
@@ -191,15 +198,20 @@ def main(argv: list[str] | None = None) -> Path:
         loss_weights = {k: args.safety_weight for k in ("collision", "obstacle", "boundary")}
     run_weights = dataclasses.asdict(override_sim(sim, loss_weights=loss_weights).loss.weights)
 
+    # The full horizon: stage horizons (horizon continuation) never exceed it, and it is
+    # the clock of the Time-25 basis in every stage, so omega(t) means the same throughout.
+    full_T = args.horizon or get_split(args.split, sim, cfg, args.data_dir, args.n_agents,
+                                       args.size_setting)[1]["horizon"]
+
     def make_problem(stage):
-        horizon = stage.horizon if stage.horizon is not None else args.horizon
+        horizon = min(stage.horizon, full_T) if stage.horizon is not None else args.horizon
         return swarm_problem(args.split, controller, sim, cfg, args.data_dir, hard=stage.hard,
                              eta=stage.eta or 0.0, p=args.p, n_agents=args.n_agents,
                              size_setting=args.size_setting, horizon=horizon, l2_reg=l2_reg,
-                             loss_weights=loss_weights)
+                             loss_weights=loss_weights, clock_horizon=full_T)
 
     first = make_problem(stages[0])
-    b, init_source = initial_logits(args.init, args.results_root, args.p)
+    b, init_source = initial_logits(args.init, args.results_root, args.p, run_weights["collision"])
     x0 = start_point(b, controller, args.start, args.start_scale, first.lower, first.upper)
 
     validate = args.validate and args.validate.lower() != "none"
@@ -207,7 +219,7 @@ def main(argv: list[str] | None = None) -> Path:
     if validate:
         val_problem = swarm_problem(args.validate, controller, sim, cfg, args.data_dir, hard=True, p=args.p,
                                     n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon,
-                                    l2_reg=0.0, loss_weights=loss_weights)
+                                    l2_reg=0.0, loss_weights=loss_weights, clock_horizon=full_T)
         checkpoint = val_problem.f     # hard validation task loss (the run's weights) at full horizon, no lambda_R
 
     suffix = "" if args.controller == "adaptive" else f"_{args.controller}"
@@ -255,7 +267,7 @@ def main(argv: list[str] | None = None) -> Path:
         where = "the start point (no checkpoint improved on it)" if sel["at"] == "start" else \
             f"checkpoint at {sel['at']}, stage {sel['stage']}"
         print(f"hard validation loss: start {start_val:.5f} -> selected {sel['value']:.5f} ({where})")
-        report = final_validation(selected, x0, controller, args, sim, cfg)
+        report = final_validation(selected, x0, controller, args, sim, cfg, full_T)
         with open(run_dir / "validation.json", "w") as fh:
             json.dump(report, fh, indent=2)
         keys = ("success_and_collision_free", "success_rate", "collision_free_rate", "arrival", "task_loss")
@@ -267,11 +279,12 @@ def main(argv: list[str] | None = None) -> Path:
     return run_dir
 
 
-def final_validation(selected, start, controller: ControllerSpec, args, sim, cfg) -> dict:
+def final_validation(selected, start, controller: ControllerSpec, args, sim, cfg, clock: int | None = None) -> dict:
     """summarize() metrics of the selected, start and hand-tuned rules on the validation split."""
     batch, meta = get_split(args.validate, sim, cfg, args.data_dir, args.n_agents, args.size_setting)
     eps = episodes_from_batch(batch, p=args.p)
-    spec = SimSpec(sim, controller, horizon=args.horizon or meta["horizon"])
+    spec = SimSpec(sim, controller, horizon=args.horizon or meta["horizon"],
+                   clock_horizon=clock if controller.kind == "time" else None)
     mu = None
     if controller.kind == "adaptive":
         mu = jnp.asarray(load_frozen()["mu_z_pi" if args.p < 1 else "mu_z_fi"])

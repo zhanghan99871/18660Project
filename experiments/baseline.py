@@ -132,6 +132,7 @@ def run_rule(
     rule_name: str = "fixed rule",
     mu_z=None,
     gamma_missing: float = 0.0,
+    clock_horizon: int | None = None,
 ) -> tuple[dict, list[dict], dict[str, list[int]]]:
     """Evaluate one rule on every episode of `splits`, then plot and animate a selection.
 
@@ -139,6 +140,7 @@ def run_rule(
     any mask, adaptive or time). The adaptive controller needs its frozen
     feature centering `mu_z`. gamma_missing is the goal-distance feature of
     uninformed agents (0, or 1 for the FI->PI transfer check; doc §4.5).
+    clock_horizon: the Time-25 rule's training horizon (default: the split's T).
     Episodes to render: `chosen_by_split` if given, else `indices`, else
     `per_scenario` per scenario type picked by `pick`. Animations go to
     out_dir/animations/[label_]<split>_N<N>_<index>_<scenario>.<fmt> and the
@@ -164,7 +166,8 @@ def run_rule(
                   f"({meta['spec']['size_setting']}, domain {meta['world_size'][0]:.1f}, T={meta['horizon']})")
         eps = episodes_from_batch(batch, p=p)
         T = horizon or meta["horizon"]
-        spec = SimSpec(sim, controller, hard=True, horizon=T, gamma_missing=float(gamma_missing))
+        spec = SimSpec(sim, controller, hard=True, horizon=T, gamma_missing=float(gamma_missing),
+                       clock_horizon=clock_horizon)
         m = evaluate(theta, eps, spec, 0.0, mu_z)
         scenarios = [meta["map_scenarios"][int(i)] for i in batch.map_index]
 

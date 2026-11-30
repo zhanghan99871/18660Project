@@ -177,13 +177,16 @@ def test_script_end_to_end(phase2_data, tmp_path):
     done = subprocess.run([str(script), "--p", str(P), "--tag", "e2e"], env=env, capture_output=True, text=True,
                           timeout=600)
     assert done.returncode == 0, done.stderr[-3000:]
-    runs = sorted(p.name for p in (tmp_path / "optimizer" / "cmaes").iterdir())
+    runs_root = tmp_path / "partially_informed" / "e2e"                # this tag's own results folder
+    assert not (tmp_path / "optimizer").exists() and not (tmp_path / "optimizer_phase2").exists()
+    p1 = runs_root / "optimizer" / "cmaes"
+    runs = sorted(p.name for p in p1.iterdir())
     assert [r.split("_", 1)[1] for r in runs] == ["seed0_e2e_pi_full", "seed0_e2e_pi_no_cohesion",
                                                   "seed0_e2e_fi_full", "seed0_e2e_fi_no_cohesion"]
-    pi_full = next((tmp_path / "optimizer" / "cmaes").glob("*_e2e_pi_full"))
-    for r in (tmp_path / "optimizer" / "cmaes").iterdir():
+    pi_full = next(p1.glob("*_e2e_pi_full"))
+    for r in p1.iterdir():
         assert yaml.safe_load((r / "config.yaml").read_text())["p"] == (P if "_pi_" in r.name else 1.0)
-    adaptive = next((tmp_path / "optimizer_phase2" / "cmaes_hard").glob("*_seed1_start1_e2e_adaptive"))
+    adaptive = next((runs_root / "optimizer_phase2" / "cmaes_hard").glob("*_seed1_start1_e2e_adaptive"))
     info = json.loads((adaptive / "result.json").read_text())["info"]
     assert info["start"]["init"] == f"phase-1 run {pi_full}"                 # warm start from the PI Fixed-5 run
     assert yaml.safe_load((adaptive / "config.yaml").read_text())["p"] == P

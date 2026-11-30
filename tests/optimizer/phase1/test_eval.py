@@ -39,7 +39,10 @@ def _eval(root, *extra):
 
 def test_latest_finished_run_is_used(runs):
     root, made = runs
-    assert opt_eval.find_run(root, "cmaes") == made["ablation"]          # newest complete one
+    assert opt_eval.find_run(root, "cmaes") == made["cmaes1"]            # newest full-mask one, not the ablation
+    assert opt_eval.find_run(root, "cmaes", mask="no_alignment_cohesion") == made["ablation"]
+    assert opt_eval.find_run(root, "cmaes", tag="ablation") == made["ablation"]    # a tag lifts the defaults
+    assert opt_eval.find_run(root, "cmaes", mask="any") == made["ablation"]
     assert opt_eval.find_run(root, "cmaes", seed=0) == made["cmaes0"]
     assert opt_eval.find_run(root, "cmaes", tag="later") == made["cmaes1"]
     assert opt_eval.find_run(root, "random_search") == made["random"]     # method name aliases

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from optimizer import compare, run_adaptive
-from optimizer.swarm_problem import override_sim, swarm_problem
+from optimizer.swarm_problem import LEGACY_LOSS_WEIGHTS, override_sim, swarm_problem
 from swarm.controllers import ControllerSpec
 
 T = 30
@@ -70,7 +70,7 @@ def test_safety_weight_run_and_comparison(phase2_data, tmp_path, sim):
     data = json.loads((out / "comparison.json").read_text())
     assert data["mismatched_settings"]["safety_weight"] == {
         "cmaes_hard [seed0_start1_default]": sim.loss.weights.collision, "cmaes_hard [seed0_start1_safe]": 50.0}
-    assert compare._safety_weight({}) == compare.LEGACY_SAFETY_WEIGHT == 10.0      # runs from before the field
+    assert compare._safety_weight({}) == LEGACY_LOSS_WEIGHTS["collision"] == 10.0      # runs from before the field
     rows = {row["method"]: row for row in data["rows"]}
     assert rows["cmaes_hard [seed0_start1_safe]"]["safety_weight"] == 50.0
     assert rows["cmaes_hard [seed0_start1_safe]"]["pair_events"] == report["selected"]["pair_events"]

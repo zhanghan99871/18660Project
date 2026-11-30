@@ -307,10 +307,21 @@ full names `random_search`, `bayesopt` and `diffusion_evolution`) and picks the 
 skipped. Narrow the choice with `--seed` and `--run-tag` (text in the folder
 name), or give a folder with `--run`.
 
+Without `--run-tag`, only runs in the standard Exp1 setting count: trained
+fully informed (p = 1), with the full behavior mask, and with the config's
+safety weight. So the newest 3-D ablation, a partially informed run or a
+safety-weight sweep run is not "the latest CMA-ES run". Select those with
+`--mask no_alignment_cohesion`, `--train-p 0.2` or `--safety-weight 300`, or
+with their tag; `any` lifts a filter. Runs saved before `result.json`
+recorded the training loss weights count as safety weight 10, the old
+default. When nothing matches, the error names the newest run that was
+skipped and its setting.
+
 | Option | Meaning (default) |
 |---|---|
 | `--method` / `--run` | Latest run of a method, or one specific run folder (one of the two is required) |
-| `--seed`, `--run-tag` | Filters for `--method` |
+| `--seed`, `--run-tag` | Filters for `--method`; a tag lifts the setting defaults below |
+| `--train-p`, `--mask`, `--safety-weight`, `--train-split` | Training-setting filters for `--method` (defaults without a tag: 1, `full`, the config's; `--train-split` any); `any` lifts one |
 | `--hand-tuned` | Also evaluate and animate the hand-tuned rule on the same episodes |
 | `--splits` | Maps to evaluate (the run's validation split, or its training split if validation was off) |
 | `-N`, `--size-setting`, `--p`, `--horizon` | Override the run's settings |
@@ -369,7 +380,8 @@ python -m optimizer.compare --runs results/optimizer/cmaes/<run> results/optimiz
 |---|---|
 | Evals, wall-clock s, compile s | from each run's `result.json` (wall-clock excludes compilation) |
 | Best train loss | best training-loss value found |
-| Evals / seconds to beat hand-tuned | first evaluation (and its wall-clock time) at which the best-so-far training loss is at or below the hand-tuned rule's, evaluated on the same training split; "never" if not within the budget |
+| Hand-tuned train loss | the hand-tuned rule's loss on the run's training split with the run's own training loss weights (from `result.json`; 10 for the safety terms of runs saved before the weights were recorded) |
+| Evals / seconds to beat hand-tuned | first evaluation (and its wall-clock time) at which the best-so-far training loss is at or below that hand-tuned loss; "never" if not within the budget. Runs with different training splits or weights each get their own reference, and the table notes that their training losses are not comparable |
 | Success & coll.-free, success, coll.-free, arrival, task loss, min clearance, completion s | the best rule's `summarize` metrics (user guide §5): read from each run's `validation.json`, or evaluated now on `--eval-split` |
 | `hand_tuned` row | the same metrics for the hand-tuned rule, as a reference |
 
@@ -377,7 +389,7 @@ python -m optimizer.compare --runs results/optimizer/cmaes/<run> results/optimiz
 |---|---|
 | `--methods` | Comma-separated methods (all four) |
 | `--runs` | Explicit run folders instead of the latest ones |
-| `--seed`, `--run-tag` | Filters, as in `optimizer.eval` |
+| `--seed`, `--run-tag`, `--train-p`, `--mask`, `--safety-weight`, `--train-split` | Filters, as in `optimizer.eval` (without a tag: the standard setting) |
 | `--eval-split` | Re-evaluate every best rule and the hand-tuned rule on this split (e.g. the 100-episode `test_id`) |
 | `--no-reference` | Skip the hand-tuned training-loss reference (saves one evaluation) |
 | `--strict` | Fail instead of warn when the runs' settings differ |

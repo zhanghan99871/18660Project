@@ -47,7 +47,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from experiments.common import make_run_dir  # noqa: E402
-from optimizer.eval import feature_centering, is_phase2, load_run  # noqa: E402
+from optimizer.eval import feature_centering, is_phase2, load_run, training_clock  # noqa: E402
 from swarm.config import DATA_ROOT  # noqa: E402
 from swarm.controllers import MASKS, ControllerSpec  # noqa: E402
 from swarm.datasets import get_split, load_data_config  # noqa: E402
@@ -120,7 +120,8 @@ def evaluate_rules(rules: list[dict], splits: list[str], ps: list[float], long_p
                 mu = None if mu is None else jnp.asarray(mu)
                 for H in horizons:
                     for g in gammas_for(rule, p):
-                        spec = SimSpec(sim, rule["controller"], hard=True, horizon=H, gamma_missing=g)
+                        spec = SimSpec(sim, rule["controller"], hard=True, horizon=H, gamma_missing=g,
+                                       clock_horizon=rule.get("clock"))
                         m = evaluate(jnp.asarray(rule["theta"]), eps, spec, 0.0, mu)
                         s = summarize(m, spec)
                         key = (rule["label"], split, p, H, g)
@@ -288,6 +289,11 @@ def main(argv: list[str] | None = None) -> Path:
     first = rules[0]["config"]
     data_dir = Path(args.data_dir or first.get("data_dir") or DATA_ROOT)
     cfg = load_data_config(args.data_config or first.get("data_config"))
+    for r in rules:                                  # Time-25 rules keep their training clock at 2T
+        if r["phase"]:
+            run_data = Path(r["config"].get("data_dir") or data_dir)
+            run_cfg = load_data_config(r["config"].get("data_config")) if r["config"].get("data_config") else cfg
+            r["clock"] = training_clock(r["controller"], r["config"], sim, run_cfg, run_data)
 
     out_dir = make_run_dir("partially_informed", {
         "runs": [r["run"] for r in rules], "ps": ps, "splits": splits, "long_p_max": args.long_p_max,
