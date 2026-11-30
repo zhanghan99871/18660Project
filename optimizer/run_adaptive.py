@@ -255,8 +255,8 @@ def plot_run(result: OptimizeResult, start_val: float | None, path: Path) -> Pat
         t0 = h["time"][m][0]
         if k:
             ax.axvline(t0, color=GRID, lw=1.5)
-        ax.text(t0, 1.0, " " + label, transform=ax.get_xaxis_transform(), fontsize=8, color=TEXT_2,
-                ha="left", va="top")
+        ax.text(t0, 1.0 - 0.07 * (k % 2), " " + label, transform=ax.get_xaxis_transform(), fontsize=8,
+                color=TEXT_2, ha="left", va="top")          # staggered so short stages don't collide
     ax.set_xlabel("wall-clock seconds (compile and checkpoints excluded)", color=TEXT_2)
     ax.set_ylabel("stage objective, best so far", color=TEXT_2)
     ax.set_title("training objective (not comparable across stages)", fontsize=9, color=TEXT)
@@ -269,11 +269,12 @@ def plot_run(result: OptimizeResult, start_val: float | None, path: Path) -> Pat
         sel = result.info["selected"]
         sel_t = next(c["elapsed"] for c in cps if c["value"] == sel["value"])
         ax.plot([sel_t], [sel["value"]], marker="o", ms=10, mfc="none", mec=TEXT, mew=1.5)
-        ax.annotate("  selected", (sel_t, sel["value"]), fontsize=8, color=TEXT, va="center")
+        ax.annotate("selected", (sel_t, sel["value"]), xytext=(8, 8), textcoords="offset points",
+                    fontsize=8, color=TEXT, ha="left", va="bottom")
         if start_val is not None:
             ax.axhline(start_val, color=REF, lw=1, ls=(0, (4, 3)))
-            ax.annotate("start ", (0, start_val), fontsize=8, color=TEXT_2, ha="right", va="bottom",
-                        xycoords=("axes fraction", "data"))
+            ax.annotate("start", (1.0, start_val), xytext=(0, 3), textcoords="offset points", fontsize=8,
+                        color=TEXT_2, ha="right", va="bottom", xycoords=("axes fraction", "data"))
     ax.set_xlabel("wall-clock seconds (compile and checkpoints excluded)", color=TEXT_2)
     ax.set_ylabel("hard validation loss, full horizon", color=TEXT_2)
     ax.set_title("validation checkpoints (comparable across methods)", fontsize=9, color=TEXT)

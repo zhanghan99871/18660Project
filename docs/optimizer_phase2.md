@@ -294,7 +294,62 @@ diagnostic of Phase 4.
 
 ## 9. Measured 2×3 matrix
 
-*Pending: the six cells are being run with a 180 s demonstration budget each; results will be added here.*
+A demonstration run of all six cells, much shorter than a real B_run:
+180 s each, seed 0, start 1 (warm start from the phase-1 CMA-ES rule), on the
+4-core development container. The commands:
+
+```bash
+for cell in "cmaes hard" "lbfgsb hard" "lbfgsb fixed_soft" "lbfgsb continuation" "cmaes fixed_soft" "cmaes continuation"; do set -- $cell; python -m optimizer.run_adaptive --method $1 --sim $2 --seconds 180 --tag demo180; done
+```
+
+The warm start (A = 0) scores 0.315 hard training loss on `exp2_train` and
+0.189 hard validation loss on `val_id`. "Hard train" below is the final
+stage's best rule re-evaluated on the hard training objective, so the six
+cells are comparable.
+
+| Cell | Evals (gradient calls) | Wall-clock | Hard train: start → final best | Validation: best checkpoint after start | Selected | L-BFGS-B termination per stage |
+|---|---|---|---|---|---|---|
+| A: CMA-ES, hard | 312 (24 gen.) | 181 s | 0.315 → 0.253 | 0.218 | start | — |
+| B: CMA-ES, fixed soft | 286 (22 gen.) | 186 s | 0.315 → 0.258 | 0.218 | start | — |
+| C: CMA-ES, continuation | 312 (24 gen.) | 188 s | 0.315 → **0.244** | 0.202 | start | — |
+| D: L-BFGS-B, hard | 21 (21) | 44 s | 0.315 → 0.277 | 0.235 | start | ABNORMAL |
+| E: L-BFGS-B, fixed soft | 3 (3) | 7 s | 0.315 → 0.315 | 0.189 | start | CONVERGENCE after 3 calls |
+| F: L-BFGS-B, continuation | 75 (75) | 180 s | 0.315 → 0.315 | **0.1865** | checkpoint at 36 s (η = 0.2) | CONVERGENCE, ABNORMAL, ABNORMAL, budget |
+
+On `val_id`, cell F's selected rule matches the start on
+success-and-collision-free (0.41) and lowers task loss from 0.189 to 0.187.
+Every other cell selected the start rule.
+
+What this demonstration shows (one seed, one start, 3 minutes per cell; Exp2
+needs the real B_run × 3 starts):
+
+- **CMA-ES optimizes the training objective but overfits.** Within 3 minutes
+  it cuts the hard training loss by 18–23% in every schedule. Yet every
+  validation checkpoint after the start is *worse* than the start (0.20–0.24
+  vs 0.189), as the context matrix grows (‖A‖ = 4–7). Twenty-five parameters
+  fit 32 training episodes too well. Checkpoint selection catches it and keeps
+  the warm start. Worth deciding before the real Exp2 runs: a stronger λ_R on A
+  (now 10⁻³), more training episodes, or a smaller σ₀ (now 1.0, the doc's
+  from-scratch value) for a warm-started search.
+- **L-BFGS-B is limited by the exploding gradients (section 8).**
+  - Hard: the line search aborts after 21 calls, leaving 136 s unused.
+  - Fixed soft (η = 0.05): the full-horizon gradient is about 10¹², and SciPy
+    reports convergence after 3 calls without moving.
+  - Continuation: the smooth η = 0.4 stage converges normally, and the only
+    validation improvement in the matrix comes from the η = 0.2 stage. It is
+    small (−1.4%).
+  `--restarts` would spend the unused budget, but restarts don't fix the
+  gradient.
+- **Throughput.** CMA-ES evaluates about 1.7 rules/s (a 13 × 32-rollout
+  generation takes about 6.5 s). L-BFGS-B makes about 0.4 gradient calls/s
+  (about 2.4 s each). A CMA-ES run can overrun its budget by up to one
+  generation (here up to 8 s), because time is checked between generations.
+- **Stage switches cost nothing** (0.0 s, thanks to the warm-up cache).
+  Checkpoints cost about 0.85 s each and are excluded from the budget.
+
+The run folders are under `results/optimizer_phase2/<cell>/*_demo180/`; their
+`convergence.png` shows the overfitting directly (training loss falling,
+validation checkpoints rising above the start).
 
 ## 10. Tests
 
