@@ -18,10 +18,13 @@ results/optimizer/<method>/ (phase 1) or results/optimizer_phase2/<cell>/
   phase 1  the best theta under its behavior mask (fixed controller)
   phase 2  the selected rule (best validation checkpoint; --rule final for the
            final stage's best) of the adaptive or Time-25 controller, with the
-           frozen feature centering mu_z
+           frozen feature centering mu_z of its training data (mu_z_pi if the
+           run was trained with p < 1), whatever p it is evaluated at
 The maps default to the run's validation split (its training split if
 validation was off), with its N, size setting, informed fraction, horizon and
 data location. Any of these can be overridden on the command line.
+--gamma-missing 1 sets the goal-distance feature of uninformed agents to 1
+("still en route") instead of 0, the FI->PI transfer check of doc §4.5.
 
 Output goes inside the run folder, run/eval/<timestamp>[_tag]/:
     summary.json       per rule and split: overall and per-scenario metrics
@@ -77,7 +80,12 @@ def run_label(run_dir: Path, result: dict) -> str:
 
 
 def feature_centering(controller: ControllerSpec, p: float):
-    """Frozen mu_z for the adaptive controller (PI centering when p < 1), else None."""
+    """Frozen mu_z for the adaptive controller, else None.
+
+    p is the informed fraction the rule was *trained* with (PI centering when
+    p < 1); the centering is frozen with the rule, so evaluating a rule at
+    another p keeps it (doc §4.5).
+    """
     if controller.kind != "adaptive":
         return None
     return np.asarray(load_frozen()["mu_z_pi" if p < 1 else "mu_z_fi"])
@@ -110,6 +118,8 @@ def _parse(argv):
     ap.add_argument("--size-setting", choices=["fixed_area", "fixed_density"])
     ap.add_argument("--p", type=float, help="informed fraction (default: the run's)")
     ap.add_argument("--horizon", type=int, help="override T (default: the run's)")
+    ap.add_argument("--gamma-missing", type=float, choices=[0.0, 1.0], default=0.0,
+                    help="goal-distance feature of uninformed agents (adaptive rules; doc §4.5)")
     ap.add_argument("--per-scenario", type=int, default=1, help="maps to render per scenario type")
     ap.add_argument("--pick", choices=["first", "worst"], default="first")
     ap.add_argument("--indices", help="comma-separated episode indices to render")
@@ -204,7 +214,7 @@ def main(argv: list[str] | None = None) -> Path:
     opt_splits, opt_rows, chosen = run_rule(
         theta, controller, sim, cfg, splits, out_dir, per_scenario=args.per_scenario, pick=args.pick,
         indices=indices, label=label, rule_name=f"{label} seed {result['seed']}",
-        mu_z=feature_centering(controller, settings["p"]), **common)
+        mu_z=feature_centering(controller, config.get("p") or 1.0), gamma_missing=args.gamma_missing, **common)
     rules = {label: {**rule_info, "splits": opt_splits}}
     rows = [{"rule": label, **r} for r in opt_rows]
 
@@ -218,6 +228,7 @@ def main(argv: list[str] | None = None) -> Path:
 
     summary = {"run": str(run_dir), "method": method, "label": label, "phase": 2 if phase2 else 1,
                "rule": args.rule if phase2 else "best", "seed": result["seed"],
+               "p": settings["p"], "train_p": config.get("p") or 1.0, "gamma_missing": args.gamma_missing,
                "training_loss": result["f_best"], "rendered": chosen, "rules": rules}
     write_outputs(out_dir, summary, rows)
     for name, block in rules.items():

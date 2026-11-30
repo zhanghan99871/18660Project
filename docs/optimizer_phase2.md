@@ -229,7 +229,7 @@ start 1, seed 0, checkpoints every 10% of the budget on `val_id`.
 | `--safety-weight` | sets the collision, obstacle and boundary weights (λ_c = λ_o = λ_b, config 10) of this run's training loss and validation checkpoints. The metrics in `validation.json` (task loss included) keep the config weights, so they stay comparable across runs (section 10.3) |
 | `--sigma0`, `--popsize`, `--cma-inherit` | CMA-ES: σ₀ (1.0), population (13), stage hand-over (full) |
 | `--maxcor`, `--restarts`, `--restart-scale` | L-BFGS-B: memory (10), restart on early termination (off), restart noise (0.5) |
-| `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting |
+| `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting. `--init auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p (for p = 1, preferably on `exp1_train`) |
 | `--horizon` | Override the full horizon (quick looks only) |
 | `--tag`, `--data-dir`, `--data-config`, `--results-root` | Output naming and locations |
 
@@ -267,9 +267,12 @@ python -m optimizer.eval --method lbfgsb_hard --rule final --splits test_id,test
 - **Which rule.** `--rule selected` (default) evaluates the best validation
   checkpoint (`info.selected_theta`); `--rule final` evaluates the final
   stage's best (`x_best`).
-- **Controller.** Adaptive or Time-25, with the frozen μ_z (`mu_z_pi` when the
-  run used p < 1). The data, N, horizon and validation split come from the
-  run, as in phase 1.
+- **Controller.** Adaptive or Time-25, with the frozen μ_z of the run's
+  training data (`mu_z_pi` when the run was trained with p < 1), whatever
+  `--p` it is evaluated at. The data, N, horizon and validation split come
+  from the run, as in phase 1. `--gamma-missing 1` sets the goal-distance
+  feature of uninformed agents to 1 instead of 0 (the FI→PI transfer check;
+  [partially informed guide](partially_informed.md)).
 - **Output.** Same folder layout as phase 1 (`<run>/eval/<timestamp>/`).
   `summary.json` additionally records `phase: 2`, the rule kind, the full θ,
   the context norm ‖A‖ and the bias weights (the "typical environment"
@@ -655,5 +658,6 @@ temporary folder with T = 30, so they don't need `data/`.
   test-set evaluation (T-ID / T-OOD / T-Scale), the landscape diagnostics
   figure, and the weight heatmaps (Fig. 7). `optimizer.run_adaptive` is its
   building block.
-- **Exp2-PI** runs (`--p 0.2`) are supported by the command but not yet
-  measured.
+- **Exp2-PI** at full budget. `experiments/partially_informed.sh` runs it
+  (phase 1, FI controls, phase 2 and the test sweep over p); see the
+  [partially informed guide](partially_informed.md).

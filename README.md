@@ -95,6 +95,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m optimizer.compare --phase 2
 ```
 
+```bash
+experiments/partially_informed.sh --quick
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -113,7 +117,9 @@ latest runs of all methods. `optimizer.run_adaptive` runs one cell of the Exp2
 matrix (CMA-ES or L-BFGS-B × hard / fixed soft / continuation) on the 25-D
 adaptive rule into `results/optimizer_phase2/`; `optimizer.eval` and
 `optimizer.compare` take these cells too (`--method cmaes_continuation`,
-`--phase 2`).
+`--phase 2`). `experiments/partially_informed.sh` runs Exp2-PI at an informed
+fraction p: phase 1 with its ablations, the FI controls, phase 2 and a test
+sweep over p.
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -127,6 +133,7 @@ configs/
 docs/user_guide.md       how to use everything
 docs/optimizer_phase1.md black-box optimizers for the 5-D fixed rule
 docs/optimizer_phase2.md CMA-ES and L-BFGS-B for the 25-D adaptive rule
+docs/partially_informed.md Exp2-PI: experiments/partially_informed.sh and the test sweep over p
 swarm/
   config.py              strict SimParams loader, config hashing, precision switch
   geometry.py            differentiable norms, clipnorm, smoothstep, swept geometry (JAX)
@@ -153,6 +160,8 @@ experiments/
   hand_tuned.py          hand-tuning protocol, lambda check, mu_z
   baseline.py            fixed rule on benchmark maps: per-scenario metrics, animations
   benchmark.py           timings, c_grad, budget planning
+  partially_informed.sh  Exp2-PI at informed fraction p: phase 1 + ablations, FI controls, phase 2, test sweep
+  pi_evaluate.py         Exp2-PI test sweep over p (2T, gamma missing 0 / 1, ablation gaps)
 optimizer/
   problem.py             Problem (box + batched objective), analytic test functions
   budget.py              Budget, Tracker (evals / rollouts / wall-clock), OptimizeResult

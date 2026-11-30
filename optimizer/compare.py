@@ -74,7 +74,7 @@ from swarm.model import SimSpec, episodes_from_batch  # noqa: E402
 DEFAULT_METHODS = ("random", "cmaes", "bo", "diffevo")
 DEFAULT_CELLS = ("cmaes_hard", "cmaes_fixed_soft", "cmaes_continuation",
                  "lbfgsb_hard", "lbfgsb_fixed_soft", "lbfgsb_continuation")
-SETTING_KEYS = ("split", "mask", "n_agents", "size_setting", "p", "horizon", "evals", "validate")
+SETTING_KEYS = ("split", "mask", "n_agents", "size_setting", "p", "horizon", "evals", "validate", "safety_weight")
 PHASE2_SETTING_KEYS = ("split", "controller", "n_agents", "size_setting", "p", "horizon", "seconds", "evals",
                        "validate", "start", "init", "l2_reg", "safety_weight")
 QUALITY_KEYS = ("success_and_collision_free", "success_rate", "collision_free_rate", "pair_events",

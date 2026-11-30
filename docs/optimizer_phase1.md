@@ -250,6 +250,7 @@ rule are both evaluated on `val_id`.
 | `-N`, `--size-setting` | Agents per episode and domain rule (the split's own) |
 | `--p` | Informed fraction (1.0) |
 | `--validate` | Split for the final check, or `none` (`val_id`) |
+| `--safety-weight` | Collision, obstacle and boundary loss weights for training (config: 10); validation metrics keep the config weights |
 | `--sigma0`, `--popsize`, `--x0` | CMA-ES settings (1.0, 4+⌊3 ln d⌋, random) |
 | `--n-init`, `--log-y` | BO settings (10, off) |
 | `--batch-size` | Random-search batch (8) |

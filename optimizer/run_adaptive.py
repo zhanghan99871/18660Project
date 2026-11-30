@@ -16,8 +16,9 @@ point i with seed i:
   start 2/3 that point plus a fixed perturbation (N(0, 0.5^2), clipped), the
            same for every method and schedule
 
-b_F* comes from --init: auto (default: the latest full-mask phase-1 CMA-ES run,
-else the hand-tuned rule), hand, phase1, or the path of a phase-1 run folder.
+b_F* comes from --init: auto (default: the latest full-mask phase-1 CMA-ES run
+trained with the same --p, preferring the Exp1 split for p = 1; else the
+hand-tuned rule), hand, phase1, or the path of a phase-1 run folder.
 
 During the run, the hard-simulator validation loss at full horizon is checked
 every --checkpoint-every of the budget. The clock is paused meanwhile, and the
@@ -43,6 +44,8 @@ import dataclasses
 import json
 import math
 from pathlib import Path
+
+import yaml
 
 from swarm.config import DATA_ROOT, RESULTS_ROOT, configure_jax, load_frozen, load_sim_params
 
@@ -115,29 +118,42 @@ def _parse(argv):
 # --------------------------------------------------------------------------- #
 # Start point
 # --------------------------------------------------------------------------- #
-def find_phase1_logits(results_root: Path) -> tuple[np.ndarray, str] | None:
-    """5 logits of the latest phase-1 CMA-ES run that used the full mask."""
+def find_phase1_logits(results_root: Path, p: float = 1.0) -> tuple[np.ndarray, str] | None:
+    """5 logits of the latest full-mask phase-1 CMA-ES run trained with informed fraction p.
+
+    For p = 1 a run on the Exp1 split (exp1_train) wins, because b_F* is the
+    best Exp1 rule; other fully informed runs (e.g. the FI controls of
+    experiments/partially_informed.sh) are only the fallback.
+    """
     base = Path(results_root) / "optimizer" / "cmaes"
+    fallback = None
     for d in sorted(base.glob("*"), reverse=True):
         path = d / "result.json"
         if not path.exists():
             continue
         info = json.loads(path.read_text())["info"]
-        if info.get("mask") == [1, 1, 1, 1, 1] and "logits_all" in info:
-            return np.asarray(info["logits_all"], dtype=np.float64), str(d)
-    return None
+        if info.get("mask") != [1, 1, 1, 1, 1] or "logits_all" not in info:
+            continue
+        config = yaml.safe_load((d / "config.yaml").read_text()) if (d / "config.yaml").exists() else {}
+        if not math.isclose(float(config.get("p") or 1.0), p):
+            continue
+        found = (np.asarray(info["logits_all"], dtype=np.float64), str(d))
+        if p < 1 or config.get("split", "exp1_train") == "exp1_train":
+            return found
+        fallback = fallback or found
+    return fallback
 
 
-def initial_logits(init: str, results_root: Path) -> tuple[np.ndarray, str]:
+def initial_logits(init: str, results_root: Path, p: float = 1.0) -> tuple[np.ndarray, str]:
     if init == "hand":
         return load_frozen()["b_hand"], "hand-tuned (configs/frozen.yaml)"
     if init in ("auto", "phase1"):
-        found = find_phase1_logits(results_root)
+        found = find_phase1_logits(results_root, p)
         if found is not None:
             return found[0], f"phase-1 CMA-ES run {found[1]}"
         if init == "phase1":
-            raise SystemExit(f"no full-mask phase-1 CMA-ES run under {results_root}/optimizer/cmaes")
-        return load_frozen()["b_hand"], "hand-tuned (no phase-1 CMA-ES run found)"
+            raise SystemExit(f"no full-mask phase-1 CMA-ES run with p = {p:g} under {results_root}/optimizer/cmaes")
+        return load_frozen()["b_hand"], f"hand-tuned (no phase-1 CMA-ES run with p = {p:g} found)"
     path = Path(init)
     if not (path / "result.json").exists():
         raise SystemExit(f"--init: {init!r} is not auto, hand, phase1 or a phase-1 run folder")
@@ -183,7 +199,7 @@ def main(argv: list[str] | None = None) -> Path:
                              loss_weights=loss_weights)
 
     first = make_problem(stages[0])
-    b, init_source = initial_logits(args.init, args.results_root)
+    b, init_source = initial_logits(args.init, args.results_root, args.p)
     x0 = start_point(b, controller, args.start, args.start_scale, first.lower, first.upper)
 
     validate = args.validate and args.validate.lower() != "none"
