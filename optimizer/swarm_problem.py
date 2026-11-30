@@ -99,6 +99,7 @@ def swarm_problem(
     l2_reg: float | None = None,
     loss_weights: dict[str, float] | None = None,
     clock_horizon: int | None = None,
+    episode_indices=None,
 ) -> Problem:
     """Problem over theta for one controller on one training split.
 
@@ -112,11 +113,14 @@ def swarm_problem(
     the full horizon when `horizon` is a shorter continuation stage, so the
     basis means the same in every stage (default: `horizon`). Only the time
     controller reads it.
+    episode_indices restricts the problem to these episodes of the split.
     """
     controller = controller or ControllerSpec("fixed")
     sim = override_sim(sim or load_sim_params(), l2_reg, loss_weights)
     cfg = cfg or load_data_config()
     batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
+    if episode_indices is not None:            # a subset, e.g. one map's adaptation episodes (Exp3)
+        batch = batch.select(np.asarray(episode_indices, dtype=np.int64))
     episodes = episodes_from_batch(batch, p=p)
     T = horizon or meta["horizon"]
     spec = SimSpec(sim, controller, hard=hard, horizon=T,
@@ -162,7 +166,8 @@ def swarm_problem(
             _WARMED.add((shape_key, "grad"))
 
     sim_name = "hard" if hard else f"soft(eta={eta})"
-    name = f"swarm:{split}:{controller.kind}{list(controller.mask)}:N{batch.n_agents}:{sim_name}"
+    subset = "" if episode_indices is None else f"[{batch.n_episodes} episodes]"
+    name = f"swarm:{split}{subset}:{controller.kind}{list(controller.mask)}:N{batch.n_agents}:{sim_name}"
     info = {
         "split": split,
         "n_episodes": batch.n_episodes,

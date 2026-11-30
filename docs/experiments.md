@@ -1,6 +1,6 @@
-# Running the Experiments: `phase1.sh`, `phase2.sh`, `partially_informed.sh`
+# Running the Experiments: `phase1.sh`, `phase2.sh`, `partially_informed.sh`, `phase3.sh`
 
-Three scripts at the project root run the design doc's experiment protocols
+Four scripts at the project root run the design doc's experiment protocols
 (§8.2) from training to test tables:
 
 | Script | Experiment | What it runs |
@@ -8,10 +8,11 @@ Three scripts at the project root run the design doc's experiment protocols
 | `phase1.sh` | Exp1, the 5-D fixed rule | Random search, BO, CMA-ES and Diffusion Evolution × 5 seeds, the 3-D CMA-ES ablation × 5, the test comparison, b_F* |
 | `phase2.sh` | Exp2, the 25-D adaptive rule | The 2×3 optimizer × smoothing matrix × 3 start points, Time-25 and H3 with the chosen protocol, tests on ID / OOD / Scale, θ_U |
 | `partially_informed.sh` | Exp2-PI | The fixed rule and its ablations at an informed fraction p, the FI controls, the adaptive rule at p, the test sweep over p ([its own guide](partially_informed.md)) |
+| `phase3.sh` | Exp3, amortized warm starts | Per-map solves on 96 training maps, the ridge model g(ψ), fine-tuning U-0 / A-0 / FT-cold / FT-U / FT-A on the test maps, the oracle, the report ([phase-3 guide](optimizer_phase3.md)) |
 
 They only call the existing commands (`optimizer.run`, `optimizer.run_adaptive`,
-`optimizer.compare`, `experiments.pi_evaluate`), so every run is an ordinary
-run folder that `optimizer.eval` and `optimizer.compare` read as usual.
+`optimizer.compare`, `experiments.pi_evaluate`, `optimizer.run_amortized`), so
+every run is an ordinary run folder.
 
 Contents:
 1. Before you start
@@ -19,10 +20,11 @@ Contents:
 3. `phase1.sh`
 4. `phase2.sh`
 5. `partially_informed.sh`
-6. Reading the results
-7. Long runs, resuming and re-testing
-8. Tests
-9. Not covered yet
+6. `phase3.sh`
+7. Reading the results
+8. Long runs, resuming and re-testing
+9. Tests
+10. Not covered yet
 
 ---
 
@@ -54,6 +56,7 @@ Three settings apply to every script:
 phase1.sh                    -> results/experiments/<exp1 tag>/b_F_star.txt   (the best Exp1 rule)
 phase2.sh --exp1-tag <tag>   -> results/experiments/<exp2 tag>/theta_U.txt    (the best adaptive rule)
 partially_informed.sh        <- FI_ADAPTIVE_RUN=$(cat results/experiments/<exp2 tag>/theta_U.txt)
+phase3.sh --exp2-tag <tag>   <- theta_U.txt: the universal rule the per-map solves start from
 ```
 
 - **b_F\*** is the Exp1 run with the best validation success-and-collision-free
@@ -78,6 +81,10 @@ A complete sequence:
 
 ```bash
 FI_ADAPTIVE_RUN=$(cat results/experiments/exp2_main/theta_U.txt) ./partially_informed.sh
+```
+
+```bash
+./phase3.sh --exp2-tag exp2_main --tag exp3_main
 ```
 
 ## 3. `phase1.sh`
@@ -205,7 +212,18 @@ FI_ADAPTIVE_RUN=$(cat results/experiments/exp2_main/theta_U.txt) ./partially_inf
 for p in 0.5 0.2 0.1; do STARTS=1 ./partially_informed.sh --p $p; done
 ```
 
-## 6. Reading the results
+## 6. `phase3.sh`
+
+Exp3 on top of θ_U. It runs six stages: `solve` (96 training maps), `fit` (λ_W
+on validation), `sigma` (optional σ₀ selection), `finetune`, `oracle` and
+`report`. Each per-map stage resumes when rerun with the same `--tag`.
+
+- **Time:** about 7 h with the defaults, about 4 h with `--mvp` (16
+  interpolation test maps).
+- **Details:** stages, options, outputs and the method definitions are in the
+  [phase-3 guide](optimizer_phase3.md), sections 2–10.
+
+## 7. Reading the results
 
 `results/experiments/<tag>/summary.md` lists the comparison of every test
 split and the selections (b_F\*, protocol, θ_U). Each comparison folder
@@ -232,7 +250,7 @@ What the columns mean:
 - **`warm_start`** is the Fixed-5 rule b_F\* (start 1 of the first cell);
   **`hand_tuned`** is the hand-tuned rule.
 
-## 7. Long runs, resuming and re-testing
+## 8. Long runs, resuming and re-testing
 
 - **In the background.** Run a long script with its output in a file, and
   follow `results/experiments/<tag>/log.txt` for every command's output:
@@ -258,7 +276,7 @@ What the columns mean:
 - **On failure** the script stops and prints the failing command; its full
   output is at the end of `log.txt`.
 
-## 8. Tests
+## 9. Tests
 
 ```bash
 python -m pytest tests/scripts
@@ -273,10 +291,11 @@ splits with T = 30 (about 1.5 min). It checks:
   Time-25 and H3 runs, θ_U, and the groups with H3 kept apart.
 - **Both:** the options and errors, and the group statistics.
 
-## 9. Not covered yet
+## 10. Not covered yet
 
 - Exp2's landscape diagnostics: 1-D loss slices and gradient variance vs T, as
   a script.
 - Paired statistical tests (Wilcoxon signed-rank or paired bootstrap)
   between methods.
-- Exp3 and the report figures.
+- Exp3's objective-based amortization ablation and the optional Fixed-map row
+  (phase-3 guide, section 13), and the remaining report figures.
