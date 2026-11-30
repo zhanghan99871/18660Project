@@ -23,6 +23,7 @@ Needs float64: call swarm.config.configure_jax("float64") before using it.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 from typing import Sequence
 
@@ -65,10 +66,20 @@ def swarm_problem(
     n_agents: int | None = None,
     size_setting: str | None = None,
     horizon: int | None = None,
+    l2_reg: float | None = None,
 ) -> Problem:
-    """Problem over theta for one controller on one training split."""
+    """Problem over theta for one controller on one training split.
+
+    l2_reg overrides lambda_R, the weight of ||A||_F^2 for adaptive / time
+    controllers (configs/base.yaml: controller.l2_reg). Use 0.0 for the pure
+    task loss, e.g. for validation checkpoints.
+    """
     controller = controller or ControllerSpec("fixed")
     sim = sim or load_sim_params()
+    if l2_reg is not None:
+        if l2_reg < 0:
+            raise ValueError("l2_reg must be non-negative")
+        sim = dataclasses.replace(sim, controller=dataclasses.replace(sim.controller, l2_reg=float(l2_reg)))
     cfg = cfg or load_data_config()
     batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
     episodes = episodes_from_batch(batch, p=p)
@@ -128,6 +139,7 @@ def swarm_problem(
         "p": p,
         "parameter_names": parameter_names(controller),
         "regenerated": bool(meta.get("regenerated", False)),
+        "l2_reg": sim.controller.l2_reg,
     }
     return Problem(name, lo, hi, f_pop, rollouts_per_eval=batch.n_episodes, warmup=warmup, info=info,
                    f_and_grad=f_and_grad, warmup_grad=warmup_grad)

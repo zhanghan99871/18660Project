@@ -87,6 +87,14 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m optimizer.run_adaptive --method lbfgsb --sim continuation --seconds 900
 ```
 
+```bash
+.venv/bin/python -m optimizer.eval --method cmaes_continuation --hand-tuned
+```
+
+```bash
+.venv/bin/python -m optimizer.compare --phase 2
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -103,7 +111,9 @@ objective into `results/optimizer/`; `optimizer.eval` evaluates and animates
 the best rule of the latest run; `optimizer.compare` tabulates and plots the
 latest runs of all methods. `optimizer.run_adaptive` runs one cell of the Exp2
 matrix (CMA-ES or L-BFGS-B × hard / fixed soft / continuation) on the 25-D
-adaptive rule into `results/optimizer_phase2/`.
+adaptive rule into `results/optimizer_phase2/`; `optimizer.eval` and
+`optimizer.compare` take these cells too (`--method cmaes_continuation`,
+`--phase 2`).
 `data/` and `results/` are gitignored.
 
 ## Layout
@@ -152,8 +162,8 @@ optimizer/
   diffevo.py             Diffusion Evolution (Zhang et al., ICLR 2025)
   swarm_problem.py       the swarm SAA loss as a Problem
   run.py                 command line: one optimizer run with results and validation
-  eval.py                command line: evaluate and animate the latest (or a given) run
-  compare.py             command line: compare the latest runs of all methods
+  eval.py                command line: evaluate and animate the latest (or a given) run, phase 1 or 2
+  compare.py             command line: compare the latest runs of all methods or Exp2 cells
   lbfgsb.py              L-BFGS-B with budget stops and termination messages
   continuation.py        hard / fixed-soft / eta- and horizon-continuation schedules
   run_adaptive.py        command line: one Exp2 run on the 25-D adaptive (or Time-25) rule

@@ -35,11 +35,12 @@ Contents:
 4. Methods
 5. Simulator schedules and continuation
 6. Command line
-7. Python API
-8. Gradient diagnostics
-9. Measured 2×3 matrix
-10. Tests
-11. Not in this phase
+7. Evaluating and comparing runs
+8. Python API
+9. Gradient diagnostics
+10. Measured runs
+11. Tests
+12. Not in this phase
 
 ---
 
@@ -53,7 +54,9 @@ optimizer/
   run_adaptive.py    command line: one Exp2 run (method x schedule x start point)
   budget.py          Tracker gains gradients, a pausable clock, stages and checkpoints
   problem.py         Problem gains f_and_grad / warmup_grad
-  swarm_problem.py   the swarm objective now also provides its gradient
+  swarm_problem.py   the swarm objective now also provides its gradient; l2_reg overrides lambda_R
+  eval.py            also evaluates and animates the selected rule of a phase-2 run (section 7)
+  compare.py         also compares phase-2 cells (--phase 2, section 7)
 tests/optimizer/phase2/
 ```
 
@@ -69,8 +72,13 @@ its local features z = [ρ, o, γ, κ]:
   `optimizer.swarm_problem.parameter_names(ControllerSpec("adaptive"))`, e.g.
   `A_separation_rho`, …, `b_obstacle`.
 - **Search box:** [−4, 4]^25 for every method.
-- **Regularization:** the objective adds λ_R‖A‖² (λ_R = 10⁻³,
-  `configs/base.yaml`).
+- **Regularization:** the training objective adds λ_R‖A‖², which pulls the
+  context matrix towards 0, i.e. towards the fixed rule; b is not penalized.
+  λ_R is set per run (`--l2-reg`). The default is **3·10⁻³ for CMA-ES**
+  (`CMAES_L2_REG` in `optimizer/run_adaptive.py`, three times the config
+  value, chosen on `val_id` in section 10.1) and the config value 10⁻³ for
+  L-BFGS-B (`configs/base.yaml`). Validation always uses the unregularized
+  task loss.
 - **Feature centering:** μ_z is frozen in `configs/frozen.yaml` (`mu_z_fi`;
   `mu_z_pi` when p < 1), so b reads as "the weights in a typical
   environment".
@@ -90,7 +98,8 @@ its local features z = [ρ, o, γ, κ]:
 | `Tracker.evaluate_with_grad` | one evaluation and one gradient call; L-BFGS-B's line-search trials all count |
 | `Tracker.paused()` | the clock stops; used for compilation at stage switches and for validation checkpoints |
 | `Tracker.new_stage(problem)` | switches the objective mid-run (continuation). The best point is tracked **per stage**, because stage objectives are not comparable; the history gets a `stage` column and its `best_f` restarts at each stage |
-| `Tracker.set_checkpoints(fn, every)` | records `fn(best x)` every `every` seconds (time budgets) or evaluations, plus at the start and the end; the checkpoint with the lowest value is `info["selected"]` |
+| `Tracker.set_checkpoints(fn, every)` | records `fn(best x)` every `every` seconds (time budgets) or evaluations, plus at the start and the end; the checkpoint with the lowest value is `info["selected"]`. `run_adaptive` passes the hard validation **task loss without regularization**, so runs with different λ_R are selected on the same scale |
+| `swarm_problem(..., l2_reg=...)` | overrides λ_R for one problem; `l2_reg=0.0` gives the pure task loss |
 | Warm-up cache | a stage that rebuilds the objective with the same simulator spec and data shapes (e.g. only η changes) needs no warm-up call, so stage switches cost nothing |
 
 Accounting reported per run:
@@ -115,6 +124,7 @@ restart on early stop), now also as a resumable runner, `CMAES`:
 | Population | 4 + ⌊3 ln 25⌋ = 13; one generation is 13 × M rollouts in one compiled call |
 | Start | θ₀ (`run_adaptive` passes the warm start) |
 | Step size σ₀ | 1.0 (`--sigma0`) |
+| Regularization | λ_R = 3·10⁻³ by default (`CMAES_L2_REG`, three times the config's 10⁻³; section 10.1), `--l2-reg` to change |
 | Stage switches | `cma_inherit="full"` (default): mean, step size, covariance and evolution paths carry over, and only the objective changes. `"mean"`: keep the mean, restart with σ₀/2 (the doc's sensitivity check) |
 | Stage boundaries | at whole generations; only the final stage evaluates a partial generation |
 
@@ -156,7 +166,11 @@ runs one method through the stages on one shared budget:
   horizon, which `checkpoint` provides at fixed fractions of the budget.
 - **Selection.** The start point is checkpoint 0. The checkpoint with the
   lowest validation loss is the *selected* rule, so a run that never improves
-  on its warm start selects the warm start.
+  on its warm start selects the warm start. The checkpoint value is the hard
+  validation **task loss without λ_R‖A‖²**. Including the penalty would bias
+  selection against rules with context dependence (λ_R‖A‖² = 0.075 at
+  ‖A‖ = 5 and λ_R = 3·10⁻³, more than a typical improvement) and make runs
+  with different λ_R incomparable.
 - **Final scoring** is always on the hard simulator at full horizon.
 
 ## 6. Command line
@@ -210,6 +224,7 @@ start 1, seed 0, checkpoints every 10% of the budget on `val_id`.
 | `--seed`, `--start`, `--start-scale`, `--init` | Seed (0), start point (1), perturbation scale (0.5), b_F* source (auto) |
 | `--split` | Training split (`exp2_train`) |
 | `--validate`, `--checkpoint-every` | Checkpoint / final validation split (`val_id`, or `none`) and interval as a fraction of the budget (0.1) |
+| `--l2-reg` | λ_R on ‖A‖² in the training loss (CMA-ES: 3·10⁻³, `CMAES_L2_REG`; L-BFGS-B: the config's 10⁻³). Pass the same value to both methods for a matrix with identical objectives |
 | `--sigma0`, `--popsize`, `--cma-inherit` | CMA-ES: σ₀ (1.0), population (13), stage hand-over (full) |
 | `--maxcor`, `--restarts`, `--restart-scale` | L-BFGS-B: memory (10), restart on early termination (off), restart noise (0.5) |
 | `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting |
@@ -221,16 +236,96 @@ Output goes to
 
 | File | Contents |
 |---|---|
-| `result.json` | `x_best` (best point of the final stage), `info.selected_theta` (best validation checkpoint), evaluations, gradient calls, rollouts, `elapsed_s`, `compile_s`; in `info`: stages, schedule with L-BFGS-B messages or CMA-ES σ per stage, checkpoints (time, evaluations, stage, value, θ), start point and its source, parameter names |
+| `result.json` | `x_best` (best point of the final stage), `info.selected_theta` (best validation checkpoint), evaluations, gradient calls, rollouts, `elapsed_s`, `compile_s`; in `info`: stages, schedule with L-BFGS-B messages or CMA-ES σ per stage, checkpoints (time, evaluations, stage, value, θ), start point and its source, parameter names, `l2_reg` and `context_norm` (‖A‖ of the selected rule) |
 | `history.npz` | `x` (evals × 25), `f` (stage objective), `best_f` (per stage), `time`, `stage` |
 | `convergence.png` | left: the stage objective vs wall-clock, with stage boundaries; right: hard validation loss at the checkpoints, with the start value dashed and the selected checkpoint circled |
 | `validation.json` | `summarize` metrics (user guide §5) of the selected rule, the start rule and the hand-tuned rule on `--validate`, plus the selected rule's bias weights |
 | `config.yaml`, `meta.json` | exact options, git commit, versions |
 
-The phase-1 commands `optimizer.eval` and `optimizer.compare` read fixed-rule
-runs only (`results/optimizer/`); they don't cover these runs yet.
+To watch or compare the results, use `optimizer.eval` and `optimizer.compare`
+(next section).
 
-## 7. Python API
+## 7. Evaluating and comparing runs
+
+The phase-1 commands also read phase-2 runs. A phase-2 run is named by its
+**cell**: `<method>_<schedule>`, plus `_time` for Time-25. For example
+`cmaes_hard`, `lbfgsb_continuation` or `cmaes_hard_time`, which is also the
+folder name under `results/optimizer_phase2/`.
+
+**Animate and evaluate the selected rule of the latest run of a cell:**
+
+```bash
+python -m optimizer.eval --method cmaes_continuation --hand-tuned
+```
+
+```bash
+python -m optimizer.eval --method lbfgsb_hard --rule final --splits test_id,test_ood --pick worst
+```
+
+- **Which rule.** `--rule selected` (default) evaluates the best validation
+  checkpoint (`info.selected_theta`); `--rule final` evaluates the final
+  stage's best (`x_best`).
+- **Controller.** Adaptive or Time-25, with the frozen μ_z (`mu_z_pi` when the
+  run used p < 1). The data, N, horizon and validation split come from the
+  run, as in phase 1.
+- **Output.** Same folder layout as phase 1 (`<run>/eval/<timestamp>/`).
+  `summary.json` additionally records `phase: 2`, the rule kind, the full θ,
+  the context norm ‖A‖ and the bias weights (the "typical environment"
+  weights).
+- **Shared code.** Evaluation and animation go through
+  `experiments.baseline.run_rule`, which now takes `mu_z`.
+
+**Compare the latest run of every cell:**
+
+```bash
+python -m optimizer.compare --phase 2
+```
+
+```bash
+python -m optimizer.compare --phase 2 --eval-split test_id
+```
+
+```bash
+python -m optimizer.compare --methods cmaes_hard,cmaes_continuation,lbfgsb_continuation --seed 0
+```
+
+```bash
+python -m optimizer.compare --runs results/optimizer_phase2/cmaes_hard/*_start0* results/optimizer_phase2/cmaes_hard/*_start1*
+```
+
+`--phase 2` makes the six base cells the default list. `--methods` accepts any
+mix of phase-1 methods and phase-2 cells; missing cells are skipped with a
+note. Phase-2 rows report the quantities that are comparable across
+schedules:
+
+| Column | Definition |
+|---|---|
+| Evals, Grad calls, Wall-clock s, Compile s | from `result.json` (wall-clock excludes compilation, stage switches and checkpoints) |
+| λ_R, ‖A‖ | the run's regularization and the context norm of its selected rule |
+| Val loss start / selected | hard validation task loss of the warm start and of the selected rule (`info.checkpoints`, `info.selected`) |
+| Seconds to beat start | first checkpoint below the start's validation loss; "never" if none |
+| Success & coll.-free, Success, Coll.-free, Arrival, Task loss, Min clearance, Completion s | the selected rule's metrics, from `validation.json` (`selected`) or evaluated now on `--eval-split` |
+| `warm_start` row | the same metrics for the start rule (A = 0) |
+| `hand_tuned` row | the same metrics for the hand-tuned fixed rule |
+
+Stage training losses are deliberately left out: different schedules optimize
+different objectives. The fairness check compares the training split,
+controller, N, horizon, budget (`seconds`, `evals`), validation split, start
+point, warm-start source and the effective λ_R. A matrix run with the default
+λ_R values therefore reports an `l2_reg` mismatch between CMA-ES and L-BFGS-B
+cells. That is intended: the objectives differ unless you pass the same
+`--l2-reg`.
+
+Instead of the phase-1 `convergence.png`, the folder holds `checkpoints.png`:
+the hard validation loss at each checkpoint over wall-clock, one line per cell.
+Color shows the schedule, the line style the method (solid CMA-ES, dashed
+L-BFGS-B), and circles mark the selected rules. When several runs of one cell
+are compared (`--runs`, e.g. the three start points), color shows the run
+instead, and each run is labeled by its folder name after the timestamp, e.g.
+`cmaes_hard [seed0_start2]`. A mixed phase-1 / phase-2
+comparison writes both plots.
+
+## 8. Python API
 
 ```python
 from swarm.config import configure_jax, load_frozen, load_sim_params
@@ -262,7 +357,7 @@ run = optimize_schedule("cmaes", make, make_schedule("continuation", sim), Budge
 run.info["selected"]["value"], run.info["checkpoints"][0]["value"]   # selected vs start
 ```
 
-## 8. Gradient diagnostics
+## 9. Gradient diagnostics
 
 The doc warns (§6.4) that gradients of long multi-agent rollouts can be
 chaotic, with norms and cross-episode variance growing exponentially with the
@@ -287,77 +382,165 @@ norms at the warm start (32 episodes of `exp2_train`):
   `ABNORMAL: ...` after a few dozen calls at full horizon. That is why the doc
   keeps CMA-ES as the fallback and offers horizon continuation (`--sim horizon`).
 
+**The hard loss itself is sensitive at rounding level.** The same θ (a
+CMA-ES rule with ‖A‖ = 3.8) on the 32 `val_id` episodes gives three different
+mean hard losses, depending only on how XLA batches the computation:
+
+| Code path | Mean hard loss |
+|---|---|
+| Population call, as in the checkpoints (`swarm_problem(...).f`) | 0.182165 |
+| Single rule (`rollout.batch_terms`) | 0.181976 |
+| Metrics, as in `validation.json` and `optimizer.eval` (`metrics.evaluate`) | 0.182128 |
+
+- **What changes.** 19 of the 32 episodes end differently, by up to 0.0056
+  per episode. `jax.checkpoint` (remat) makes no difference.
+- **Why.** The context term A(z − μ_z) is computed in a different order on
+  each path, so it differs in the last bits. The discontinuous hard simulator
+  amplifies that over 400 steps, the same mechanism as the exploding
+  gradients above.
+- **The warm start agrees exactly** on all three paths, because A = 0 makes
+  the context term exactly zero.
+- **In practice.** A checkpoint value and the selected rule's `validation.json`
+  task loss can differ by about 2·10⁻⁴. Both are correct, and every path is
+  deterministic, so a value always reproduces on the same path.
+
 To reproduce, evaluate `jax.grad` of `rollout.episode_terms(...).total` per
 episode with `jax.vmap` at several horizons (`SimSpec(..., horizon=T)`). The
 full landscape study (1-D slices, gradient variance vs T) is the Exp2
 diagnostic of Phase 4.
 
-## 9. Measured 2×3 matrix
+## 10. Measured runs
 
-A demonstration run of all six cells, much shorter than a real B_run:
-180 s each, seed 0, start 1 (warm start from the phase-1 CMA-ES rule), on the
-4-core development container. The commands:
+These are demonstration runs, much shorter than a real B_run: 180 s each,
+seed 0, start 1 (warm start from the phase-1 CMA-ES rule), on the 4-core
+development container. The warm start (A = 0) scores 0.189 hard validation
+loss on `val_id` and 0.191 hard task loss on `test_id`.
+
+> **Correction to the first version of this section.** The first matrix
+> scored its validation checkpoints with the training regularizer included
+> (task loss + λ_R‖A‖²). With ‖A‖ = 4–7 and λ_R = 10⁻³ the penalty adds
+> 0.016–0.05, about as much as the improvement. So every CMA-ES checkpoint
+> looked worse than the start, and the section concluded that CMA-ES overfit.
+> Re-scored on the task loss alone, the same checkpoints of the CMA-ES hard and
+> continuation cells beat the start (0.186 and 0.184 vs 0.189). Checkpoints now
+> score the pure task loss (section 3), and the runs below use the corrected
+> code.
+
+### 10.1 Choosing λ_R for CMA-ES
+
+The CMA-ES hard cell with four values of λ_R. λ_R was chosen on `val_id`;
+the `test_id` columns (100 episodes) are a sanity check only and played no
+part in the choice.
 
 ```bash
-for cell in "cmaes hard" "lbfgsb hard" "lbfgsb fixed_soft" "lbfgsb continuation" "cmaes fixed_soft" "cmaes continuation"; do set -- $cell; python -m optimizer.run_adaptive --method $1 --sim $2 --seconds 180 --tag demo180; done
+for lam in 0.001 0.003 0.01 0.03; do python -m optimizer.run_adaptive --method cmaes --sim hard --seconds 180 --l2-reg $lam --tag l2sweep_$lam; done
 ```
 
-The warm start (A = 0) scores 0.315 hard training loss on `exp2_train` and
-0.189 hard validation loss on `val_id`. "Hard train" below is the final
-stage's best rule re-evaluated on the hard training objective, so the six
-cells are comparable.
+```bash
+python -m optimizer.eval --run results/optimizer_phase2/cmaes_hard/<run> --splits test_id --no-animate
+```
 
-| Cell | Evals (gradient calls) | Wall-clock | Hard train: start → final best | Validation: best checkpoint after start | Selected | L-BFGS-B termination per stage |
+| λ_R | Evals (generations) | ‖A‖ selected | `val_id` loss: selected (when) | `val_id` succ. & coll.-free | `test_id` task loss | `test_id` succ. & coll.-free |
 |---|---|---|---|---|---|---|
-| A: CMA-ES, hard | 312 (24 gen.) | 181 s | 0.315 → 0.253 | 0.218 | start | — |
-| B: CMA-ES, fixed soft | 286 (22 gen.) | 186 s | 0.315 → 0.258 | 0.218 | start | — |
-| C: CMA-ES, continuation | 312 (24 gen.) | 188 s | 0.315 → **0.244** | 0.202 | start | — |
-| D: L-BFGS-B, hard | 21 (21) | 44 s | 0.315 → 0.277 | 0.235 | start | ABNORMAL |
-| E: L-BFGS-B, fixed soft | 3 (3) | 7 s | 0.315 → 0.315 | 0.189 | start | CONVERGENCE after 3 calls |
-| F: L-BFGS-B, continuation | 75 (75) | 180 s | 0.315 → 0.315 | **0.1865** | checkpoint at 36 s (η = 0.2) | CONVERGENCE, ABNORMAL, ABNORMAL, budget |
+| — (warm start) | — | 0 | 0.1892 | 0.41 | 0.1906 | 0.40 |
+| 10⁻³ (config) | 299 (23) | 6.41 | 0.1843 (180 s) | 0.34 | **0.1659** | 0.36 |
+| **3·10⁻³ (default)** | 312 (24) | 3.79 | **0.1822** (90 s) | 0.44 | 0.1673 | **0.45** |
+| 10⁻² | 338 (26) | 0 | 0.1892 (start) | 0.41 | 0.1906 | 0.40 |
+| 3·10⁻² | 338 (26) | 1.79 | 0.1890 (108 s) | 0.41 | 0.1810 | 0.41 |
 
-On `val_id`, cell F's selected rule matches the start on
-success-and-collision-free (0.41) and lowers task loss from 0.189 to 0.187.
-Every other cell selected the start rule.
+- **3·10⁻³ has the lowest validation loss**, so it is the CMA-ES default
+  (`CMAES_L2_REG`). It keeps ‖A‖ at about 4 instead of 6.
+- **10⁻² and above is too strong for this budget.** At ‖A‖ = 3 the penalty is
+  0.09 or more, about a third of the training loss (0.26–0.31), so CMA-ES
+  mostly shrinks A. At 10⁻² no checkpoint beat the start; at 3·10⁻² the best
+  barely did.
+- **There is no overfitting of the task loss.** On `test_id` every selected
+  rule that moved off the start beats the warm start (0.191). The weakest
+  regularization has the best test task loss (0.166) despite ‖A‖ = 6.4.
+- **Stronger λ_R trades a little task loss for safety.** 3·10⁻³ keeps most of
+  the task-loss gain (0.167) and raises success-and-collision-free from 0.36
+  to 0.45 (warm start 0.40).
+- **How sure is this?** One seed and 3 minutes per value. On 100 test
+  episodes the standard error of a rate near 0.4 is about 0.05, so the safety
+  difference is suggestive, not established. The validation loss also jumps
+  by 0.01–0.04 between neighboring checkpoints, so the selected (lowest)
+  checkpoint is optimistic. Exp2 should repeat this over its three start
+  points at the real B_run.
+
+### 10.2 The 2×3 matrix
+
+All six cells with the default λ_R (CMA-ES 3·10⁻³, L-BFGS-B 10⁻³), then the
+comparison with a fresh `test_id` evaluation:
+
+```bash
+for cell in "cmaes hard" "cmaes fixed_soft" "cmaes continuation" "lbfgsb hard" "lbfgsb fixed_soft" "lbfgsb continuation"; do set -- $cell; python -m optimizer.run_adaptive --method $1 --sim $2 --seconds 180 --tag matrix180; done
+```
+
+```bash
+python -m optimizer.compare --phase 2 --run-tag matrix180 --eval-split test_id
+```
+
+"Hard train" is the hard training task loss (no λ_R) of the final stage's
+best rule, re-evaluated so that the six cells are comparable. Validation is
+the selected checkpoint on `val_id`; the test columns are from the
+comparison (100 `test_id` episodes).
+
+| Cell | Evals (gradient calls) | Wall-clock | Hard train: start → final best | ‖A‖ selected | `val_id` loss: selected (when) | `test_id` task loss | `test_id` succ. & coll.-free | L-BFGS-B termination per stage |
+|---|---|---|---|---|---|---|---|---|
+| A: CMA-ES, hard | 325 (25 gen.) | 182 s | 0.315 → 0.231 | 3.79 | 0.1822 (90 s) | 0.1673 | **0.45** | — |
+| B: CMA-ES, fixed soft | 299 (23 gen.) | 187 s | 0.315 → **0.209** | 3.74 | 0.1853 (162 s) | **0.1616** | 0.39 | — |
+| C: CMA-ES, continuation | 286 (22 gen.) | 188 s | 0.315 → 0.213 | 4.31 | **0.1801** (180 s, η = 0.05) | 0.1654 | 0.41 | — |
+| D: L-BFGS-B, hard | 21 (21) | 45 s | 0.315 → 0.273 | 0 | 0.1892 (start) | 0.1906 | 0.40 | ABNORMAL |
+| E: L-BFGS-B, fixed soft | 3 (3) | 7 s | 0.315 → 0.315 | 0 | 0.1892 (start) | 0.1906 | 0.40 | CONVERGENCE after 3 calls |
+| F: L-BFGS-B, continuation | 83 (83) | 181 s | 0.315 → 0.315 | 0.0002 | 0.1887 (90 s, η = 0.1) | 0.1902 | 0.40 | CONVERGENCE, ABNORMAL, ABNORMAL, budget |
+| Warm start (A = 0) | — | — | 0.315 | 0 | 0.1892 | 0.1906 | 0.40 | — |
+| Hand-tuned fixed rule | — | — | — | — | 0.2203 | 0.2066 | 0.43 | — |
 
 What this demonstration shows (one seed, one start, 3 minutes per cell; Exp2
 needs the real B_run × 3 starts):
 
-- **CMA-ES optimizes the training objective but overfits.** Within 3 minutes
-  it cuts the hard training loss by 18–23% in every schedule. Yet every
-  validation checkpoint after the start is *worse* than the start (0.20–0.24
-  vs 0.189), as the context matrix grows (‖A‖ = 4–7). Twenty-five parameters
-  fit 32 training episodes too well. Checkpoint selection catches it and keeps
-  the warm start. Worth deciding before the real Exp2 runs: a stronger λ_R on A
-  (now 10⁻³), more training episodes, or a smaller σ₀ (now 1.0, the doc's
-  from-scratch value) for a warm-started search.
-- **L-BFGS-B is limited by the exploding gradients (section 8).**
-  - Hard: the line search aborts after 21 calls, leaving 136 s unused.
+- **CMA-ES improves on the warm start in every schedule.** The hard training
+  loss falls by 27–34%, the validation loss by 2–5%, and the `test_id` task
+  loss by 12–15% (0.191 → 0.162–0.167). Continuation has the best validation
+  loss and fixed soft the best test task loss. The differences between the
+  three CMA-ES schedules are within the noise described in section 10.1.
+- **Task loss and safety disagree.** Every CMA-ES rule beats the hand-tuned
+  rule on test task loss (0.207), but not clearly on success-and-collision-free
+  (0.39–0.45 vs 0.43). Failures are mostly collisions: success is 0.88–0.89,
+  collision-free only 0.39–0.46. The task loss weighs a collision less than
+  the binary metric does.
+- **L-BFGS-B is limited by the exploding gradients (section 9).**
+  - Hard: the line search aborts after 21 calls, leaving 136 s unused. The
+    training loss falls 13% (‖A‖ = 2.0), but the validation loss rises to
+    0.231, so the start is selected. The gradient step fits the 32 training
+    episodes in a way that does not transfer; CMA-ES's steps do.
   - Fixed soft (η = 0.05): the full-horizon gradient is about 10¹², and SciPy
     reports convergence after 3 calls without moving.
-  - Continuation: the smooth η = 0.4 stage converges normally, and the only
-    validation improvement in the matrix comes from the η = 0.2 stage. It is
-    small (−1.4%).
+  - Continuation: ‖A‖ stays at 2·10⁻⁴. The selected checkpoint (0.1887) is
+    only about 2.5 times the rounding noise of section 9 below the start, so
+    the rule is effectively the warm start (test 0.1902 vs 0.1906).
   `--restarts` would spend the unused budget, but restarts don't fix the
   gradient.
-- **Throughput.** CMA-ES evaluates about 1.7 rules/s (a 13 × 32-rollout
-  generation takes about 6.5 s). L-BFGS-B makes about 0.4 gradient calls/s
-  (about 2.4 s each). A CMA-ES run can overrun its budget by up to one
+- **Throughput.** CMA-ES evaluates 1.5–1.8 rules/s (a 13 × 32-rollout
+  generation takes about 6.5 s). L-BFGS-B makes about 0.46 gradient calls/s
+  (about 2.2 s each). A CMA-ES run can overrun its budget by up to one
   generation (here up to 8 s), because time is checked between generations.
 - **Stage switches cost nothing** (0.0 s, thanks to the warm-up cache).
   Checkpoints cost about 0.85 s each and are excluded from the budget.
 
-The run folders are under `results/optimizer_phase2/<cell>/*_demo180/`; their
-`convergence.png` shows the overfitting directly (training loss falling,
-validation checkpoints rising above the start).
+The run folders are under `results/optimizer_phase2/<cell>/*_matrix180/`, and
+the comparison (table and `checkpoints.png`) under
+`results/optimizer/compare/*_matrix180_test/`. The CMA-ES curves in
+`checkpoints.png` show how noisy the validation loss is along a run: they rise
+above the start in the first minute, then come back below it.
 
-## 10. Tests
+## 11. Tests
 
 ```bash
 python -m pytest tests/optimizer/phase2
 ```
 
-The suite takes about 20 s. The swarm tests build a 4-map, 8-agent split in a
+The suite takes about 35 s. The swarm tests build a 4-map, 8-agent split in a
 temporary folder with T = 30, so they don't need `data/`.
 
 | File | Covers |
@@ -366,16 +549,15 @@ temporary folder with T = 30, so they don't need `data/`.
 | `test_lbfgsb_continuation.py` | L-BFGS-B solves Rosenbrock exactly, box optima, exact evaluation budgets, time budgets, restarts, start options; the resumable CMA-ES runner; named schedules from the config; CMA-ES stages on whole generations with state carried over or mean-only; L-BFGS-B stages restarting from the previous best; time shares; checkpoints including the start; invalid settings |
 | `test_adaptive_problem.py` | 25-D names (adaptive and Time-25), value and gradient equal the simulator's, **AD vs central differences** on the swarm objective (soft η = 0.4, 0.05 and hard), the warm start equals the fixed rule exactly, the warm-up cache |
 | `test_run_adaptive.py` | `optimizer.run_adaptive` end to end: CMA-ES on hard (checkpoints at start / ½ / end, validation of selected / start / hand-tuned), L-BFGS-B with continuation (4 stages, messages), start points shared across cells, warm start from a phase-1 run (and refusing masked runs or a missing run), Time-25 |
+| `test_regularization.py` | `l2_reg` changes only the penalty (value and gradient; b is not penalized), negative values refused; the per-method defaults (`CMAES_L2_REG` for CMA-ES, the config value for L-BFGS-B) and `--l2-reg`; validation checkpoints score the task loss without the penalty (start 2, where A ≠ 0) |
+| `test_eval_compare_phase2.py` | `optimizer.eval` on cells: finding the latest run of a cell, the selected and final rules, metrics equal to the run's `validation.json` (selected and hand-tuned), animation names, `--rule final`; `optimizer.compare --phase 2`: rows per cell plus `warm_start` and `hand_tuned`, start / selected validation values, the λ_R mismatch, `checkpoints.png`, a fresh `--eval-split` evaluation matching `validation.json`, phase-1 and phase-2 runs in one comparison, unknown cells refused |
 
-## 11. Not in this phase
+## 12. Not in this phase
 
 - **The Exp2 protocol runner** (Phase 4): the 2×3 matrix × 3 start points at a
   real B_run, Time-25 and the H3 single-map run with the winning protocol,
   test-set evaluation (T-ID / T-OOD / T-Scale), the landscape diagnostics
   figure, and the weight heatmaps (Fig. 7). `optimizer.run_adaptive` is its
   building block.
-- **Phase-2 support in `optimizer.eval` / `optimizer.compare`** (animating and
-  tabulating adaptive runs, which also needs μ_z passed through
-  `experiments.baseline.run_rule`).
 - **Exp2-PI** runs (`--p 0.2`) are supported by the command but not yet
   measured.

@@ -9,6 +9,8 @@ This phase implements the derivative-free optimizers for **Exp1** (doc §6.1–6
   denoising run used as an evolutionary algorithm (Zhang et al., ICLR 2025).
 
 `optimizer.compare` puts the latest run of every method side by side.
+Both `optimizer.eval` and `optimizer.compare` also read the phase-2 (25-D)
+runs; see [the phase-2 guide](optimizer_phase2.md), section 7.
 
 They tune the 5 logits of the fixed controller
 (w = w_max · sigmoid(b), behaviors: separation, alignment, cohesion, goal,

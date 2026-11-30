@@ -61,6 +61,12 @@ from swarm.metrics import evaluate, summarize  # noqa: E402
 from swarm.model import SimSpec, episodes_from_batch  # noqa: E402
 
 SERIES, VALID = "#257de0", "#f47230"
+
+# lambda_R on ||A||_F^2 for CMA-ES runs unless --l2-reg is given: 3x the
+# config value (1e-3). In a sweep over {1e-3, 3e-3, 1e-2, 3e-2} on the hard cell
+# it gave the lowest validation loss and kept ||A|| at about 4 instead of 6
+# (docs/optimizer_phase2.md, section 10.1). L-BFGS-B keeps the config value.
+CMAES_L2_REG = 0.003
 TEXT, TEXT_2, GRID, REF = "#191919", "#666666", "#e6e6e6", "#404040"
 
 
@@ -79,6 +85,9 @@ def _parse(argv):
     ap.add_argument("--split", default="exp2_train")
     ap.add_argument("--validate", default="val_id", help="validation split for checkpoints and the final check, or 'none'")
     ap.add_argument("--checkpoint-every", type=float, default=0.1, help="fraction of the budget between checkpoints")
+    ap.add_argument("--l2-reg", type=float,
+                    help=f"lambda_R on ||A||^2 in the training loss (default: {CMAES_L2_REG} for CMA-ES, "
+                         "configs/base.yaml for L-BFGS-B)")
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")
     ap.add_argument("--popsize", type=int, help="CMA-ES population (default 13 for 25-D)")
     ap.add_argument("--cma-inherit", choices=["full", "mean"], default="full", help="CMA-ES state at stage switches")
@@ -152,11 +161,14 @@ def main(argv: list[str] | None = None) -> Path:
         raise SystemExit("--no-time-limit needs --evals")
     budget = Budget(max_evals=args.evals, max_seconds=None if args.no_time_limit else args.seconds)
 
+    l2_reg = args.l2_reg if args.l2_reg is not None else (
+        CMAES_L2_REG if args.method == "cmaes" else sim.controller.l2_reg)
+
     def make_problem(stage):
         horizon = stage.horizon if stage.horizon is not None else args.horizon
         return swarm_problem(args.split, controller, sim, cfg, args.data_dir, hard=stage.hard,
                              eta=stage.eta or 0.0, p=args.p, n_agents=args.n_agents,
-                             size_setting=args.size_setting, horizon=horizon)
+                             size_setting=args.size_setting, horizon=horizon, l2_reg=l2_reg)
 
     first = make_problem(stages[0])
     b, init_source = initial_logits(args.init, args.results_root)
@@ -166,15 +178,16 @@ def main(argv: list[str] | None = None) -> Path:
     checkpoint = None
     if validate:
         val_problem = swarm_problem(args.validate, controller, sim, cfg, args.data_dir, hard=True, p=args.p,
-                                    n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon)
-        checkpoint = val_problem.f                 # hard validation loss at full horizon
+                                    n_agents=args.n_agents, size_setting=args.size_setting, horizon=args.horizon,
+                                    l2_reg=0.0)
+        checkpoint = val_problem.f                 # hard validation task loss at full horizon, no regularization
 
     suffix = "" if args.controller == "adaptive" else f"_{args.controller}"
     tag = f"seed{args.seed}_start{args.start}" + (f"_{args.tag}" if args.tag else "")
     run_cfg = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
     run_dir = make_run_dir(f"optimizer_phase2/{args.method}_{args.sim}{suffix}", run_cfg, args.results_root, tag)
     print(f"{args.method} / {args.sim} on {first.name} (d={first.dim}, M={first.rollouts_per_eval}); "
-          f"budget {budget}; start {args.start} from {init_source}")
+          f"budget {budget}; lambda_R = {l2_reg:g}; start {args.start} from {init_source}")
 
     options = {}
     if args.method == "cmaes":
@@ -192,6 +205,8 @@ def main(argv: list[str] | None = None) -> Path:
         "controller": args.controller,
         "parameter_names": parameter_names(controller),
         "schedule_name": args.sim,
+        "l2_reg": l2_reg,
+        "context_norm": float(np.linalg.norm(np.asarray(unpack(jnp.asarray(selected), controller)[0]))),
         "start": {"index": args.start, "init": init_source, "b_fixed": b.tolist(), "theta": x0.tolist(),
                   "validation_loss": start_val},
         "selected_theta": selected.tolist(),
