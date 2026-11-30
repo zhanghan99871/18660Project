@@ -200,6 +200,7 @@ for d in sorted(Path(sys.argv[1]).glob("*"), reverse=True):
         continue
     config = yaml.safe_load((d / "config.yaml").read_text())
     weights = json.loads((d / "result.json").read_text())["info"].get("loss_weights", {})
+    # runs saved before result.json recorded loss_weights used the old config value, 10
     if float(config.get("p") or 1.0) >= 1 and math.isclose(weights.get("collision", 10.0), want):
         print(d)
         break

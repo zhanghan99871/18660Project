@@ -30,10 +30,11 @@ def test_base_config_matches_project_doc(sim):
     assert sim.evaluation.contact_tol == 1e-9
     assert sim.controller.w_max == (4.0,) * len(BEHAVIORS)
     assert sim.smoothing.eta_schedule == (0.4, 0.2, 0.1, 0.05)
-    # §5.3 loss weights
+    # §5.3 loss weights. Deliberate deviation: the doc's safety weights (10) were
+    # raised to 100 after the safety-weight sweep (docs/optimizer_phase2.md §10.3).
     w = sim.loss.weights
     assert (w.goal, w.time, w.collision, w.obstacle, w.boundary, w.energy) == (
-        1.0, 1.0, 10.0, 10.0, 10.0, 0.05)
+        1.0, 1.0, 100.0, 100.0, 100.0, 0.05)
 
 
 def test_derived_quantities(sim):

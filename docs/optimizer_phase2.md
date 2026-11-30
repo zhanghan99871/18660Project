@@ -226,7 +226,7 @@ start 1, seed 0, checkpoints every 10% of the budget on `val_id`.
 | `--split` | Training split (`exp2_train`) |
 | `--validate`, `--checkpoint-every` | Checkpoint / final validation split (`val_id`, or `none`) and interval as a fraction of the budget (0.1) |
 | `--l2-reg` | λ_R on ‖A‖² in the training loss (CMA-ES: 3·10⁻³, `CMAES_L2_REG`; L-BFGS-B: the config's 10⁻³). Pass the same value to both methods for a matrix with identical objectives |
-| `--safety-weight` | sets the collision, obstacle and boundary weights (λ_c = λ_o = λ_b, config 10) of this run's training loss and validation checkpoints. The metrics in `validation.json` (task loss included) keep the config weights, so they stay comparable across runs (section 10.3) |
+| `--safety-weight` | sets the collision, obstacle and boundary weights (λ_c = λ_o = λ_b; config 100, 10 before section 10.3) of this run's training loss and validation checkpoints. The metrics in `validation.json` (task loss included) keep the config weights, so they stay comparable across runs (section 10.3) |
 | `--sigma0`, `--popsize`, `--cma-inherit` | CMA-ES: σ₀ (1.0), population (13), stage hand-over (full) |
 | `--maxcor`, `--restarts`, `--restart-scale` | L-BFGS-B: memory (10), restart on early termination (off), restart noise (0.5) |
 | `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting. `--init auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p (for p = 1, preferably on `exp1_train`) |
@@ -418,7 +418,9 @@ diagnostic of Phase 4.
 
 These are demonstration runs, much shorter than a real B_run: 180 s each,
 seed 0, start 1 (warm start from the phase-1 CMA-ES rule), on the 4-core
-development container. The warm start (A = 0) scores 0.189 hard validation
+development container. Unless a table says otherwise they used the safety
+weights of that time, λ_c = λ_o = λ_b = 10; the default is now 100 (section
+10.3). The warm start (A = 0) scores 0.189 hard validation
 loss on `val_id` and 0.191 hard task loss on `test_id`.
 
 > **Correction to the first version of this section.** The first matrix
@@ -570,7 +572,7 @@ the default task loss prefers the colliding rule:
 
 Raising separation alone moves the contacts into the obstacles; lowering the
 goal drive removes them. By these numbers the task loss prefers the safe rule
-only once the safety weights are about 25 or more (config: 10).
+only once the safety weights are about 25 or more (config at the time: 10).
 
 **The sweep.** CMA-ES hard cell, 180 s, seed 0, start 1, λ_R = 3·10⁻³, with
 λ_c = λ_o = λ_b ∈ {10 (the `matrix180` run of section 10.2), 30, 100, 300}.
@@ -629,8 +631,11 @@ Collision-free / completion time per scenario on `test_id`
   may help. This is one seed, one start and 3 minutes per run; on 100 test
   episodes the standard error of a rate near 0.75 is about 0.04.
 
-The defaults are unchanged (safety weights 10 from `configs/base.yaml`); pass
-`--safety-weight` to use a higher one.
+After this sweep the config default was raised from 10 to 100
+(`configs/base.yaml`: `loss.weights.collision`, `obstacle`, `boundary`). Every
+run reported in this section used 10; `--safety-weight` sets another value per
+run. Runs saved before `result.json` recorded `loss_weights` count as 10 in
+`optimizer.compare`.
 
 ## 11. Tests
 

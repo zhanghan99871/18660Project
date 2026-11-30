@@ -106,19 +106,25 @@ def _parse(argv):
 
 
 def _settings(entry: dict) -> dict:
-    """The settings that must agree for a fair comparison (effective lambda_R for phase 2)."""
+    """The settings that must agree for a fair comparison (effective lambda_R and safety weight)."""
+    info = entry["result"]["info"]
     if entry["phase"] == 2:
         values = {k: entry["config"].get(k) for k in PHASE2_SETTING_KEYS}
-        info = entry["result"]["info"]
         values["l2_reg"] = info.get("l2_reg")
-        values["safety_weight"] = _safety_weight(info)
-        return values
-    return {k: entry["config"].get(k) for k in SETTING_KEYS}
+    else:
+        values = {k: entry["config"].get(k) for k in SETTING_KEYS}
+    values["safety_weight"] = _safety_weight(info)
+    return values
+
+
+# Runs saved before result.json recorded loss_weights were all trained with the
+# config value of that time; configs/base.yaml raised it from 10 to 100 later.
+LEGACY_SAFETY_WEIGHT = 10.0
 
 
 def _safety_weight(info: dict) -> float:
-    """The run's collision weight lambda_c (= lambda_o = lambda_b with --safety-weight); config value if absent."""
-    return info.get("loss_weights", {}).get("collision", load_sim_params().loss.weights.collision)
+    """The run's training collision weight lambda_c (= lambda_o = lambda_b with --safety-weight)."""
+    return info.get("loss_weights", {}).get("collision", LEGACY_SAFETY_WEIGHT)
 
 
 def _data(config: dict):

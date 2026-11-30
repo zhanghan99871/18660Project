@@ -68,8 +68,9 @@ def test_safety_weight_run_and_comparison(phase2_data, tmp_path, sim):
 
     out = compare.main(["--results-root", str(tmp_path), "--runs", str(default), str(safe)])
     data = json.loads((out / "comparison.json").read_text())
-    assert data["mismatched_settings"]["safety_weight"] == {"cmaes_hard [seed0_start1_default]": 10.0,
-                                                           "cmaes_hard [seed0_start1_safe]": 50.0}
+    assert data["mismatched_settings"]["safety_weight"] == {
+        "cmaes_hard [seed0_start1_default]": sim.loss.weights.collision, "cmaes_hard [seed0_start1_safe]": 50.0}
+    assert compare._safety_weight({}) == compare.LEGACY_SAFETY_WEIGHT == 10.0      # runs from before the field
     rows = {row["method"]: row for row in data["rows"]}
     assert rows["cmaes_hard [seed0_start1_safe]"]["safety_weight"] == 50.0
     assert rows["cmaes_hard [seed0_start1_safe]"]["pair_events"] == report["selected"]["pair_events"]

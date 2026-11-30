@@ -72,7 +72,7 @@ def _parse(argv):
     ap.add_argument("--horizon", type=int, help="override the split horizon (quick looks only)")
     ap.add_argument("--validate", default="val_id", help="split for the final check, or 'none'")
     ap.add_argument("--safety-weight", type=float,
-                    help="collision, obstacle and boundary loss weights for training (default: configs/base.yaml, 10); "
+                    help="collision, obstacle and boundary loss weights for training (default: configs/base.yaml); "
                          "validation metrics keep the config weights")
     # method options
     ap.add_argument("--sigma0", type=float, default=1.0, help="CMA-ES initial step size")

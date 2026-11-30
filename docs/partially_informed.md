@@ -109,7 +109,7 @@ Environment variables (defaults in brackets):
 | `STARTS` [1 2 3] | Adaptive start points; start i runs with seed i (start 1 is the warm start, 2 and 3 are perturbed) |
 | `P2_SECONDS` [900], `P2_EVALS` | Adaptive budget: wall-clock seconds, or evaluations instead |
 | `P2_METHOD` [cmaes], `P2_SIM` [hard] | The adaptive protocol (`run_adaptive --method / --sim`) |
-| `SAFETY_WEIGHT` [config, 10] | Collision, obstacle and boundary weights of every training run, fixed and adaptive (`--safety-weight`) |
+| `SAFETY_WEIGHT` [config, 100] | Collision, obstacle and boundary weights of every training run, fixed and adaptive (`--safety-weight`) |
 | `TEST_PS` [1 0.5 0.2 0.1], `TEST_SPLITS` [pi_test_id,pi_test_ood], `LONG_P_MAX` [0.2] | Test fractions, splits, and the largest p also tested at 2T (negative: never) |
 | `PI_TRAIN` [pi_train], `PI_VAL` [pi_val], `FI_TRAIN` [exp2_train], `FI_VAL` [val_id] | Training and validation splits |
 | `FI_ADAPTIVE_RUN` | The FI adaptive run used as transfer baseline. Default: the newest p = 1 run of the `P2_METHOD_P2_SIM` cell with the same safety weight; `none` skips it |
@@ -166,15 +166,17 @@ own with `--runs`) writes `results/partially_informed/<timestamp>_<tag>/`:
 
 ## 6. A quick run on the real data
 
-`experiments/partially_informed.sh --quick` (tag `pi0.2_quick`) took 11 min on
-the 4-core development container: 47 s per 60-evaluation fixed-rule run
+`experiments/partially_informed.sh --quick` (tag `pi0.2_quick`) ran before
+the default safety weights went from 10 to 100, so every run here used 10. It
+took 11 min on the 4-core development container: 47 s per 60-evaluation fixed-rule run
 (compile and validation included), 2.5 min for the 120 s adaptive run and
 2.3 min for the test sweep. At the default budgets the full protocol takes
 about 2–2.5 hours: 24 fixed-rule runs of about 3 min, 3 adaptive runs of
 about 15.5 min, and a test sweep of about 12 min.
 
 The FI adaptive transfer baseline was found automatically: the `matrix180`
-CMA-ES hard run of the phase-2 guide (section 10.2). The numbers below are
+CMA-ES hard run of the phase-2 guide (section 10.2), which matched the safety
+weight 10. With the new default the script looks for an FI run trained at 100. The numbers below are
 from `pi_test_id` at p = 0.2 (6 of 30 agents informed). They are one seed at
 a fifth of the fixed-rule budget and 13% of the adaptive one, so read them as
 a check that the pipeline measures something, not as results.

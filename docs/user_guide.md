@@ -487,9 +487,11 @@ Open points to decide before the optimization phase:
 - **λ check.** The ratio check passes (26.7 < 100). The doc's other
   requirement, that safety terms dominate once a violation occurs, does not
   hold for the hand-tuned rule (0 of 15 contact episodes). With λ = 10, a few
-  shallow contacts cost less than a slightly later arrival. If you raise
-  λ_c, λ_o, λ_b, do it now, before any optimization, and then re-run
-  `experiments.hand_tuned`.
+  shallow contacts cost less than a slightly later arrival. λ_c, λ_o, λ_b were
+  later raised to 100 after a safety-weight sweep (optimizer phase-2 guide,
+  section 10.3). The hand-tuned selection (by success-and-collision-free) and
+  μ_z do not depend on λ, so `configs/frozen.yaml` stays valid; only the task
+  loss recorded in it was computed with λ = 10.
 - **Exp3 descriptor.** All Exp3 maps use N = 30, so log N is constant.
 - **Remaining baseline contacts.** These are crowd pressure (separation
   pushing front agents into obstacles) and crevices between overlapping random
