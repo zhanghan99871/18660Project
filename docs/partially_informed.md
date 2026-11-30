@@ -5,7 +5,7 @@ goal (doc §4.5). The others never see the goal or its radius; they can only
 follow their neighbors through alignment and cohesion. Exp2-PI (doc §8.2)
 trains the fixed and adaptive rules at one p and tests every rule across p.
 
-`experiments/partially_informed.sh` runs the whole protocol at one training p:
+`partially_informed.sh` runs the whole protocol at one training p:
 phase 1 (the 5-D fixed rule and its ablations), the fully informed (FI)
 controls, phase 2 (the 25-D adaptive rule) and the test sweep over p. It only
 calls the existing commands (`optimizer.run`, `optimizer.run_adaptive`) and
@@ -36,24 +36,24 @@ A smoke run (one seed, 60 evaluations per fixed rule, 120 s for the adaptive
 rule, tested at p = 1 and 0.2):
 
 ```bash
-experiments/partially_informed.sh --quick
+./partially_informed.sh --quick
 ```
 
 The full protocol at p = 0.2 (the doc's setting), or at another p:
 
 ```bash
-experiments/partially_informed.sh
+./partially_informed.sh
 ```
 
 ```bash
-experiments/partially_informed.sh --p 0.5
+./partially_informed.sh --p 0.5
 ```
 
 Re-test the runs of an earlier invocation (for example with other test p),
 or add a stage to it, by passing its tag:
 
 ```bash
-TEST_PS="1 0.5 0.2 0.1 0.05" experiments/partially_informed.sh --stages test --tag pi0.2_20261130-120000
+TEST_PS="1 0.5 0.2 0.1 0.05" ./partially_informed.sh --stages test --tag pi0.2_20261130-120000
 ```
 
 The script prints one line per run; the full output of every command goes to
@@ -123,11 +123,12 @@ parses before starting.
 - **Warm start.** b_F* for the adaptive runs is the PI Fixed-5 run with the
   highest validation success-and-collision-free rate (ties: lower task loss),
   passed explicitly with `--init`.
-- **`--init auto` now matches p.** `run_adaptive --init auto` takes the
-  newest full-mask phase-1 CMA-ES run trained with the same p, and for p = 1
-  it prefers a run on the Exp1 split (`exp1_train`). So the FI controls of
-  this script never become the warm start of later Exp2 runs, and a PI run is
-  never the warm start of an FI run.
+- **`--init auto` matches p and the safety weight.** `run_adaptive --init
+  auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p
+  and safety weight, and for p = 1 it prefers a run on the Exp1 split
+  (`exp1_train`). A PI run is never the warm start of an FI run, and an
+  Exp1 rule trained with other safety weights is never the warm start of a
+  run with the current ones.
 - **Feature centering.** An adaptive rule keeps the μ_z of its own training
   data at every test p: `mu_z_pi` if it was trained with p < 1, else
   `mu_z_fi` (doc §4.5). `optimizer.eval` follows the same rule now; before,
@@ -145,14 +146,26 @@ parses before starting.
 
 ## 5. Output
 
-The training runs are ordinary run folders:
+The training runs are ordinary run folders, kept in the tag's own results
+folder apart from the Exp1 / Exp2 runs:
 
 ```text
-results/optimizer/cmaes/<timestamp>_seed<S>_<tag>_pi_<mask>/       phase 1 at p
-results/optimizer/cmaes/<timestamp>_seed<S>_<tag>_fi_<mask>/       FI controls
-results/optimizer_phase2/cmaes_hard/<timestamp>_seed<i>_start<i>_<tag>_adaptive/
-results/partially_informed/<tag>.log                               output of every command
+results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_pi_<mask>/   phase 1 at p
+results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_fi_<mask>/   FI controls
+results/partially_informed/<tag>/optimizer_phase2/cmaes_hard/<timestamp>_seed<i>_start<i>_<tag>_adaptive/
+results/partially_informed/<tag>.log                                                    output of every command
 ```
+
+So they never become "the latest run" of `optimizer.eval`, `optimizer.compare`
+or `run_adaptive --init auto`. To look at them with those commands, point
+`--results-root` at the tag's folder, for example:
+
+```bash
+python -m optimizer.eval --results-root results/partially_informed/pi0.2_20261130-120000 --method cmaes_hard --train-p 0.2 --hand-tuned
+```
+
+Tags created before this layout kept their runs in the shared folders; the
+script still finds them there by tag.
 
 The test sweep (`python -m experiments.pi_evaluate`, which also runs on its
 own with `--runs`) writes `results/partially_informed/<timestamp>_<tag>/`:
@@ -166,7 +179,7 @@ own with `--runs`) writes `results/partially_informed/<timestamp>_<tag>/`:
 
 ## 6. A quick run on the real data
 
-`experiments/partially_informed.sh --quick` (tag `pi0.2_quick`) ran before
+`./partially_informed.sh --quick` (tag `pi0.2_quick`) ran before
 the default safety weights went from 10 to 100, so every run here used 10. It
 took 11 min on the 4-core development container: 47 s per 60-evaluation fixed-rule run
 (compile and validation included), 2.5 min for the 120 s adaptive run and

@@ -39,7 +39,10 @@ def _eval(root, *extra):
 
 def test_latest_finished_run_is_used(runs):
     root, made = runs
-    assert opt_eval.find_run(root, "cmaes") == made["ablation"]          # newest complete one
+    assert opt_eval.find_run(root, "cmaes") == made["cmaes1"]            # newest full-mask one, not the ablation
+    assert opt_eval.find_run(root, "cmaes", mask="no_alignment_cohesion") == made["ablation"]
+    assert opt_eval.find_run(root, "cmaes", tag="ablation") == made["ablation"]    # a tag lifts the defaults
+    assert opt_eval.find_run(root, "cmaes", mask="any") == made["ablation"]
     assert opt_eval.find_run(root, "cmaes", seed=0) == made["cmaes0"]
     assert opt_eval.find_run(root, "cmaes", tag="later") == made["cmaes1"]
     assert opt_eval.find_run(root, "random_search") == made["random"]     # method name aliases
@@ -85,7 +88,7 @@ def test_masked_run_and_overrides(runs):
     root, made = runs
     out = _eval(root, "--method", "cmaes", "--run-tag", "ablation", "--no-animate", "-N", "12")
     summary = json.loads((out / "summary.json").read_text())
-    rule = summary["rules"]["cmaes"]
+    rule = summary["rules"]["cmaes_no_alignment_cohesion"]                # ablations are labeled by their mask
     assert rule["mask"] == [1, 0, 0, 1, 1]
     assert rule["weights"][1] == 0.0 and rule["weights"][2] == 0.0
     assert rule["splits"]["tiny_opt"]["n_agents"] == 12

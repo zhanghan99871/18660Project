@@ -11,8 +11,10 @@
     python -m optimizer.compare --phase 2 --eval-split test_id
     python -m optimizer.compare --runs results/optimizer_phase2/cmaes_hard/*_start{0,1,2}*   # one cell, 3 starts
 
-For each method (phase 1) or cell (phase 2) the newest finished run is used
-(filters as in optimizer.eval). For phase-1 runs the comparison reports:
+For each method (phase 1) or cell (phase 2) the newest finished run is used,
+by default only among runs in the standard fully informed setting (p = 1,
+full mask, the config's safety weight; --run-tag, --train-p, --mask,
+--safety-weight and --train-split select others, as in optimizer.eval). For phase-1 runs the comparison reports:
 
   cost        wall-clock seconds (compile excluded), compile seconds, evaluations, rollouts
   efficiency  best training loss; evaluations and seconds until the best-so-far
@@ -64,8 +66,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from experiments.common import make_run_dir  # noqa: E402
-from optimizer.eval import PHASE2_CELLS, feature_centering, find_run, is_phase2, load_run, run_label  # noqa: E402
-from optimizer.swarm_problem import swarm_problem  # noqa: E402
+from optimizer.eval import (PHASE2_CELLS, add_selection_args, feature_centering, find_run, is_phase2,  # noqa: E402
+                           load_run, run_label, selection, training_clock)
+from optimizer.swarm_problem import swarm_problem, trained_loss_weights  # noqa: E402
 from swarm.controllers import ControllerSpec  # noqa: E402
 from swarm.datasets import get_split, load_data_config  # noqa: E402
 from swarm.metrics import evaluate, summarize  # noqa: E402
@@ -96,7 +99,8 @@ def _parse(argv):
                                       "(default: all of the chosen phase)")
     ap.add_argument("--runs", type=Path, nargs="+", help="explicit run folders instead of the latest ones")
     ap.add_argument("--seed", type=int, help="only runs with this seed")
-    ap.add_argument("--run-tag", help="only runs whose folder name contains this text")
+    ap.add_argument("--run-tag", help="only runs whose folder name contains this text (lifts the setting defaults)")
+    add_selection_args(ap)
     ap.add_argument("--eval-split", help="evaluate every best rule (and the hand-tuned one) on this split now")
     ap.add_argument("--no-reference", action="store_true", help="skip the hand-tuned training-loss reference")
     ap.add_argument("--strict", action="store_true", help="fail if the runs' settings differ")
@@ -117,14 +121,9 @@ def _settings(entry: dict) -> dict:
     return values
 
 
-# Runs saved before result.json recorded loss_weights were all trained with the
-# config value of that time; configs/base.yaml raised it from 10 to 100 later.
-LEGACY_SAFETY_WEIGHT = 10.0
-
-
 def _safety_weight(info: dict) -> float:
     """The run's training collision weight lambda_c (= lambda_o = lambda_b with --safety-weight)."""
-    return info.get("loss_weights", {}).get("collision", LEGACY_SAFETY_WEIGHT)
+    return trained_loss_weights(info)["collision"]
 
 
 def _data(config: dict):
@@ -147,7 +146,7 @@ def collect_runs(args) -> list[dict]:
             raise SystemExit(f"unknown methods / cells: {unknown}")
         for method in [m for m in methods if m]:
             try:
-                dirs.append(find_run(args.results_root, method, args.seed, args.run_tag))
+                dirs.append(find_run(args.results_root, method, args.seed, args.run_tag, **selection(args)))
             except SystemExit as err:
                 print(f"skipping {method}: {err}")
     for d in dirs:
@@ -189,13 +188,32 @@ def setting_mismatches(entries: list[dict]) -> dict:
     return out
 
 
-def hand_tuned_training_loss(config: dict, sim) -> float:
-    """Training loss of the hand-tuned rule (full mask) under a run's settings."""
+def hand_tuned_training_loss(config: dict, sim, loss_weights: dict | None = None) -> float:
+    """Training loss of the hand-tuned rule (full mask) under a run's settings and training loss weights."""
     data_dir, cfg = _data(config)
     problem = swarm_problem(config["split"], ControllerSpec("fixed"), sim, cfg, data_dir, p=config.get("p") or 1.0,
                             n_agents=config.get("n_agents"), size_setting=config.get("size_setting"),
-                            horizon=config.get("horizon"))
+                            horizon=config.get("horizon"), loss_weights=loss_weights)
     return problem.f(load_frozen()["b_hand"])
+
+
+def hand_tuned_references(entries: list[dict], sim) -> dict[str, float]:
+    """{label: hand-tuned training loss} under each phase-1 run's own data and training weights.
+
+    A run's best training loss is only comparable with the hand-tuned rule's loss
+    on the same split and with the same loss weights (they changed from 10 to 100
+    for the safety terms), so every run gets its own reference; equal settings
+    share one evaluation.
+    """
+    cache, out = {}, {}
+    for e in entries:
+        c, weights = e["config"], trained_loss_weights(e["result"]["info"])
+        key = json.dumps([c.get(k) for k in ("split", "p", "n_agents", "size_setting", "horizon", "data_dir",
+                                             "data_config")] + [weights], sort_keys=True, default=str)
+        if key not in cache:
+            cache[key] = hand_tuned_training_loss(c, sim, weights)
+        out[e["label"]] = cache[key]
+    return out
 
 
 def evaluate_now(theta, controller: ControllerSpec, split: str, config: dict, sim) -> dict:
@@ -203,7 +221,8 @@ def evaluate_now(theta, controller: ControllerSpec, split: str, config: dict, si
     p = config.get("p") or 1.0
     batch, meta = get_split(split, sim, cfg, data_dir, config.get("n_agents"), config.get("size_setting"))
     eps = episodes_from_batch(batch, p=p)
-    spec = SimSpec(sim, controller, horizon=config.get("horizon") or meta["horizon"])
+    spec = SimSpec(sim, controller, horizon=config.get("horizon") or meta["horizon"],
+                   clock_horizon=training_clock(controller, config, sim, cfg, data_dir))
     mu = feature_centering(controller, p)
     return summarize(evaluate(jnp.asarray(theta), eps, spec, 0.0, None if mu is None else jnp.asarray(mu)), spec)
 
@@ -228,9 +247,9 @@ def main(argv: list[str] | None = None) -> Path:
 
     phase1 = [e for e in entries if e["phase"] == 1]
     phase2 = [e for e in entries if e["phase"] == 2]
-    reference = None
-    if phase1 and not args.no_reference:
-        reference = hand_tuned_training_loss(phase1[0]["config"], sim)
+    references = hand_tuned_references(phase1, sim) if phase1 and not args.no_reference else {}
+    distinct = set(references.values())
+    reference = distinct.pop() if len(distinct) == 1 else None      # one shared reference, else per run
     hand_quality, start_quality, quality_source = None, None, args.eval_split or "validation.json"
     rows = []
     for e in entries:
@@ -240,9 +259,12 @@ def main(argv: list[str] | None = None) -> Path:
                "wall_clock_s": r["elapsed_s"], "compile_s": r["compile_s"]}
         if e["phase"] == 1:
             row["best_train_loss"] = r["f_best"]
-            if reference is not None:
-                n, t = first_reaching(h["best_f"], h["time"], reference)
-                row |= {"evals_to_hand_tuned": n, "seconds_to_hand_tuned": t}
+            if "weights" in info:
+                row["weights"] = [round(float(w), 3) for w in info["weights"]]
+            if e["label"] in references:
+                ref = references[e["label"]]
+                n, t = first_reaching(h["best_f"], h["time"], ref)
+                row |= {"hand_tuned_train_loss": ref, "evals_to_hand_tuned": n, "seconds_to_hand_tuned": t}
         else:
             cps = info.get("checkpoints", [])
             start_val = cps[0]["value"] if cps else None
@@ -296,11 +318,20 @@ def main(argv: list[str] | None = None) -> Path:
         writer.writeheader()
         writer.writerows(table)
     with open(out_dir / "comparison.json", "w") as fh:
-        json.dump({"rows": table, "quality_source": quality_source, "hand_tuned_train_loss": reference,
+        json.dump({"rows": table, "groups": group_rows(entries, rows), "quality_source": quality_source,
+                   "hand_tuned_train_loss": reference if reference is not None else (references or None),
                    "runs": {e["label"]: str(e["dir"]) for e in entries},
                    "settings": _settings(entries[0]), "mismatched_settings": mismatches}, fh, indent=2,
                   default=str)
-    markdown = to_markdown(table, quality_source)
+    markdown = to_markdown(table, quality_source, shared_reference=reference is not None or not references)
+    groups = group_rows(entries, rows)
+    if groups:
+        group_fields = list(dict.fromkeys(k for g in groups for k in g))
+        with open(out_dir / "comparison_groups.csv", "w", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=group_fields)
+            writer.writeheader()
+            writer.writerows(groups)
+        markdown += "\n" + groups_markdown(groups)
     (out_dir / "comparison.md").write_text(markdown)
     if phase1:
         plot_comparison(phase1, reference, out_dir / "convergence.png")
@@ -311,11 +342,61 @@ def main(argv: list[str] | None = None) -> Path:
     return out_dir
 
 
+GROUP_KEYS = ("best_train_loss", "val_selected", "context_norm") + QUALITY_KEYS
+
+
+def group_rows(entries: list[dict], rows: list[dict]) -> list[dict]:
+    """Mean and standard deviation over the runs of each method or cell (seeds, start points).
+
+    Runs group by cell and training split, so e.g. single-map (H3) runs of a
+    cell stay apart from its multi-map runs. Empty when no group has two runs.
+    """
+    keyed = {}
+    for e, row in zip(entries, rows):
+        keyed.setdefault((e["cell"], e["config"].get("split")), []).append(row)
+    if all(len(v) < 2 for v in keyed.values()):
+        return []
+    cells_with_splits = {}
+    for cell, split in keyed:
+        cells_with_splits.setdefault(cell, set()).add(split)
+    out = []
+    for (cell, split), group in keyed.items():
+        name = cell if len(cells_with_splits[cell]) == 1 else f"{cell} ({split})"
+        g = {"group": name, "runs": len(group)}
+        if any("evals_to_hand_tuned" in r for r in group):
+            g["beat_hand_tuned"] = f"{sum(r.get('evals_to_hand_tuned') is not None for r in group)}/{len(group)}"
+        for key in GROUP_KEYS:
+            vals = [r[key] for r in group if r.get(key) is not None]
+            if vals:
+                g[f"{key}_mean"] = float(np.mean(vals))
+                g[f"{key}_sd"] = float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0
+        out.append(g)
+    return out
+
+
+def groups_markdown(groups: list[dict]) -> str:
+    labels = dict((k, label) for k, label, _ in COLUMNS)
+    labels["beat_hand_tuned"] = "Beat hand-tuned"
+    present = [k for k in GROUP_KEYS if any(f"{k}_mean" in g for g in groups)]
+    extra = ["beat_hand_tuned"] if any("beat_hand_tuned" in g for g in groups) else []
+    head = ["Method / cell", "Runs"] + [labels.get(k, k) for k in extra + present]
+    lines = ["Mean ± standard deviation over the runs of each method or cell:", "",
+             "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for g in groups:
+        cells = [g["group"], str(g["runs"])] + [g.get(k, "—") for k in extra]
+        for k in present:
+            cells.append(f"{g[k + '_mean']:.3f} ± {g[k + '_sd']:.3f}" if f"{k}_mean" in g else "—")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 COLUMNS = [
     ("method", "Method", "{}"), ("seed", "Seed", "{}"), ("evals", "Evals", "{}"),
     ("grad_calls", "Grad calls", "{}"),
     ("wall_clock_s", "Wall-clock s", "{:.1f}"), ("compile_s", "Compile s", "{:.1f}"),
     ("best_train_loss", "Best train loss", "{:.4f}"),
+    ("weights", "Weights (sep ali coh goal obs)", "{}"),
+    ("hand_tuned_train_loss", "Hand-tuned train loss", "{:.4f}"),
     ("evals_to_hand_tuned", "Evals to beat hand-tuned", "{}"),
     ("seconds_to_hand_tuned", "Seconds to beat hand-tuned", "{:.1f}"),
     ("l2_reg", "λ_R", "{:g}"), ("safety_weight", "λ_safety", "{:g}"), ("context_norm", "‖A‖", "{:.2f}"),
@@ -329,7 +410,7 @@ COLUMNS = [
 ]
 
 
-def to_markdown(table: list[dict], quality_source: str) -> str:
+def to_markdown(table: list[dict], quality_source: str, shared_reference: bool = True) -> str:
     present = {k for row in table for k in row}
     cols = [c for c in COLUMNS if c[0] in present]
     references = ("hand_tuned", "warm_start")
@@ -348,7 +429,10 @@ def to_markdown(table: list[dict], quality_source: str) -> str:
     notes = [f"Quality columns: {quality_source}."]
     if "evals_to_hand_tuned" in present:
         notes.append("'Beat hand-tuned' = best-so-far training loss at or below the hand-tuned rule's on the "
-                     "same training split.")
+                     "same training split with the same training loss weights (column 'Hand-tuned train loss').")
+        if not shared_reference:
+            notes.append("The runs differ in training split or loss weights, so each has its own reference and "
+                         "their training losses are not comparable with each other.")
     if "val_selected" in present:
         notes.append("Phase 2: validation losses are the hard task loss at full horizon (no regularization); "
                      "'selected' = the best checkpoint, the start included; 'beat start' = first checkpoint "
@@ -416,14 +500,21 @@ def plot_comparison(entries: list[dict], reference: float | None, path: Path) ->
     pad = max(hi - lo, 0.05 * hi)
     ylim = (max(lo - 0.25 * pad, 0.0), hi + 1.2 * pad)
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9))
+    repeated = len({e["cell"] for e in entries}) < len(entries)
     for ax, xkey, xlabel in ((axes[0], "evals", "evaluations"), (axes[1], "time", "wall-clock seconds (compile excluded)")):
-        ends = []
+        ends, seen = [], set()
         for e in entries:
             h = e["history"]
             x = np.arange(1, len(h["best_f"]) + 1) if xkey == "evals" else h["time"]
-            color = COLORS.get(e["cell"], TEXT_2)
-            ax.plot(x, h["best_f"], color=color, lw=2, drawstyle="steps-post", label=e["label"])
-            ends.append((x[-1], h["best_f"][-1], e["label"], color))
+            method = e["cell"].split("_")[0]
+            color = COLORS.get(method, TEXT_2)
+            ls = "-" if e["cell"] == method else (0, (4, 2))          # ablations dashed, in their method's color
+            label = (e["cell"] if e["cell"] not in seen else None) if repeated else e["label"]
+            seen.add(e["cell"])
+            ax.plot(x, h["best_f"], color=color, lw=1.2 if repeated else 2, ls=ls, alpha=0.8 if repeated else 1.0,
+                    drawstyle="steps-post", label=label)
+            if not repeated:
+                ends.append((x[-1], h["best_f"][-1], e["label"], color))
         if reference is not None:
             ax.axhline(reference, color=REF, lw=1, ls=(0, (4, 3)), label="hand-tuned")
         ax.set_ylim(*ylim)
@@ -438,7 +529,8 @@ def plot_comparison(entries: list[dict], reference: float | None, path: Path) ->
         _direct_labels(ax, ends)
     axes[0].set_ylabel("best training loss so far", color=TEXT_2)
     axes[1].legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper right")
-    fig.suptitle("Best-so-far training loss by method (latest runs; y-axis zoomed on the converged range)",
+    fig.suptitle("Best-so-far training loss by method (" + ("one line per run" if repeated else "latest runs")
+                 + "; y-axis zoomed on the converged range)",
                  color=TEXT, fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=130)

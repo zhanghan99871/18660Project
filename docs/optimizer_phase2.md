@@ -156,6 +156,13 @@ and `lbfgsb_stage(...)` for use inside schedules.
 | `continuation` | (0.4, full, ¼) → (0.2, ¼) → (0.1, ¼) → (0.05, ¼) | C, F |
 | `horizon` | (0.05, 100, ⅓) → (0.05, 200, ⅓) → (0.05, full, ⅓) | optional |
 
+Stage horizons never exceed the full horizon (with `--horizon 150`, the stages
+are 100, 150, 150). The Time-25 basis ω(t) = [t/T, (t/T)², sin 2πt/T, cos 2πt/T]
+always uses the full T, in every stage and at evaluation (also at 2T or
+another swarm size), so the time weights mean the same throughout; with the
+stage's own T, the short stages would compress a whole sin/cos period into
+100 steps.
+
 `optimize_schedule(method, make_problem, stages, budget, seed, x0, checkpoint, checkpoint_every, cma_options, cma_inherit, lbfgsb_options)`
 runs one method through the stages on one shared budget:
 
@@ -229,7 +236,7 @@ start 1, seed 0, checkpoints every 10% of the budget on `val_id`.
 | `--safety-weight` | sets the collision, obstacle and boundary weights (λ_c = λ_o = λ_b; config 100, 10 before section 10.3) of this run's training loss and validation checkpoints. The metrics in `validation.json` (task loss included) keep the config weights, so they stay comparable across runs (section 10.3) |
 | `--sigma0`, `--popsize`, `--cma-inherit` | CMA-ES: σ₀ (1.0), population (13), stage hand-over (full) |
 | `--maxcor`, `--restarts`, `--restart-scale` | L-BFGS-B: memory (10), restart on early termination (off), restart noise (0.5) |
-| `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting. `--init auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p (for p = 1, preferably on `exp1_train`) |
+| `-N`, `--size-setting`, `--p` | Swarm size, domain rule, informed fraction (split's own, 1.0); `--p 0.2` is the Exp2-PI setting. `--init auto` takes the newest full-mask phase-1 CMA-ES run trained with the same p and the same safety weight (for p = 1, preferably on `exp1_train`); without one it falls back to the hand-tuned rule and says so |
 | `--horizon` | Override the full horizon (quick looks only) |
 | `--tag`, `--data-dir`, `--data-config`, `--results-root` | Output naming and locations |
 
@@ -253,6 +260,12 @@ The phase-1 commands also read phase-2 runs. A phase-2 run is named by its
 **cell**: `<method>_<schedule>`, plus `_time` for Time-25. For example
 `cmaes_hard`, `lbfgsb_continuation` or `cmaes_hard_time`, which is also the
 folder name under `results/optimizer_phase2/`.
+
+"The latest run of a cell" means the newest run in the standard Exp2 setting:
+trained fully informed (p = 1) with the config's safety weight. Partially
+informed runs and safety-weight sweep runs are skipped unless you ask for
+them with `--train-p`, `--safety-weight` (a value or `any`) or their
+`--run-tag` (as in phase 1).
 
 **Animate and evaluate the selected rule of the latest run of a cell:**
 
@@ -643,7 +656,7 @@ run. Runs saved before `result.json` recorded `loss_weights` count as 10 in
 python -m pytest tests/optimizer/phase2
 ```
 
-The suite takes about 50 s. The swarm tests build a 4-map, 8-agent split in a
+The suite takes about 70 s. The swarm tests build a 4-map, 8-agent split in a
 temporary folder with T = 30, so they don't need `data/`.
 
 | File | Covers |
@@ -653,6 +666,8 @@ temporary folder with T = 30, so they don't need `data/`.
 | `test_adaptive_problem.py` | 25-D names (adaptive and Time-25), value and gradient equal the simulator's, **AD vs central differences** on the swarm objective (soft η = 0.4, 0.05 and hard), the warm start equals the fixed rule exactly, the warm-up cache |
 | `test_run_adaptive.py` | `optimizer.run_adaptive` end to end: CMA-ES on hard (checkpoints at start / ½ / end, validation of selected / start / hand-tuned), L-BFGS-B with continuation (4 stages, messages), start points shared across cells, warm start from a phase-1 run (and refusing masked runs or a missing run), Time-25 |
 | `test_regularization.py` | `l2_reg` changes only the penalty (value and gradient; b is not penalized), negative values refused; the per-method defaults (`CMAES_L2_REG` for CMA-ES, the config value for L-BFGS-B) and `--l2-reg`; validation checkpoints score the task loss without the penalty (start 2, where A ≠ 0) |
+| `test_run_selection.py` | the latest run is the newest one in the standard setting (p = 1, full mask, config safety weight); `--mask`, `--train-p`, `--safety-weight`, `--train-split` and tags select others, legacy runs count as weight 10, the error names skipped runs; `--init auto` matches the safety weight; `optimizer.compare` scores each phase-1 run against the hand-tuned loss under its own training weights |
+| `test_time_clock.py` | the Time-25 clock: `swarm_problem(clock_horizon=...)`, horizon continuation capped at the full T with one clock in every stage, and the training clock kept by `pi_evaluate` at 2T and by `optimizer.eval --horizon` |
 | `test_safety_weight.py` | `override_sim` (named weights, unknown or negative ones refused); the weights enter the objective linearly and exactly; `--safety-weight` sets λ_c = λ_o = λ_b, checkpoints use the run's weights while `validation.json` keeps the config's; `optimizer.compare` reports the safety-weight mismatch and the contact columns |
 | `test_eval_compare_phase2.py` | `optimizer.eval` on cells: finding the latest run of a cell, the selected and final rules, metrics equal to the run's `validation.json` (selected and hand-tuned), animation names, `--rule final`; `optimizer.compare --phase 2`: rows per cell plus `warm_start` and `hand_tuned`, start / selected validation values, the λ_R mismatch, `checkpoints.png`, a fresh `--eval-split` evaluation matching `validation.json`, phase-1 and phase-2 runs in one comparison, unknown cells refused |
 
@@ -663,6 +678,6 @@ temporary folder with T = 30, so they don't need `data/`.
   test-set evaluation (T-ID / T-OOD / T-Scale), the landscape diagnostics
   figure, and the weight heatmaps (Fig. 7). `optimizer.run_adaptive` is its
   building block.
-- **Exp2-PI** at full budget. `experiments/partially_informed.sh` runs it
+- **Exp2-PI** at full budget. `partially_informed.sh` runs it
   (phase 1, FI controls, phase 2 and the test sweep over p); see the
   [partially informed guide](partially_informed.md).

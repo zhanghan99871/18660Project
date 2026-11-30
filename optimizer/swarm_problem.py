@@ -53,6 +53,17 @@ def parameter_names(controller: ControllerSpec) -> list[str]:
     return [f"A_{b}_{z}" for b in active for z in inputs] + [f"b_{b}" for b in active]
 
 
+# result.json records the training loss weights since the --safety-weight option;
+# runs saved before that were trained with the config of that time.
+LEGACY_LOSS_WEIGHTS = {"goal": 1.0, "time": 1.0, "collision": 10.0, "obstacle": 10.0, "boundary": 10.0,
+                       "energy": 0.05}
+
+
+def trained_loss_weights(info: dict) -> dict[str, float]:
+    """The task-loss weights a run was trained with, from its result.json `info`."""
+    return dict(info.get("loss_weights") or LEGACY_LOSS_WEIGHTS)
+
+
 def override_sim(sim: SimParams, l2_reg: float | None = None,
                  loss_weights: dict[str, float] | None = None) -> SimParams:
     """SimParams with lambda_R and / or some task-loss weights replaced (None keeps the config value)."""
@@ -87,6 +98,7 @@ def swarm_problem(
     horizon: int | None = None,
     l2_reg: float | None = None,
     loss_weights: dict[str, float] | None = None,
+    clock_horizon: int | None = None,
 ) -> Problem:
     """Problem over theta for one controller on one training split.
 
@@ -96,6 +108,10 @@ def swarm_problem(
     loss_weights overrides task-loss weights by name (goal, time, collision,
     obstacle, boundary, energy; configs/base.yaml: loss.weights), e.g.
     {"collision": 100, "obstacle": 100, "boundary": 100}.
+    clock_horizon is the T of the Time-25 basis omega(t) = [t/T, ...]. Pass
+    the full horizon when `horizon` is a shorter continuation stage, so the
+    basis means the same in every stage (default: `horizon`). Only the time
+    controller reads it.
     """
     controller = controller or ControllerSpec("fixed")
     sim = override_sim(sim or load_sim_params(), l2_reg, loss_weights)
@@ -103,7 +119,8 @@ def swarm_problem(
     batch, meta = get_split(split, sim, cfg, data_dir, n_agents, size_setting)
     episodes = episodes_from_batch(batch, p=p)
     T = horizon or meta["horizon"]
-    spec = SimSpec(sim, controller, hard=hard, horizon=T)
+    spec = SimSpec(sim, controller, hard=hard, horizon=T,
+                   clock_horizon=clock_horizon if controller.kind == "time" else None)
     if controller.kind == "adaptive" and mu_z is None:
         mu_z = load_frozen()["mu_z_pi" if p < 1 else "mu_z_fi"]
     mu = None if mu_z is None else jnp.asarray(mu_z, dtype=episodes.x0.dtype)
@@ -151,6 +168,7 @@ def swarm_problem(
         "n_episodes": batch.n_episodes,
         "n_agents": batch.n_agents,
         "horizon": T,
+        "clock_horizon": spec.T_clock,
         "controller": controller,
         "spec": spec,
         "eta": eta,
