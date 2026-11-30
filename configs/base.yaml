@@ -51,9 +51,9 @@ loss:
   weights:
     goal: 1.0                 # lambda_g
     time: 1.0                 # lambda_t
-    collision: 10.0           # lambda_c
-    obstacle: 10.0            # lambda_o
-    boundary: 10.0            # lambda_b
+    collision: 100.0           # lambda_c
+    obstacle: 100.0            # lambda_o
+    boundary: 100.0            # lambda_b
     energy: 0.05              # lambda_e
 
 evaluation:
