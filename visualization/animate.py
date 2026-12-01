@@ -150,7 +150,8 @@ def animate_grid(
         size = (2 * sim.agent.radius * px_per_unit * 72 / fig.dpi) ** 2
         scats.append(ax.scatter(x[0, :, 0], x[0, :, 1], s=size, c=[BEHAVIOR_COLORS[0]] * x.shape[1],
                                 edgecolors=edge, linewidths=0.6, zorder=3))
-        huds.append(ax.text(0.01, -0.01, "", transform=ax.transAxes, fontsize=7, va="top", family="monospace"))
+        huds.append(ax.text(0.02, 0.02, "", transform=ax.transAxes, fontsize=7, va="bottom", family="monospace",
+                            zorder=5, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none", alpha=0.8)))
 
     n_frames = max(x.shape[0] for x in xs)
     frames = list(range(0, n_frames, stride))

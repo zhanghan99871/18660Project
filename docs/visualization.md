@@ -80,14 +80,14 @@ first.
 | `phase1/weights.png` | the five behavior weights each method found, one dot per seed, the selected seed ringed, hand-tuned dashed: do the methods agree? |
 | `phase1/trajectories.png` | every method's selected rule on the same test episodes (one per scenario type): paths, arrivals (dark) and non-arrivals (red), arrival fraction and contacts |
 | `phase1/animations/*.gif` | the same episodes animated side by side, one panel per method |
-| `phase2/convergence.png` | each cell's own training objective (best so far per stage) vs evaluations, one line per start; stage switches dotted. Not comparable across schedules: each optimizes its own η |
+| `phase2/convergence.png` | each cell's own training objective (best so far per stage) vs evaluations, one line per start, broken at the stage switches (dotted). Not comparable across schedules: each optimizes its own η |
 | `phase2/wallclock.png` | the comparable curve, hard validation loss at the checkpoints vs wall-clock (median over starts), and the time per run: optimization, compile, validation checkpoints (doc Figure 3) |
 | `phase2/test_metrics.png` | every cell, Time-25 and H3 on the test splits, one dot per start; hand-tuned and b_F* dashed (doc Figure 4) |
 | `phase2/weights_heatmap.png` | θ_U's five weights over density ρ and obstacle distance o, for γ = 0 (at or past the goal) and γ = 1 (far), κ at its mean (doc Figure 7) |
 | `phase2/trajectories.png`, `phase2/animations/` | hand-tuned, b_F*, and every group's selected rule on the same episodes |
-| `phase3/convergence.png` | per-map solves (training maps) and fine-tuning (each test split): best-so-far adaptation objective vs rollouts, relative to θ_U's objective on the same map, median over maps with IQR |
+| `phase3/convergence.png` | per-map solves (training maps) and fine-tuning (each test split): best-so-far adaptation objective vs rollouts, relative to θ_U's objective on the same map (dashed level 1), median over maps with IQR |
 | `phase3/wallclock.png` | the same vs wall-clock seconds, and the minutes per step: all per-map solves, fine-tuning per map and method, the oracle per map |
-| `phase3/test_metrics.png` | evaluation-episode task loss and success-and-collision-free vs fine-tuning budget, per split, oracle dotted (doc Figure 5) |
+| `phase3/test_metrics.png` | evaluation-episode task loss and success-and-collision-free vs fine-tuning budget, per split: FT-cold / FT-U / FT-A as median dots with IQR whiskers, U-0 and A-0 as dashed levels, the oracle dotted (doc Figure 5) |
 | `phase3/gaps.png` | Δ_U vs Δ_A per test map; below the diagonal the amortized start is closer to the oracle (doc Figure 6) |
 | `phase3/trajectories.png`, `phase3/animations/` | U-0, A-0, FT-cold, FT-U, FT-A and the oracle on one evaluation episode of a test map per scenario type |
 | `demo/demo_<split>_map<id>.gif` | the doc's main demo: hand-tuned, Exp1's b_F*, θ_U and Exp3's FT-A on the same Exp3 test episode |
@@ -110,14 +110,18 @@ that show a note instead of curves; the other Exp3 figures work either way.
     dashed = zero-shot (U-0, A-0), solid = fine-tuned.
   - References are always gray and dashed: hand-tuned, b_F*, oracle.
 - **Bands.** Curves over several runs show the median and the interquartile
-  range (min–max for two runs). A finished run keeps its final best value
-  until the group's last run ends, so the median does not jump when the first
-  seed finishes.
-- **Zoomed axes.** The convergence y-axes are zoomed on the converged range;
-  the first, much worse evaluations run off the top.
+  range (min–max for two runs). A curve starts once every run has its first
+  value, and a finished run keeps its final best value until the group's last
+  run ends, so the median never jumps because runs start or end at different
+  times.
+- **Zoomed axes.** The convergence y-axes are zoomed on the converged range
+  (Exp2: every stage's best; Exp3: the medians); the first, much worse
+  evaluations and very wide bands run off the top.
 - **Animations.** Agents are coloured by their dominant behavior (legend at
-  the bottom). Each panel shows its arrival fraction and contacts so far, and
-  the clock is shared.
+  the bottom). Each panel shows its arrival fraction and contacts so far in
+  its lower-left corner; the clock (top left) is shared.
+- **Exp3 gaps.** The two test splits differ by marker shape, in gray: in Exp3,
+  blue and orange mean the start points A and U.
 
 ## 5. Options
 

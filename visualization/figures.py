@@ -80,9 +80,20 @@ def on_grid(x, y, grid, until: float | None = None) -> np.ndarray:
     return np.where(grid > end * (1 + 1e-9), np.nan, out)
 
 
-def band(ax, x, Y, color: str, ls: str = "-", label: str | None = None, lw: float = 2.0) -> None:
-    """Median line and spread band of the rows of Y (NaN-aware); one row: the line alone."""
+def band(ax, x, Y, color: str, ls: str = "-", label: str | None = None, lw: float = 2.0,
+         spread: bool = True) -> np.ndarray:
+    """Median line and spread band of the rows of Y (NaN-aware); one row: the line alone. Returns the median.
+
+    The curve starts once every row has its first value, so the median is never taken over the
+    few runs that happen to start first. spread=False draws the median alone.
+    """
     Y = np.atleast_2d(np.asarray(Y, dtype=np.float64))
+    finite = np.isfinite(Y)
+    Y = Y[finite.any(axis=1)]
+    if Y.size == 0:
+        return np.full(np.shape(x), np.nan)
+    start = int(np.max(np.argmax(np.isfinite(Y), axis=1)))
+    Y[:, :start] = np.nan
     with np.errstate(all="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)          # all-NaN columns (before a run's first value)
         med = np.nanmedian(Y, axis=0)
@@ -92,9 +103,10 @@ def band(ax, x, Y, color: str, ls: str = "-", label: str | None = None, lw: floa
         else:
             lo, hi = np.nanmin(Y, axis=0), np.nanmax(Y, axis=0)
     ax.plot(x, med, color=color, ls=ls, lw=lw, label=label)
-    if Y.shape[0] > 1:
+    if spread and Y.shape[0] > 1:
         ok = n > 1
         ax.fill_between(np.asarray(x)[ok], lo[ok], hi[ok], color=color, alpha=0.12, lw=0)
+    return med
 
 
 def zoom(ax, finals, reference=None) -> None:
@@ -397,6 +409,7 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False) -> Path:
     handles = {}
     for ax, split in zip(axes[1:], splits):
         recs = phase3.finetune[split]
+        meds = []
         for method in ("FT-cold", "FT-U", "FT-A"):
             trs = [(rec["traces"][method], rec["traces"].get("FT-U", {}).get("f", [None])[0])
                    for rec in recs if method in rec.get("traces", {})]
@@ -407,11 +420,15 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False) -> Path:
                       for t, _ in trs)
             grid = np.linspace(0, top, 300)
             name, color, ls = PHASE3_STYLE[method]
-            band(ax, grid, _trace_rows([t for t, _ in trs], [b for _, b in trs], axis, grid), color, ls, name)
+            rows = _trace_rows([t for t, _ in trs], [b for _, b in trs], axis, grid)
+            meds.append(band(ax, grid, rows, color, ls, name))
         if not any("traces" in rec for rec in recs):
             ax.text(0.5, 0.5, "no traces in this fine-tuning folder", ha="center", va="center", color=TEXT_2,
                     fontsize=9, transform=ax.transAxes)
-        ax.axhline(1.0, color=PHASE3_STYLE["U-0"][1], lw=1, ls=(0, (4, 3)))
+        ax.axhline(1.0, color=PHASE3_STYLE["U-0"][1], lw=1, ls=(0, (4, 3)), label="theta_U's objective (U-0)")
+        top = max([1.0] + [float(np.nanmax(m)) for m in meds if np.isfinite(m).any()])
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(lo, min(hi, top + 0.15 * (top - lo)))       # zoom on the medians; wide bands run off
         style(ax, unit, "adaptation objective / theta_U's", f"Fine-tuning on {split} ({len(recs)} maps)")
         for h, lab in zip(*ax.get_legend_handles_labels()):
             handles[lab] = h
@@ -445,9 +462,14 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False) -> Path:
 
 
 def p3_anytime(phase3, path: Path) -> Path:
-    """Evaluation-episode metrics vs fine-tuning budget, per test split (doc Figure 5)."""
+    """Evaluation-episode metrics vs fine-tuning budget, per test split (doc Figure 5).
+
+    The budgets are categories: each fine-tuned method is a median dot with an interquartile whisker,
+    dodged sideways so the methods do not cover each other; zero-shot rules are dashed levels.
+    """
     splits = list(phase3.finetune)
     fig, axes = plt.subplots(len(splits), 2, figsize=(11, 3.7 * len(splits)), squeeze=False)
+    tuned = ("FT-cold", "FT-U", "FT-A")
     for i, split in enumerate(splits):
         rows = [r for rec in phase3.finetune[split] for r in rec["rows"]]
         budgets = sorted({r["budget"] for r in rows})
@@ -455,28 +477,36 @@ def p3_anytime(phase3, path: Path) -> Path:
         for j, (key, label) in enumerate((("task_loss", "evaluation task loss"),
                                           ("success_and_collision_free", "success & collision-free"))):
             ax = axes[i, j]
-            for method in ("U-0", "A-0", "FT-cold", "FT-U", "FT-A"):
+            for method in ("U-0", "A-0"):
+                vals = [r[key] for r in rows if r["method"] == method]
+                if vals:
+                    name, color, ls = PHASE3_STYLE[method]
+                    ax.axhline(np.median(vals), color=color, ls=ls, lw=1.4, label=f"{name} (median)")
+            for k, method in enumerate(tuned):
                 mr = [r for r in rows if r["method"] == method]
                 if not mr:
                     continue
-                name, color, ls = PHASE3_STYLE[method]
-                maps = sorted({r["map_id"] for r in mr})
-                Y = np.full((len(maps), len(budgets)), np.nan)
-                for r in mr:
-                    cols = range(len(budgets)) if method.endswith("-0") else [budgets.index(r["budget"])]
-                    for c in cols:
-                        Y[maps.index(r["map_id"]), c] = r[key]
-                band(ax, x, Y, color, ls, name, lw=1.6 if method.endswith("-0") else 2)
+                name, color, _ = PHASE3_STYLE[method]
+                xs = x + (k - 1) * 0.12
+                stats = []
+                for b in budgets:
+                    v = np.asarray([r[key] for r in mr if r["budget"] == b], dtype=np.float64)
+                    stats.append(np.percentile(v, [25, 50, 75]) if v.size else np.full(3, np.nan))
+                lo, med, hi = np.asarray(stats).T
+                ax.plot(xs, med, color=color, lw=1, alpha=0.6)
+                ax.vlines(xs, lo, hi, color=color, lw=2, alpha=0.55)
+                ax.plot(xs, med, ls="", marker="o", ms=7, color=color, mec=SURFACE, mew=1.5, label=name)
             orc = list(phase3.oracle.get(split, {}).values())
             if orc and key == "task_loss":
                 ax.axhline(np.median([o["task_loss"] for o in orc]), color=REFERENCE, lw=1.2, ls=(0, (1, 2)),
                            label="oracle (median)")
             ax.set_xticks(x, [str(b) for b in budgets])
+            ax.set_xlim(-0.5, len(budgets) - 0.5)
             style(ax, "fine-tuning budget (rollouts)" if i == len(splits) - 1 else "", label,
                   f"{split}, {len({r['map_id'] for r in rows})} maps")
     rows = fig_legend(fig, *axes[0, 0].get_legend_handles_labels(), ncol=6)
-    fig.suptitle("Exp3 anytime curves on the held-out evaluation episodes (median over maps, band = IQR)",
-                 color=TEXT, fontsize=10)
+    fig.suptitle("Exp3 anytime results on the held-out evaluation episodes (dot = median over maps, "
+                 "whisker = IQR)", color=TEXT, fontsize=10)
     return save(fig, path, rows)
 
 
@@ -492,10 +522,13 @@ def p3_gaps(phase3, path: Path) -> Path | None:
     if not pts:
         return None
     fig, ax = plt.subplots(figsize=(5.6, 5.0))
-    markers, colors = ["o", "^", "s"], ["#257de0", "#f47230", "#00b894"]
+    # splits by marker shape in gray (in Exp3, blue and orange mean the start points A and U)
+    markers = [dict(marker="o", color=REFERENCE, edgecolors=SURFACE, linewidths=1),
+               dict(marker="^", facecolors="none", edgecolors=REFERENCE, linewidths=1.3),
+               dict(marker="s", facecolors="none", edgecolors=TEXT_2, linewidths=1.3)]
     for k, split in enumerate(dict.fromkeys(p[0] for p in pts)):
-        ax.scatter([p[1] for p in pts if p[0] == split], [p[2] for p in pts if p[0] == split], s=40,
-                   marker=markers[k % 3], color=colors[k % 3], edgecolors=SURFACE, linewidths=1, label=split, zorder=3)
+        ax.scatter([p[1] for p in pts if p[0] == split], [p[2] for p in pts if p[0] == split], s=44,
+                   label=split, zorder=3, **markers[k % 3])
     vals = [v for p in pts for v in p[1:]]
     lo, hi = min(vals + [0.0]), max(vals + [0.0])
     pad = 0.05 * (hi - lo or 1.0)
