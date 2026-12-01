@@ -10,6 +10,7 @@ maps) show the median with the interquartile band (min-max for two runs).
 
 from __future__ import annotations
 
+import textwrap
 import warnings
 from pathlib import Path
 
@@ -139,8 +140,9 @@ def cost_bars(ax, names, colors, parts: list[tuple[str, list[float], str]], unit
                 va="center", fontsize=7.5, color=TEXT_2)
     ax.set_yticks(y, names, fontsize=8, color=TEXT)
     ax.set_xlim(0, max(left.max(), 1e-9) * 1.25)
+    rows = max(len(names), 3)                         # a single bar stays a bar, not a block
+    ax.set_ylim(-0.6, rows - 0.4 + (0.7 if len(parts) > 1 else 0.0))
     if len(parts) > 1:
-        ax.set_ylim(-0.6, len(names) + 0.3)
         ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper left", ncol=len(parts),
                   handlelength=1.2, columnspacing=1.2)
 
@@ -307,7 +309,8 @@ def p2_convergence(phase2, path: Path, title: str = "Exp2 convergence: each run'
     groups = list(phase2.groups.items())
     ncols = min(3, len(groups))
     nrows = -(-len(groups) // ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(4.4 * ncols, 3.3 * nrows), squeeze=False)
+    width = max(4.4 * ncols, 8.0)                     # one cell (Exp2-PI): a wider panel, room for the title
+    fig, axes = plt.subplots(nrows, ncols, figsize=(width, 3.3 * nrows + 0.3), squeeze=False)
     for ax, (key, runs) in zip(axes.flat, groups):
         name, color, ls = cell_style(key)
         finals = []
@@ -328,7 +331,7 @@ def p2_convergence(phase2, path: Path, title: str = "Exp2 convergence: each run'
         ax.legend(frameon=False, fontsize=7, labelcolor=TEXT)
     for ax in list(axes.flat)[len(groups):]:
         ax.axis("off")
-    fig.suptitle(title, color=TEXT, fontsize=10)
+    fig.suptitle("\n".join(textwrap.wrap(title, int(width * 13))), color=TEXT, fontsize=10)
     return save(fig, path)
 
 

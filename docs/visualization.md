@@ -208,6 +208,7 @@ The test splits have 100 episodes each, with 30 agents.
 | Exp1 + Exp2 figures, `--no-animate` | 5.0 min |
 | Exp3 alone, with animations | 2 min |
 | one animation (81 frames at `--stride 5`) | about 20 s |
+| `--pi-tag`, a `partially_informed.sh --quick` invocation at p = 0.2 (16 fixed-rule runs, 2 adaptive runs, Exp3 `--quick`), with animations; the `pi_test_*` splits have 50 episodes each | 5.5 min |
 
 - **The test evaluation dominates.** Every Exp1 / Exp2 run and the reference
   rules are evaluated on each `--splits` split, roughly 13 s per run for both
