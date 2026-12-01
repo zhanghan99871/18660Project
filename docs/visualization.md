@@ -102,9 +102,13 @@ python -m visualization.results --pi-tag pi0.2_20261201-120000
 | `index.md` | every figure with a one-line description, and per phase a table: rule, run folder, how it was selected |
 | `metrics.json` | every test evaluation behind the figures (overall metrics per run and split) |
 
-The Exp3 convergence and wall-clock curves need the search traces that
-`optimizer.run_amortized` records since the `eval` branch. Folders made before
-that show a note instead of curves; the other Exp3 figures work either way.
+The Exp3 convergence and wall-clock curves need the search traces (the
+objective and time of every evaluation) that `optimizer.run_amortized` records
+since the `eval` branch, and the fine-tuning and oracle times. Folders made
+before that show a note instead of curves, and only the solves get a bar; the
+other Exp3 figures work either way. To get the curves, rerun `phase3.sh` on
+this branch with a **new** `--tag`: rerunning with the same tag resumes the
+earlier folders and skips the maps already done, so it would not add traces.
 
 ## 4. Reading the figures
 

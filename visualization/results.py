@@ -259,6 +259,13 @@ def phase3(p3, args, sim, cfg, data_dir, report: Report, label: str = "Exp3") ->
     lines += [f"Model: mu = {m['mu']:g}, lambda_W = {m['lambda_W']:g}, {m['train_maps']} training maps, "
               f"offline cost {m['offline_rollouts']} rollouts; theta_U = {m['theta_u_source']}"
               + (f"; every step at p = {p3.p:g}." if p3.p < 1 else "."), ""]
+    if not (any("trace" in r for r in p3.solves)
+            and any("traces" in rec for recs in p3.finetune.values() for rec in recs)):
+        note = ("the Exp3 folders were made before per-evaluation traces were recorded (phase3.sh before the eval "
+                "branch), so the convergence and wall-clock curves are empty: rerun phase3.sh on this branch with a "
+                "new --tag (the same tag resumes and skips the finished maps)")
+        print(f"{label}: note: {note}", flush=True)
+        lines += [f"> Note: {note}.", ""]
     report.figure(lines, F.p3_traces(p3, "rollouts", folder / "convergence.png", label=label),
                   "per-map solves and fine-tuning: best-so-far adaptation objective vs rollouts (relative to theta_U)")
     report.figure(lines, F.p3_traces(p3, "time", folder / "wallclock.png", cost=True, label=label),

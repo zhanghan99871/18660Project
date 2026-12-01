@@ -128,6 +128,21 @@ def test_phase3_traces_and_rules(tiny):
     np.testing.assert_allclose(rules[4].theta, top["theta"])
 
 
+def test_phase3_without_traces(tiny, tmp_path):
+    """Exp3 folders made before traces were recorded: the curve figures still render, with a note."""
+    p3 = C.load_phase3(tiny["results"], "t3")
+    for r in p3.solves:
+        r.pop("trace")
+    for recs in p3.finetune.values():
+        for rec in recs:
+            rec.pop("traces")
+    for orc in p3.oracle.values():
+        for o in orc.values():
+            o.pop("seconds")
+    assert F.p3_traces(p3, "time", tmp_path / "wallclock.png", cost=True).exists()
+    assert F.p3_traces(p3, "rollouts", tmp_path / "convergence.png").exists()
+
+
 def test_helpers():
     grid = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
     out = F.on_grid([1.0, 3.0], [5.0, 2.0], grid, until=4.0)

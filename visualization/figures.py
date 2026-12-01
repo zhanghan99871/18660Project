@@ -438,8 +438,8 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False, label: str = "E
              f"{len(traces)} training maps")
         ax.legend(frameon=False, fontsize=8, labelcolor=TEXT)
     else:
-        ax.text(0.5, 0.5, "no traces in these solves\n(made before traces were recorded)", ha="center",
-                va="center", color=TEXT_2, fontsize=9, transform=ax.transAxes)
+        ax.text(0.5, 0.5, "no traces in these solves:\nmade before traces were recorded;\nrerun phase3.sh "
+                "with a new --tag", ha="center", va="center", color=TEXT_2, fontsize=9, transform=ax.transAxes)
     style(ax, unit, "objective / objective(theta_U)", "Per-map solves (training maps)")
     handles = {}
     for ax, split in zip(axes[1:], splits):
@@ -458,12 +458,14 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False, label: str = "E
             rows = _trace_rows([t for t, _ in trs], [b for _, b in trs], axis, grid)
             meds.append(band(ax, grid, rows, color, ls, name))
         if not any("traces" in rec for rec in recs):
-            ax.text(0.5, 0.5, "no traces in this fine-tuning folder", ha="center", va="center", color=TEXT_2,
-                    fontsize=9, transform=ax.transAxes)
-        ax.axhline(1.0, color=PHASE3_STYLE["U-0"][1], lw=1, ls=(0, (4, 3)), label="theta_U's objective (U-0)")
-        top = max([1.0] + [float(np.nanmax(m)) for m in meds if np.isfinite(m).any()])
-        lo, hi = ax.get_ylim()
-        ax.set_ylim(lo, min(hi, top + 0.15 * (top - lo)))       # zoom on the medians; wide bands run off
+            ax.text(0.5, 0.5, "no traces in this fine-tuning folder:\nmade before traces were recorded;\n"
+                    "rerun phase3.sh with a new --tag", ha="center", va="center", color=TEXT_2, fontsize=9,
+                    transform=ax.transAxes)
+        else:
+            ax.axhline(1.0, color=PHASE3_STYLE["U-0"][1], lw=1, ls=(0, (4, 3)), label="theta_U's objective (U-0)")
+            top = max([1.0] + [float(np.nanmax(m)) for m in meds if np.isfinite(m).any()])
+            lo, hi = ax.get_ylim()
+            ax.set_ylim(lo, min(hi, top + 0.15 * (top - lo)))   # zoom on the medians; wide bands run off
         style(ax, unit, "adaptation objective / theta_U's", f"Fine-tuning on {split} ({len(recs)} maps)")
         for h, lab in zip(*ax.get_legend_handles_labels()):
             handles[lab] = h
@@ -488,7 +490,10 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False, label: str = "E
                   PHASE3_STYLE[n.split(",")[0]][1] for n in names]
         if names:
             cost_bars(bx, names, colors, [("minutes", vals, None)], unit="min")
-        style(bx, "minutes (median per map; solves: total)", title="Wall-clock")
+        recorded = any(n.startswith(("FT-", "oracle")) for n in names)
+        style(bx, "minutes (median per map; solves: total)",
+              title="Wall-clock" if recorded else "Wall-clock (fine-tuning and oracle times\nnot recorded: "
+                                                  "folders made before traces)")
     rows = fig_legend(fig, list(handles.values()), list(handles), ncol=3)
     fig.suptitle(f"{label} " + ("convergence vs rollouts" if axis == "rollouts" else "convergence vs wall-clock")
                  + ": best-so-far objective on the adaptation episodes (median over maps, band = IQR)",
