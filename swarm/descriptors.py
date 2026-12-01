@@ -22,7 +22,7 @@ from scipy import ndimage
 
 from swarm.config import SimParams
 from swarm.feasibility import clearance_grid
-from swarm.maps import MapSpec
+from swarm.maps import SCENARIOS, MapSpec
 
 DESCRIPTOR_NAMES = (
     "n_obstacles",
@@ -82,6 +82,23 @@ def map_descriptor(m: MapSpec, sim: SimParams, resolution: float = 0.05, gap_cap
             math.log(m.n_agents),
             m.n_agents / m.start_area,
         ]
+    )
+
+
+def map_spec_from_batch(batch, i: int) -> MapSpec:
+    """The MapSpec of episode i of a cached EpisodeBatch (padding obstacles dropped)."""
+    valid = np.asarray(batch.valid[i]) > 0
+    return MapSpec(
+        scenario=SCENARIOS[int(batch.scenario_id[i])],
+        n_agents=int(batch.x0.shape[1]),
+        lower=np.asarray(batch.lower[i]),
+        upper=np.asarray(batch.upper[i]),
+        centers=np.asarray(batch.centers[i])[valid],
+        radii=np.asarray(batch.radii[i])[valid],
+        start_lo=np.asarray(batch.start_lo[i]),
+        start_hi=np.asarray(batch.start_hi[i]),
+        goal=np.asarray(batch.goal[i]),
+        goal_radius=float(batch.goal_radius[i]),
     )
 
 
