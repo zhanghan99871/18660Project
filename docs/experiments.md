@@ -245,6 +245,11 @@ four-panel demo), see [visualization.md](visualization.md):
 python -m visualization.results --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main
 ```
 
+The same for a `partially_informed.sh` invocation, at its p:
+
+```bash
+python -m visualization.results --pi-tag pi0.2_20261201-120000
+```
 
 `results/experiments/<tag>/summary.md` lists the comparison of every test
 split and the selections (b_F\*, protocol, θ_U). Each comparison folder

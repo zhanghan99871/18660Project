@@ -1,6 +1,10 @@
 """visualization.results end to end on tiny Exp1 / Exp2 / Exp3 runs, and its helpers."""
 
+import dataclasses
 import json
+import os
+import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,7 +13,8 @@ import yaml
 from optimizer import run as phase1_run
 from optimizer import run_adaptive
 from optimizer import run_amortized as ra
-from swarm.datasets import build_split, parse_data_config, save_split
+from swarm.config import PROJECT_ROOT, load_frozen
+from swarm.datasets import build_split, load_data_config, parse_data_config, save_split
 from visualization import collect as C
 from visualization import figures as F
 from visualization import results as R
@@ -149,3 +154,75 @@ def test_newest_tag_and_missing(tiny, tmp_path):
         R.main(["--results-root", str(tmp_path)])
     with pytest.raises(SystemExit, match="no results/experiments/nope"):
         C.load_phase1(tiny["results"], "nope")
+
+
+# --------------------------------------------------------------------------- #
+# A partially informed invocation (--pi-tag)
+# --------------------------------------------------------------------------- #
+P = 0.5                                                   # 8 agents -> 4 informed
+
+
+@pytest.fixture(scope="module")
+def pi_tiny(tiny):
+    """partially_informed.sh at p = 0.5 on the tiny splits, every stage (Exp3 included), FI theta_U from t2."""
+    data_dir = tiny["root"] / "data"
+    env = os.environ | {"DATA_DIR": str(data_dir), "DATA_CONFIG": str(tiny["root"] / "data.yaml"),
+                        "RESULTS_ROOT": str(tiny["results"]), "HORIZON": str(T), "SEEDS": "0 1", "STARTS": "1 2",
+                        "EVALS": "8", "P2_EVALS": "13", "MASKS": "full no_cohesion", "TEST_PS": f"1 {P}",
+                        "LONG_P_MAX": "-1", "PI_TRAIN": "v_train", "PI_VAL": "v_train", "FI_TRAIN": "v_train",
+                        "FI_VAL": "v_train", "TEST_SPLITS": "v_test", "FI_ADAPTIVE_RUN": str(tiny["runs2"][0]),
+                        "TRAIN_SPLIT": "v3_train", "VAL_SPLIT": "v3_val", "EXP3_TEST_SPLITS": "v3_test",
+                        "B_MAP": "16", "BUDGETS": "0 4 16", "ORACLE_BUDGET": "16", "LAMBDAS": "1"}
+    done = subprocess.run([str(PROJECT_ROOT / "partially_informed.sh"), "--p", str(P), "--tag", "pi_t"], env=env,
+                          capture_output=True, text=True, timeout=1800)
+    assert done.returncode == 0, done.stderr[-3000:]
+    out = R.main(["--pi-tag", "pi_t", "--splits", "v_test", "--anim-split", "v_test", "--stride", "15", "--fps", "5",
+                  "--tag", "vizpi", *tiny["data"]])
+    return {"out": out, "root": tiny["results"] / "partially_informed" / "pi_t"}
+
+
+def test_pi_figures(pi_tiny):
+    out = pi_tiny["out"]
+    for phase in ("phase1", "phase2", "phase3"):
+        for name in ("convergence", "wallclock", "test_metrics", "trajectories"):
+            assert (out / phase / f"{name}.png").exists(), (phase, name)
+        assert list((out / phase / "animations").glob("*.gif")), phase
+    assert (out / "phase1" / "weights.png").exists() and (out / "phase2" / "weights_heatmap.png").exists()
+    assert (out / "phase3" / "gaps.png").exists() and len(list((out / "demo").glob("demo_*.gif"))) == 1
+    index = (out / "index.md").read_text()
+    for heading in (f"# Results: partially informed, p = {P:g}", "## Exp1-PI", "## Exp2-PI", f"## Exp3-PI (p = {P:g})",
+                    f"## Demo: the four stages side by side, p = {P:g}"):
+        assert heading in index, heading
+    assert "PI Fixed-5 b_F*" in index and "FI theta_U, gamma = 1 (transfer)" in index
+
+
+def test_pi_runs_selections_and_metrics(pi_tiny, tiny, sim):
+    root, out = pi_tiny["root"], pi_tiny["out"]
+    pi = C.load_pi(tiny["results"], "pi_t")
+    assert pi.p == P and C.newest_pi_tag(tiny["results"]) == "pi_t"
+    assert list(pi.phase1.groups) == ["pi_full", "pi_no_cohesion"]
+    assert list(pi.controls.groups) == ["fi_full", "fi_no_cohesion"] and len(pi.phase1.groups["pi_full"]) == 2
+    assert all(r["train_p"] == P for g in pi.phase1.groups.values() for r in g)
+    assert all(r["train_p"] == 1.0 for g in pi.controls.groups.values() for r in g)
+    assert pi.b_f_star_dir == Path((root / "b_F_star.txt").read_text().strip())
+    assert pi.phase2.theta_u_dir == Path((root / "theta_U.txt").read_text().strip())
+    assert pi.fi_adaptive_dir == tiny["runs2"][0] and len(next(iter(pi.phase2.groups.values()))) == 2
+    assert pi.phase3.p == P and all(r.train_p == P for r in pi.phase3.map_rules("v3_test", 0))
+    np.testing.assert_allclose(pi.phase3.map_rules("v3_test", 0)[0].mu_z, load_frozen()["mu_z_pi"])
+
+    # the test metrics are evaluations at p, with each rule's own centering (and gamma for the FI transfer)
+    metrics = json.loads((out / "metrics.json").read_text())
+    run = pi.phase2.groups["cmaes_hard"][0]
+    rule = C.Rule("x", "x", run["controller"], run["theta"], "k", train_p=P)
+    split = C.load_split("v_test", sim, load_data_config(tiny["root"] / "data.yaml"), tiny["root"] / "data", T, P)
+    direct = C.evaluate_rule(rule, split, sim)["overall"]
+    stored = metrics[f"exp2pi:{run['dir']}"]["v_test"]
+    assert stored["task_loss"] == pytest.approx(direct["task_loss"]) and "arrival_uninformed" in stored
+    at_1 = C.evaluate_rule(rule, dataclasses.replace(split, p=1.0), sim)["overall"]
+    assert stored["task_loss"] != pytest.approx(at_1["task_loss"])
+    assert sum(k.startswith("exp1pi:") for k in metrics) == 8                    # 2 masks x 2 seeds, PI and FI
+    assert {k.split(":")[1] for k in metrics if k.startswith("exp2pi:fi_gamma")} == {"fi_gamma0", "fi_gamma1"}
+    assert C.load_split("v_test", sim, load_data_config(tiny["root"] / "data.yaml"), tiny["root"] / "data", T,
+                        P, horizon_factor=2).horizon == 2 * T
+    with pytest.raises(SystemExit, match="no results/partially_informed/nope"):
+        C.load_pi(tiny["results"], "nope")

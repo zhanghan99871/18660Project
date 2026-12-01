@@ -1,16 +1,17 @@
-# Visualizing the Results (Exp1 / Exp2 / Exp3, p = 1)
+# Visualizing the Results (Exp1 / Exp2 / Exp3, fully and partially informed)
 
 `python -m visualization.results` turns the outputs of `phase1.sh`,
-`phase2.sh` and `phase3.sh` into figures and animations:
+`phase2.sh` and `phase3.sh`, or of one `partially_informed.sh` invocation,
+into figures and animations:
 
 - **convergence plots and wall-clock plots** for every method of every phase;
 - **test-metric figures, learned weights, trajectories and side-by-side
   animations** of every method's selected rule on the same test episodes;
 - **the design doc's four-panel demo:** hand-tuned → Exp1 → Exp2 → Exp3.
 
-Everything is fully informed (p = 1). Partially informed runs are left out; for
-those, `partially_informed.sh` has its own figures
-([partially_informed.md](partially_informed.md)).
+By default everything is fully informed (p = 1) and runs trained at p < 1 are
+left out. `--pi-tag` draws one `partially_informed.sh` invocation instead, at
+its informed fraction p (for example 0.2), with the same figures: section 6.
 
 Contents:
 1. Quick start
@@ -18,8 +19,9 @@ Contents:
 3. The figures
 4. Reading the figures
 5. Options
-6. Run time
-7. Tests
+6. Partially informed (p = 0.2)
+7. Run time
+8. Tests
 
 ---
 
@@ -52,6 +54,12 @@ python -m visualization.results --pick hardest --per-scenario 2
 
 The output goes to `results/figures/<timestamp>[_tag]/`; open its `index.md`
 first.
+
+A partially informed invocation (section 6), after `partially_informed.sh`:
+
+```bash
+python -m visualization.results --pi-tag pi0.2_20261201-120000
+```
 
 ## 2. Inputs: which runs and which rules
 
@@ -128,9 +136,11 @@ that show a note instead of curves; the other Exp3 figures work either way.
 | Option | Meaning (default) |
 |---|---|
 | `--exp1-tag`, `--exp2-tag`, `--exp3-tag` | the phase-script invocations (default: the newest `exp1_*`, `exp2_*`, `exp3_*`) |
+| `--pi-tag` | draw this `partially_informed.sh` invocation (or `newest`) at its p instead (section 6) |
+| `--long` | with `--pi-tag`: test and animate Exp1-PI / Exp2-PI at 2T |
 | `--phases` | which phases to draw (1,2,3) |
-| `--splits` | test splits of the Exp1 / Exp2 metrics (`test_id,test_ood`; the scale splits work too, at a larger cost) |
-| `--anim-split` | split of the Exp1 / Exp2 episodes shown (`test_id`) |
+| `--splits` | test splits of the Exp1 / Exp2 metrics (`test_id,test_ood`; with `--pi-tag` `pi_test_id,pi_test_ood`; the scale splits work too, at a larger cost) |
+| `--anim-split` | split of the Exp1 / Exp2 episodes shown (`test_id`; with `--pi-tag` `pi_test_id`) |
 | `--per-scenario`, `--pick` | episodes (Exp3: maps) per scenario type (1), and which: `first`, `hardest` or `median` by the mean task loss of the rules shown (first) |
 | `--no-animate`, `--format`, `--stride`, `--fps` | skip the GIFs; gif or mp4 (needs ffmpeg); steps per frame (5); frames per second (15) |
 | `--horizon` | override every split's T (quick looks only) |
@@ -139,7 +149,46 @@ that show a note instead of curves; the other Exp3 figures work either way.
 The animation helper is reusable: `visualization.animate.animate_grid(trajectories, titles, episode, sim, path)`
 plays several rules on one episode side by side.
 
-## 6. Run time
+## 6. Partially informed (p = 0.2)
+
+Only a fraction p of the agents see the goal; the others follow their
+neighbors ([partially_informed.md](partially_informed.md)). One
+`partially_informed.sh` invocation at p holds Exp1-PI, Exp2-PI and Exp3-PI.
+To get one at p = 0.2, with every stage (about a day with the defaults):
+
+```bash
+./partially_informed.sh --p 0.2
+```
+
+```bash
+python -m visualization.results --pi-tag pi0.2_<timestamp>
+```
+
+`--pi-tag newest` takes the newest invocation. The figures, folders and
+`index.md` are the ones of sections 3 and 4, at p:
+
+| Phase | Runs (in `results/partially_informed/<tag>/`) | What changes |
+|---|---|---|
+| Exp1-PI | the four masks trained at p (Fixed-5, Fixed-4 without alignment, Fixed-4 without cohesion, Fixed-3) × seeds, and the same masks trained at p = 1 (the FI controls) | **Convergence and wall-clock:** the runs at p in one panel and the FI controls in a second panel with its own y-axis, since they optimize another objective; the bars hold both. **Test metrics:** every seed of both, tested at p. **Weights:** both. **Trajectories / animations:** hand-tuned, each mask's selected rule and the FI Fixed-5 control |
+| Exp2-PI | the adaptive runs at p × starts; θ_U^PI (`theta_U.txt`) is marked | **Test metrics:** every start at p, and the FI θ_U (`fi_adaptive.txt`) as transfer baseline with the uninformed goal distance γ = 0 and γ = 1; dashed lines for the hand-tuned rule and the PI warm start b_F* (`b_F_star.txt`). **Heatmap:** θ_U^PI with the PI centering μ_z^PI (γ = 0 also means "uninformed"). **Animations:** hand-tuned, b_F*, θ_U^PI, FI θ_U at γ = 0 and 1 |
+| Exp3-PI | `experiments/<tag>_exp3/` from the `exp3` stage | everything as Exp3, every step at p; the demo is hand-tuned → PI b_F* → θ_U^PI → Exp3-PI FT-A |
+
+- **Every test is at p**, with each rule's own feature centering (μ_z^PI for
+  rules trained at p, μ_z^FI for the FI ones), on the same maps and nested
+  informed sets as `experiments.pi_evaluate`. The test metrics add the
+  arrival of the uninformed agents.
+- **2T.** `--long` tests and animates Exp1-PI and Exp2-PI at twice the
+  horizon, the sweep's check for p ≤ 0.2 ("cannot navigate" vs "not enough
+  time"). Exp3-PI stays at T.
+- **Informed agents** are outlined in black in the animations; in the
+  trajectory figures their paths have the contrasting colour.
+- **Earlier invocations.** A tag made before the `exp3` stage has no Exp3-PI
+  (add it with `./partially_informed.sh --stages exp3 --tag <tag>`). Without
+  `b_F_star.txt`, `theta_U.txt` or `fi_adaptive.txt` the same selections are
+  made here: the best validation run, and the FI adaptive run of the tag's
+  test sweep.
+
+## 7. Run time
 
 Measured on a 4-core CPU container, on small real invocations:
 
@@ -166,18 +215,22 @@ The test splits have 100 episodes each, with 30 agents.
   - `--stride 10` halves the animation frames;
   - `--phases` draws only some phases.
 
-## 7. Tests
+## 8. Tests
 
 ```bash
 python -m pytest tests/visualization
 ```
 
-`tests/visualization/test_results.py` (about 1 min) builds tiny runs of all
-three phases (8 agents, T = 30) and checks:
+`tests/visualization/test_results.py` (about 4 min) builds tiny runs of all
+three phases (8 agents, T = 30), and runs `partially_informed.sh` at p = 0.5
+on them with every stage. It checks:
 
-- every figure, animation and the demo are written; `index.md` and
-  `metrics.json` are complete;
+- every figure, animation and the demo are written, in both modes; `index.md`
+  and `metrics.json` are complete;
 - the run grouping, the rules selected on validation, and the exclusion of
   p < 1 runs;
 - Exp3 traces and per-map rules; the hold-until-end curves, episode picking
-  and tag lookup.
+  and tag lookup;
+- partially informed: the masks, the FI controls, the selections (b_F*,
+  θ_U^PI, the FI baseline), Exp3 at p, and test metrics equal to direct
+  evaluations at p (with the PI centering, γ = 0 and 1 for the FI baseline).

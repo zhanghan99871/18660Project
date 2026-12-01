@@ -1,4 +1,4 @@
-"""Load the results of phase1.sh / phase2.sh / phase3.sh and evaluate their rules, fully informed (p = 1).
+"""Load the results of phase1.sh / phase2.sh / phase3.sh and partially_informed.sh, and evaluate their rules.
 
 Every invocation of a phase script leaves results/experiments/<tag>/ with the
 run folders it made (runs.txt) and its selections (b_F_star.txt, theta_U.txt,
@@ -11,8 +11,11 @@ model.txt, ...). This module turns one tag per phase into:
            each group, theta_U and the warm start b_F*
   Phase3   the Exp3 model, the fine-tuning and oracle records per test map, and the
            per-map solves, all with their search traces
+  PIRuns   one partially_informed.sh invocation (results/partially_informed/<tag>/): the
+           fixed rules at p grouped by mask, the FI controls, the adaptive runs at p, the
+           selections (b_F*, theta_U^PI, the FI transfer baseline) and Exp3 at p
   Rule     one controller parameter vector with its display name and colour, ready to
-           evaluate on a test split or to simulate one episode
+           evaluate on a test split at an informed fraction p or to simulate one episode
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ import yaml
 
 from optimizer.eval import feature_centering, load_run, run_label, training_clock
 from swarm.config import load_frozen
-from swarm.controllers import ControllerSpec
+from swarm.controllers import MASKS, ControllerSpec
 from swarm.datasets import get_split
 from swarm.metrics import evaluate, summarize
 from swarm.model import SimSpec, episodes_from_batch, take
@@ -47,6 +50,10 @@ PHASE1_STYLE = {          # hue per method; the ablations are dashed in their me
 SCHEDULE_COLORS = {"hard": BLUE, "fixed_soft": ORANGE, "continuation": AQUA, "horizon": YELLOW}
 SCHEDULE_NAMES = {"hard": "hard", "fixed_soft": "fixed soft", "continuation": "continuation", "horizon": "horizon"}
 METHOD_NAMES = {"cmaes": "CMA-ES", "lbfgsb": "L-BFGS-B"}
+PI_MASK_STYLE = {         # Exp1-PI: hue = mask; the FI controls are dashed in their mask's hue
+    "full": ("Fixed-5", BLUE), "no_alignment": ("Fixed-4, no alignment", ORANGE),
+    "no_cohesion": ("Fixed-4, no cohesion", AQUA), "no_alignment_cohesion": ("Fixed-3", YELLOW),
+}
 PHASE3_STYLE = {          # hue = start point; dashed = zero-shot, solid = fine-tuned
     "U-0": ("U-0: theta_U", ORANGE, "--"), "A-0": ("A-0: g(psi)", BLUE, "--"),
     "FT-cold": ("FT-cold", AQUA, "-"), "FT-U": ("FT-U", ORANGE, "-"), "FT-A": ("FT-A", BLUE, "-"),
@@ -66,6 +73,7 @@ class Rule:
     note: str = ""
     train_p: float = 1.0
     clock: int | None = None
+    gamma_missing: float = 0.0     # goal distance of uninformed agents (FI adaptive rules tested at p < 1)
 
     @property
     def mu_z(self):
@@ -240,6 +248,7 @@ class Phase3:
     finetune: dict[str, list[dict]]        # split -> map records (rows, traces)
     oracle: dict[str, dict[int, dict]]     # split -> map id -> oracle record
     solves: list[dict]                     # per-map solve records of the selected model
+    p: float = 1.0                         # the informed fraction of every step (the model's)
 
     def map_rules(self, split: str, map_id: int) -> list[Rule]:
         """The rules shown for one test map: zero-shot, fine-tuned at the largest budget, oracle."""
@@ -252,11 +261,12 @@ class Phase3:
             if rows:
                 name, color, ls = PHASE3_STYLE[method]
                 label = name if method.endswith("-0") else f"{name} @ {top}"
-                out.append(Rule(method, label, ControllerSpec("adaptive"), np.asarray(rows[0]["theta"]), color, ls))
+                out.append(Rule(method, label, ControllerSpec("adaptive"), np.asarray(rows[0]["theta"]), color, ls,
+                                train_p=self.p))
         orc = self.oracle.get(split, {}).get(map_id)
         if orc is not None:
             out.append(Rule("oracle", f"oracle ({orc['best_start']} start)", ControllerSpec("adaptive"),
-                            np.asarray(orc["theta"]), REFERENCE, ":"))
+                            np.asarray(orc["theta"]), REFERENCE, ":", train_p=self.p))
         return out
 
 
@@ -278,11 +288,118 @@ def load_phase3(results_root: Path, tag: str) -> Phase3:
     solves = _records(Path(model["solves"])) if Path(model["solves"]).is_dir() else []
     if not finetune:
         raise SystemExit(f"{tag}: no fine-tuning results; run phase3.sh's finetune stage first")
-    return Phase3(tag, model, finetune, oracle, solves)
+    return Phase3(tag, model, finetune, oracle, solves, float(model.get("p", 1.0)))
 
 
 # --------------------------------------------------------------------------- #
-# Evaluation and simulation (fully informed)
+# A partially informed invocation (partially_informed.sh)
+# --------------------------------------------------------------------------- #
+MASK_NAMES = {v: k for k, v in MASKS.items()}
+
+
+def pi_style(key: str) -> tuple[str, str, str]:
+    """(name, colour, line style) of an Exp1-PI group key: pi_<mask> (trained at p) or fi_<mask> (FI control)."""
+    kind, _, mask = key.partition("_")
+    name, color = PI_MASK_STYLE.get(mask, (mask, BASELINE))
+    return (f"PI {name}", color, "-") if kind == "pi" else (f"FI {name} (control)", color, "--")
+
+
+@dataclasses.dataclass
+class PIRuns:
+    tag: str
+    root: Path                             # results/partially_informed/<tag>
+    p: float
+    phase1: Phase1 | None                  # fixed rules trained at p, keys pi_<mask>
+    controls: Phase1 | None                # the same masks trained at p = 1, keys fi_<mask>
+    phase2: Phase2 | None                  # adaptive runs at p by cell; theta_u_dir = theta_U^PI
+    phase3: Phase3 | None                  # Exp3 at p
+    b_f_star_dir: Path | None              # the PI Fixed-5 warm start
+    fi_adaptive_dir: Path | None           # the FI adaptive transfer baseline of the test stage
+
+
+def pi_root(results_root: Path, tag: str) -> Path:
+    root = Path(results_root) / "partially_informed" / tag
+    if not root.is_dir():
+        raise SystemExit(f"no results/partially_informed/{tag}: run partially_informed.sh --tag {tag} first")
+    return root
+
+
+def newest_pi_tag(results_root: Path) -> str | None:
+    """The partially_informed.sh invocation with the newest training runs (its folder holds optimizer*/)."""
+    base = Path(results_root) / "partially_informed"
+    found = [d for d in base.iterdir() if d.is_dir() and any(d.glob("optimizer*"))] if base.is_dir() else []
+    return max(found, key=lambda d: d.stat().st_mtime).name if found else None
+
+
+def _pi_runs(results_root: Path, root: Path, sub_dir: str, pattern: str) -> list[Path]:
+    """Finished run folders of the tag: its own folder first, then the shared one (tags made before the layout)."""
+    out = []
+    for base in (root, Path(results_root)):
+        out += sorted(d for d in (base / sub_dir).glob(pattern) if (d / "result.json").exists())
+    return list(dict.fromkeys(out))
+
+
+def _read_path(path: Path) -> Path | None:
+    return Path(path.read_text().strip()) if path.exists() and path.read_text().strip() else None
+
+
+def _fi_baseline_from_sweep(results_root: Path, tag: str) -> Path | None:
+    """The FI adaptive run of the newest test sweep of the tag (tags made before fi_adaptive.txt)."""
+    for d in sorted((Path(results_root) / "partially_informed").glob(f"*_{tag}"), reverse=True):
+        if not (d / "config.yaml").exists():
+            continue
+        for run in read_yaml(d / "config.yaml").get("runs", []):
+            run = Path(run)
+            if (run / "config.yaml").exists() and (run / "history.npz").exists():
+                config = read_yaml(run / "config.yaml")
+                if float(config.get("p") or 1.0) >= 1 and run.parent.parent.name == "optimizer_phase2":
+                    return run
+    return None
+
+
+def load_pi(results_root: Path, tag: str) -> PIRuns:
+    """Every run and selection of one partially_informed.sh invocation, found by the script's own layout."""
+    root = pi_root(results_root, tag)
+
+    def fixed_groups(stage: str) -> dict[str, list[dict]]:
+        groups = {}
+        for d in _pi_runs(results_root, root, "optimizer/cmaes", f"*_{tag}_{stage}_*"):
+            r = _load(d)
+            mask = MASK_NAMES.get(tuple(r["controller"].mask), "masked")
+            groups.setdefault(f"{stage}_{mask}", []).append(r)
+        order = [f"{stage}_{m}" for m in PI_MASK_STYLE if f"{stage}_{m}" in groups]
+        return {k: groups[k] for k in order + [k for k in groups if k not in order]}
+
+    pi_groups, fi_groups = fixed_groups("pi"), fixed_groups("fi")
+    adaptive = [_load(d) for d in _pi_runs(results_root, root, "optimizer_phase2", f"*/*_{tag}_adaptive")]
+    if not (pi_groups or adaptive):
+        raise SystemExit(f"{tag}: no finished runs of partially_informed.sh in {root}")
+    ps = [r["train_p"] for runs in pi_groups.values() for r in runs] + [r["train_p"] for r in adaptive]
+    p = float(ps[0])
+
+    b_dir = _read_path(root / "b_F_star.txt")
+    if b_dir is None and pi_groups.get("pi_full"):
+        b_dir = Path(_best(pi_groups["pi_full"])["dir"])
+    phase2 = None
+    if adaptive:
+        cells = {}
+        for r in adaptive:
+            cells.setdefault(r["dir"].parent.name, []).append(r)
+        theta_u = _read_path(root / "theta_U.txt") or Path(_best(adaptive)["dir"])
+        b = None
+        if b_dir is not None and (b_dir / "result.json").exists():
+            b = load_run(b_dir)[3]
+        phase2 = Phase2(tag, cells, theta_u, b)
+    exp3_dir = root / "experiments" / f"{tag}_exp3"
+    phase3 = load_phase3(root, f"{tag}_exp3") if (exp3_dir / "model.txt").exists() and any(
+        exp3_dir.glob("finetune_*.txt")) else None
+    fi_dir = _read_path(root / "fi_adaptive.txt") or _fi_baseline_from_sweep(results_root, tag)
+    return PIRuns(tag, root, p, Phase1(tag, pi_groups) if pi_groups else None,
+                  Phase1(tag, fi_groups) if fi_groups else None, phase2, phase3, b_dir, fi_dir)
+
+
+# --------------------------------------------------------------------------- #
+# Evaluation and simulation
 # --------------------------------------------------------------------------- #
 @dataclasses.dataclass
 class SplitData:
@@ -291,22 +408,32 @@ class SplitData:
     meta: dict
     scenarios: list[str]
     horizon: int
+    p: float = 1.0                 # informed fraction of the episodes (nested informed sets)
 
     @property
     def episodes(self):
-        return episodes_from_batch(self.batch, p=1.0)
+        return episodes_from_batch(self.batch, p=self.p)
 
 
-def load_split(name: str, sim, cfg, data_dir, horizon: int | None = None) -> SplitData:
-    """A test split with its scenario names; `horizon` overrides its T (quick looks only)."""
+def load_split(name: str, sim, cfg, data_dir, horizon: int | None = None, p: float = 1.0,
+               horizon_factor: int = 1) -> SplitData:
+    """A test split with its scenario names, at informed fraction p.
+
+    `horizon` overrides its T (quick looks only); horizon_factor 2 tests at 2T (Exp2-PI's long check).
+    """
     batch, meta = get_split(name, sim, cfg, Path(data_dir))
     return SplitData(name, batch, meta, [meta["map_scenarios"][int(i)] for i in batch.map_index],
-                     int(horizon or meta["horizon"]))
+                     int(horizon or meta["horizon"]) * int(horizon_factor), float(p))
+
+
+def _spec(rule: Rule, sim, horizon: int) -> SimSpec:
+    return SimSpec(sim, rule.controller, hard=True, horizon=horizon, clock_horizon=rule.clock,
+                   gamma_missing=rule.gamma_missing)
 
 
 def evaluate_rule(rule: Rule, split: SplitData, sim) -> dict:
-    """Overall metrics and per-episode task loss / success-and-collision-free of a rule on a split (p = 1)."""
-    spec = SimSpec(sim, rule.controller, hard=True, horizon=split.horizon, clock_horizon=rule.clock)
+    """Overall metrics and per-episode task loss / success-and-collision-free of a rule on a split (at its p)."""
+    spec = _spec(rule, sim, split.horizon)
     m = evaluate(jnp.asarray(rule.theta), split.episodes, spec, 0.0, rule.mu_z)
     a = lambda v: np.asarray(v, dtype=np.float64)
     return {"overall": summarize(m, spec), "task_loss": a(m.loss.total).tolist(),
@@ -315,8 +442,7 @@ def evaluate_rule(rule: Rule, split: SplitData, sim) -> dict:
 
 
 def simulate_rule(rule: Rule, ep, sim, horizon: int):
-    spec = SimSpec(sim, rule.controller, hard=True, horizon=horizon, clock_horizon=rule.clock)
-    return simulate(jnp.asarray(rule.theta), ep, spec, 0.0, rule.mu_z)
+    return simulate(jnp.asarray(rule.theta), ep, _spec(rule, sim, horizon), 0.0, rule.mu_z)
 
 
 def episode(split: SplitData, index: int):

@@ -1,9 +1,11 @@
-"""Figures and animations of the Exp1 / Exp2 / Exp3 results, fully informed (p = 1).
+"""Figures and animations of the Exp1 / Exp2 / Exp3 results, fully informed (p = 1) or partially informed.
 
     python -m visualization.results --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main
     python -m visualization.results                          # the newest exp1_* / exp2_* / exp3_* invocations
     python -m visualization.results --phases 1,2 --no-animate
     python -m visualization.results --splits test_id,test_ood --pick hardest
+    python -m visualization.results --pi-tag pi0.2_20261201-120000     # a partially_informed.sh invocation
+    python -m visualization.results --pi-tag newest --long             # ... tested and animated at 2T
 
 The inputs are the invocations of phase1.sh, phase2.sh and phase3.sh, named by
 their tags (results/experiments/<tag>/). For every phase it draws:
@@ -22,6 +24,15 @@ plus demo/: the doc's four-panel demo (hand-tuned, Exp1 b_F*, theta_U, Exp3 FT-A
 test maps. "Best rule" is the run (seed / start) with the best validation
 success-and-collision-free rate, as the phase scripts select. Everything is
 evaluated with every agent informed (p = 1); partially informed runs are left out.
+
+--pi-tag draws one partially_informed.sh invocation instead, at its informed
+fraction p (only the informed agents see the goal; they are outlined in the
+animations): Exp1-PI (the four masks trained at p, and the FI controls trained
+at p = 1 in their own panel), Exp2-PI (the adaptive rule at p, with the FI
+theta_U as transfer baseline at gamma = 0 and 1), Exp3-PI and the demo
+(hand-tuned, PI b_F*, theta_U^PI, Exp3-PI FT-A), with the same figures. Its
+test splits default to pi_test_id, pi_test_ood; --long tests and animates
+Exp1-PI / Exp2-PI at 2T.
 
 Output in results/figures/<timestamp>[_tag]/: phase1/, phase2/, phase3/, demo/,
 metrics.json (every test evaluation) and index.md (every figure, and which run
@@ -50,9 +61,13 @@ from swarm.controllers import ControllerSpec  # noqa: E402
 from swarm.datasets import load_data_config  # noqa: E402
 from visualization import figures as F  # noqa: E402
 from visualization.animate import animate_grid  # noqa: E402
-from visualization.collect import (PHASE1_STYLE, BASELINE, Rule, episode, evaluate_rule,  # noqa: E402
-                                   hand_tuned_rule, load_phase1, load_phase2, load_phase3, load_split,
-                                   newest_tag, pick_episodes, simulate_rule)
+from visualization.collect import (PHASE1_STYLE, BASELINE, Phase1, Rule, cell_style, episode,  # noqa: E402
+                                   evaluate_rule, hand_tuned_rule, load_phase1, load_phase2, load_phase3, load_pi,
+                                   load_split, newest_pi_tag, newest_tag, pi_style, pick_episodes, simulate_rule)
+
+PI_METRICS = (("success_and_collision_free", "success & collision-free"), ("arrival", "arrival"),
+              ("arrival_uninformed", "uninformed arrival"), ("collision_free_rate", "collision-free"),
+              ("task_loss", "task loss"))
 
 
 def _parse(argv):
@@ -60,9 +75,13 @@ def _parse(argv):
     ap.add_argument("--exp1-tag", help="phase1.sh invocation (default: the newest exp1_*)")
     ap.add_argument("--exp2-tag", help="phase2.sh invocation (default: the newest exp2_*)")
     ap.add_argument("--exp3-tag", help="phase3.sh invocation (default: the newest exp3_*)")
+    ap.add_argument("--pi-tag", help="a partially_informed.sh invocation (or 'newest'): draw it at its p instead")
     ap.add_argument("--phases", default="1,2,3", help="phases to draw (missing invocations are skipped)")
-    ap.add_argument("--splits", default="test_id,test_ood", help="test splits for the Exp1 / Exp2 metrics")
-    ap.add_argument("--anim-split", default="test_id", help="split of the Exp1 / Exp2 episodes shown")
+    ap.add_argument("--splits", help="test splits for the Exp1 / Exp2 metrics (default test_id,test_ood; "
+                                     "with --pi-tag pi_test_id,pi_test_ood)")
+    ap.add_argument("--anim-split", help="split of the Exp1 / Exp2 episodes shown (default test_id; with --pi-tag "
+                                         "pi_test_id)")
+    ap.add_argument("--long", action="store_true", help="with --pi-tag: test and animate Exp1-PI / Exp2-PI at 2T")
     ap.add_argument("--per-scenario", type=int, default=1, help="episodes (Exp3: maps) shown per scenario type")
     ap.add_argument("--pick", choices=["first", "hardest", "median"], default="first",
                     help="which episodes of a scenario type: by index, or by the mean task loss of the rules shown")
@@ -233,25 +252,27 @@ def exp3_maps(p3, args) -> list[tuple[str, int]]:
     return out
 
 
-def phase3(p3, args, sim, cfg, data_dir, report: Report) -> list[tuple[str, int, object, list[Rule]]]:
+def phase3(p3, args, sim, cfg, data_dir, report: Report, label: str = "Exp3") -> list[tuple[str, int, object, int]]:
     folder = report.out_dir / "phase3"
-    lines = report.section(f"Exp3: amortized warm starts (tag `{p3.tag}`)")
+    lines = report.section(f"{label}: amortized warm starts (tag `{p3.tag}`)")
     m = p3.model
     lines += [f"Model: mu = {m['mu']:g}, lambda_W = {m['lambda_W']:g}, {m['train_maps']} training maps, "
-              f"offline cost {m['offline_rollouts']} rollouts; theta_U = {m['theta_u_source']}.", ""]
-    report.figure(lines, F.p3_traces(p3, "rollouts", folder / "convergence.png"),
+              f"offline cost {m['offline_rollouts']} rollouts; theta_U = {m['theta_u_source']}"
+              + (f"; every step at p = {p3.p:g}." if p3.p < 1 else "."), ""]
+    report.figure(lines, F.p3_traces(p3, "rollouts", folder / "convergence.png", label=label),
                   "per-map solves and fine-tuning: best-so-far adaptation objective vs rollouts (relative to theta_U)")
-    report.figure(lines, F.p3_traces(p3, "time", folder / "wallclock.png", cost=True),
+    report.figure(lines, F.p3_traces(p3, "time", folder / "wallclock.png", cost=True, label=label),
                   "the same vs wall-clock seconds, and the minutes each step took")
-    report.figure(lines, F.p3_anytime(p3, folder / "test_metrics.png"),
+    report.figure(lines, F.p3_anytime(p3, folder / "test_metrics.png", label=label),
                   "evaluation-episode task loss and success-and-collision-free vs fine-tuning budget (Figure 5)")
-    report.figure(lines, F.p3_gaps(p3, folder / "gaps.png"), "Delta_U vs Delta_A per test map (Figure 6)")
+    report.figure(lines, F.p3_gaps(p3, folder / "gaps.png", label=label if p3.p < 1 else ""),
+                  "Delta_U vs Delta_A per test map (Figure 6)")
     shown = []
     panels = []
-    print("Exp3: trajectories" + ("" if args.no_animate else " and animations"), flush=True)
+    print(f"{label}: trajectories" + ("" if args.no_animate else " and animations"), flush=True)
     for split, map_id in exp3_maps(p3, args):
         mp = am.split_maps(split, sim, cfg, data_dir, [map_id])[0]
-        data = load_split(split, sim, cfg, data_dir, args.horizon)
+        data = load_split(split, sim, cfg, data_dir, args.horizon, p=p3.p)
         idx = mp.eval[0]
         ep = episode(data, idx)
         rules = p3.map_rules(split, map_id)
@@ -261,41 +282,217 @@ def phase3(p3, args, sim, cfg, data_dir, report: Report) -> list[tuple[str, int,
         if not args.no_animate:
             path = folder / "animations" / f"{split}_map{map_id:03d}_{mp.scenario}.{args.format}"
             animate_grid(trajs, [r.name for r in rules], ep, sim, path, stride=args.stride, fps=args.fps, ncols=3,
-                         suptitle=f"Exp3: {split} map {map_id} ({mp.scenario}), an evaluation episode")
+                         suptitle=f"{label}: {split} map {map_id} ({mp.scenario}), an evaluation episode")
             print(f"  animation {path.relative_to(report.out_dir)}", flush=True)
     if panels:
         path = F.trajectory_grid(panels, sim, folder / "trajectories.png",
-                                 "Exp3: zero-shot, fine-tuned and oracle rules on an evaluation episode of each map")
+                                 f"{label}: zero-shot, fine-tuned and oracle rules on an evaluation episode "
+                                 "of each map")
         report.figure(lines, path, f"every rule on {len(panels)} test maps (one evaluation episode each)")
         if not args.no_animate:
             lines.append("- `phase3/animations/`: the same maps as side-by-side animations")
     return shown
 
 
-def demo(p1, p2, p3, shown, args, sim, report: Report) -> None:
-    """The doc's main demo: hand-tuned, Exp1 b_F*, theta_U and Exp3 FT-A on the same Exp3 test episode."""
-    lines = report.section("Demo: the four stages side by side")
-    fixed = p2.fixed_rule() if p2 is not None else None
-    if fixed is None and p1 is not None and "cmaes" in p1.best:
-        run = p1.best["cmaes"]
-        fixed = Rule("b_F*", "Exp1 fixed rule", run["controller"], run["theta"], BASELINE)
+def demo(fixed: Rule | None, p3, shown, args, sim, report: Report, names=("Exp1", "Exp2", "Exp3")) -> None:
+    """The doc's main demo: hand-tuned, the fixed rule b_F*, theta_U and Exp3's FT-A on the same Exp3 test episode."""
+    lines = report.section("Demo: the four stages side by side" + (f", p = {p3.p:g}" if p3.p < 1 else ""))
     seen_splits = set()
     for split, map_id, ep, horizon in shown:
         if split in seen_splits:
             continue                                         # one demo map per split
         seen_splits.add(split)
         rules = [hand_tuned_rule()] + ([fixed] if fixed is not None else [])
-        rules.append(Rule("theta_U", "theta_U (Exp2, zero-shot)", ControllerSpec("adaptive"),
-                          np.asarray(p3.model["model"]["theta_u"]), F.REFERENCE))
+        rules.append(Rule("theta_U", f"theta_U ({names[1]}, zero-shot)", ControllerSpec("adaptive"),
+                          np.asarray(p3.model["model"]["theta_u"]), F.REFERENCE, train_p=p3.p))
         ft = [r for r in p3.map_rules(split, map_id) if r.key == "FT-A"]
-        rules += [Rule("FT-A", f"Exp3 {ft[0].name}", ft[0].controller, ft[0].theta, ft[0].color)] if ft else []
+        rules += [Rule("FT-A", f"{names[2]} {ft[0].name}", ft[0].controller, ft[0].theta, ft[0].color,
+                       train_p=p3.p)] if ft else []
         trajs = [simulate_rule(r, ep, sim, horizon) for r in rules]
         path = report.out_dir / "demo" / f"demo_{split}_map{map_id:03d}.{args.format}"
         animate_grid(trajs, [r.name for r in rules], ep, sim, path, stride=args.stride, fps=args.fps, ncols=len(rules),
-                     suptitle=f"Hand-tuned -> Exp1 -> Exp2 -> Exp3: {split} map {map_id}")
+                     suptitle=f"Hand-tuned -> {names[0]} -> {names[1]} -> {names[2]}: {split} map {map_id}"
+                     + (f", p = {p3.p:g} (informed agents outlined)" if p3.p < 1 else ""))
         lines.append(f"- [`{path.relative_to(report.out_dir)}`]({path.relative_to(report.out_dir)}): "
                      + ", ".join(r.name for r in rules))
         print(f"  demo {path.relative_to(report.out_dir)}", flush=True)
+
+
+# --------------------------------------------------------------------------- #
+# A partially informed invocation (--pi-tag)
+# --------------------------------------------------------------------------- #
+def pi_phase1(pi, splits, anim_split, args, sim, report: Report, metrics: dict) -> None:
+    """Exp1-PI: the four masks trained at p (and the FI controls) at p on the test splits."""
+    folder, p = report.out_dir / "phase1", pi.p
+    lines = report.section(f"Exp1-PI: the 5-D fixed rule at p = {p:g} (tag `{pi.tag}`)")
+    ph1, ctl = pi.phase1, pi.controls
+
+    def reference(phase):
+        first = next(iter(phase.groups.values()))[0]
+        return (hand_tuned_training_loss(first["config"], sim, trained_loss_weights(first["result"]["info"])),
+                first["config"]["split"])
+
+    ref, split_pi = reference(ph1)
+    ctl_ref, split_fi = reference(ctl) if ctl else (None, "")
+    titles = (f"Trained at p = {p:g} on {split_pi} (median over seeds)", f"FI controls, trained at p = 1 on {split_fi}")
+    report.figure(lines, F.p1_convergence(ph1, pi_style, ref, folder / "convergence.png", ctl, ctl_ref, titles),
+                  "best-so-far training loss vs evaluations, median over seeds; the FI controls (trained at p = 1, "
+                  "another objective) in their own panel; dashed: the hand-tuned rule's loss on each objective")
+    report.figure(lines, F.p1_wallclock(ph1, pi_style, ref, folder / "wallclock.png", ctl, ctl_ref, titles),
+                  "the same vs wall-clock seconds, and the optimization and compile time per run")
+    groups = {**ph1.groups, **(ctl.groups if ctl else {})}
+    rule_of = lambda key, r: Rule(key, pi_style(key)[0], r["controller"], r["theta"], pi_style(key)[1],
+                                  train_p=r["train_p"])
+    print(f"Exp1-PI: evaluating every run at p = {p:g} on " + ", ".join(s.name for s in splits), flush=True)
+    per_run = evaluate_groups(groups, rule_of, splits, sim, metrics, "exp1pi")
+    hand = hand_tuned_rule()
+    hand_res = {s.name: evaluate_rule(hand, s, sim)["overall"] for s in splits}
+    metrics["hand_tuned"] = hand_res
+    report.figure(lines, F.metric_dots([(pi_style(k)[0], pi_style(k)[1], per_run[k]) for k in groups],
+                                       [("hand-tuned", F.REFERENCE, hand_res)], [s.name for s in splits],
+                                       folder / "test_metrics.png",
+                                       f"Exp1-PI tested at p = {p:g}: every seed's rule (the FI controls too)",
+                                       metrics=PI_METRICS),
+                  f"test metrics at p = {p:g} of every seed (dots) and the median, uninformed arrival included; "
+                  "dashed: hand-tuned")
+    report.figure(lines, F.p1_weights(Phase1(pi.tag, groups), pi_style, load_frozen()["hand_weights"],
+                                      folder / "weights.png",
+                                      f"Exp1-PI: behavior weights trained at p = {p:g} and at p = 1 (FI controls)"),
+                  "the behavior weights of every mask at p and at p = 1, per seed; ringed: the selected seed")
+    rules = [hand]
+    for phase, where in ((ph1, f"p = {p:g}"), (ctl, "p = 1")):
+        if phase is None:
+            continue
+        for key, run in phase.best.items():
+            if key.startswith("fi_") and key != "fi_full":
+                continue                                     # of the controls, only Fixed-5 is shown
+            name, color, ls = pi_style(key)
+            rules.append(Rule(key, name, run["controller"], run["theta"], color, ls, str(run["dir"]),
+                              f"best of {len(phase.groups[key])} seed(s) by validation at {where}, seed {run['seed']}",
+                              run["train_p"]))
+    losses = np.asarray([evaluate_rule(r, anim_split, sim)["task_loss"] for r in rules])
+    print("Exp1-PI: trajectories" + ("" if args.no_animate else " and animations"), flush=True)
+    show_episodes(rules, anim_split, losses, args, sim, report.out_dir / "phase1", f"Exp1-PI (p = {p:g})", lines,
+                  ncols=3)
+    rules_table(lines, rules)
+
+
+def pi_fixed_rule(pi) -> Rule | None:
+    """The PI Fixed-5 warm start b_F* (the best PI Fixed-5 run on validation)."""
+    if pi.b_f_star_dir is None or not (pi.b_f_star_dir / "result.json").exists():
+        return None
+    _, _, controller, theta = load_run(pi.b_f_star_dir)
+    return Rule("b_F*", "PI Fixed-5 b_F*", controller, theta, BASELINE, run=str(pi.b_f_star_dir),
+                note=f"the warm start: best PI Fixed-5 seed by validation at p = {pi.p:g}", train_p=pi.p)
+
+
+def pi_phase2(pi, splits, anim_split, args, sim, cfg, data_dir, report: Report, metrics: dict) -> None:
+    """Exp2-PI: the adaptive rule at p, with the FI theta_U as transfer baseline (gamma = 0 and 1)."""
+    folder, p, ph2 = report.out_dir / "phase2", pi.p, pi.phase2
+    lines = report.section(f"Exp2-PI: the 25-D adaptive rule at p = {p:g} (tag `{pi.tag}`)")
+    report.figure(lines, F.p2_convergence(ph2, folder / "convergence.png",
+                                          f"Exp2-PI convergence at p = {p:g}: each start's training objective "
+                                          "(dotted lines: stage switches)"),
+                  "the training objective at p vs evaluations, one line per start")
+    report.figure(lines, F.p2_wallclock(ph2, folder / "wallclock.png", f"Exp2-PI at p = {p:g} (validation at p)"),
+                  "hard validation loss at p at the checkpoints vs wall-clock, and the time per run")
+    name_of = lambda key: f"PI Adaptive-25 ({cell_style(key)[0]})"
+    rule_of = lambda key, r: Rule(key, name_of(key), r["controller"], r["theta"], cell_style(key)[1],
+                                  train_p=r["train_p"])
+    print(f"Exp2-PI: evaluating every run at p = {p:g} on " + ", ".join(s.name for s in splits), flush=True)
+    per_run = evaluate_groups(ph2.groups, rule_of, splits, sim, metrics, "exp2pi")
+    groups = [(name_of(k), cell_style(k)[1], per_run[k]) for k in ph2.groups]
+    transfer = []
+    if pi.fi_adaptive_dir is not None and (pi.fi_adaptive_dir / "result.json").exists():
+        _, _, controller, theta = load_run(pi.fi_adaptive_dir)
+        for g in (0.0, 1.0):
+            transfer.append(Rule(f"fi_gamma{g:g}", f"FI theta_U, gamma = {g:g} (transfer)", controller, theta,
+                                 BASELINE, ":", str(pi.fi_adaptive_dir),
+                                 "the FI adaptive transfer baseline (uninformed goal distance gamma)", 1.0,
+                                 gamma_missing=g))
+    for r in transfer:
+        res = {s.name: evaluate_rule(r, s, sim)["overall"] for s in splits}
+        metrics[f"exp2pi:{r.key}:{r.run}"] = res
+        groups.append((r.name, r.color, [res]))
+    hand = hand_tuned_rule()
+    refs = [("hand-tuned", F.REFERENCE, {s.name: evaluate_rule(hand, s, sim)["overall"] for s in splits})]
+    fixed = pi_fixed_rule(pi)
+    if fixed is not None:
+        refs.append((fixed.name, BASELINE, {s.name: evaluate_rule(fixed, s, sim)["overall"] for s in splits}))
+    report.figure(lines, F.metric_dots(groups, refs, [s.name for s in splits], folder / "test_metrics.png",
+                                       f"Exp2-PI tested at p = {p:g}: every start's rule and the FI transfer baseline",
+                                       metrics=PI_METRICS),
+                  f"test metrics at p = {p:g} of every start (dots) and the median, and the FI theta_U at gamma = 0 "
+                  "and 1; dashed: hand-tuned and the PI warm start b_F*")
+    if ph2.theta_u_dir is not None:
+        _, _, controller, theta = load_run(ph2.theta_u_dir)
+        report.figure(lines, F.p2_weights_heatmap(theta, load_frozen()["mu_z_pi"], sim.controller.w_max,
+                                                  folder / "weights_heatmap.png",
+                                                  title=f"theta_U^PI (p = {p:g}): behavior weights over the local "
+                                                        "context (gamma = 0: at the goal or uninformed, 1: far; "
+                                                        "kappa at its mean)"),
+                      "theta_U^PI's behavior weights over density and obstacle distance, gamma = 0 and 1 "
+                      "(PI centering)")
+    rules = []
+    for key, run in ph2.best.items():
+        u = " = theta_U" if ph2.theta_u_dir and Path(run["dir"]) == ph2.theta_u_dir else ""
+        rules.append(Rule(key, name_of(key) + u, run["controller"], run["theta"], cell_style(key)[1], "-",
+                          str(run["dir"]), f"best of {len(ph2.groups[key])} start(s) by validation at p = {p:g}, "
+                          f"start {run['start']}", run["train_p"]))
+    shown = [hand] + ([fixed] if fixed is not None else []) + rules + transfer
+    losses = np.asarray([evaluate_rule(r, anim_split, sim)["task_loss"] for r in shown])
+    print("Exp2-PI: trajectories" + ("" if args.no_animate else " and animations"), flush=True)
+    show_episodes(shown, anim_split, losses, args, sim, folder, f"Exp2-PI (p = {p:g})", lines, ncols=3)
+    rules_table(lines, shown)
+
+
+def pi_main(args, phases: set[int], t0: float) -> Path:
+    tag = newest_pi_tag(args.results_root) if args.pi_tag == "newest" else args.pi_tag
+    if tag is None:
+        raise SystemExit("no partially_informed.sh invocation in results/partially_informed/")
+    pi = load_pi(args.results_root, tag)
+    sim = load_sim_params()
+    runs = [r for ph in (pi.phase1, pi.controls, pi.phase2) if ph for g in ph.groups.values() for r in g]
+    first = runs[0]["config"] if runs else {}
+    data_dir = Path(args.data_dir or first.get("data_dir") or DATA_ROOT)
+    cfg = load_data_config(args.data_config or first.get("data_config"))
+    out_dir = make_run_dir("figures", {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
+                           | {"pi_tag": tag, "p": pi.p}, args.results_root, args.tag or f"pi_{tag}")
+    report = Report(out_dir)
+    metrics: dict = {}
+    factor = 2 if args.long else 1
+    split_names = [s.strip() for s in (args.splits or "pi_test_id,pi_test_ood").split(",") if s.strip()]
+    anim_name = args.anim_split or "pi_test_id"
+    need = (1 in phases and pi.phase1) or (2 in phases and pi.phase2)
+    splits = [load_split(s, sim, cfg, data_dir, args.horizon, pi.p, factor) for s in split_names] if need else []
+    anim_split = load_split(anim_name, sim, cfg, data_dir, args.horizon, pi.p, factor) if need else None
+    missing = [f"Exp{k}-PI" for k, ph in ((1, pi.phase1), (2, pi.phase2), (3, pi.phase3)) if k in phases and ph is None]
+    if missing:
+        print(f"{', '.join(missing)}: no runs in {pi.root}, skipped")
+    if 1 in phases and pi.phase1:
+        pi_phase1(pi, splits, anim_split, args, sim, report, metrics)
+    if 2 in phases and pi.phase2:
+        pi_phase2(pi, splits, anim_split, args, sim, cfg, data_dir, report, metrics)
+    shown = []
+    if 3 in phases and pi.phase3:
+        shown = phase3(pi.phase3, args, sim, cfg, data_dir, report, label=f"Exp3-PI (p = {pi.p:g})")
+        if not args.no_animate and shown:
+            demo(pi_fixed_rule(pi), pi.phase3, shown, args, sim, report, names=("Exp1-PI", "Exp2-PI", "Exp3-PI"))
+    (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=1, default=float))
+    horizon = "2T" if args.long else "T"
+    index = report.write([
+        f"# Results: partially informed, p = {pi.p:g} (tag `{tag}`)", "",
+        f"Runs in `{pi.root}`. Every rule is tested at p = {pi.p:g} (only the informed agents see the goal) at "
+        f"{horizon}: test splits {split_names}; episodes shown from `{anim_name}` ({args.per_scenario} per scenario "
+        f"type, pick: {args.pick}).",
+        "Selected rules are the runs with the best validation success-and-collision-free rate at their training p "
+        "(ties: task loss).",
+        "Agent colours in the animations: the dominant behavior; informed agents are outlined in black "
+        "(trajectories: informed paths in the contrasting colour).",
+    ])
+    print(f"\n{index.relative_to(args.results_root)} written in {time.time() - t0:.0f}s")
+    print(f"results: {out_dir}")
+    return out_dir
 
 
 # --------------------------------------------------------------------------- #
@@ -303,6 +500,8 @@ def main(argv: list[str] | None = None) -> Path:
     args = _parse(argv)
     t0 = time.time()
     phases = {int(p) for p in args.phases.replace(" ", "").split(",") if p}
+    if args.pi_tag:
+        return pi_main(args, phases, t0)
     tags = {1: args.exp1_tag or (newest_tag(args.results_root, "exp1_", "runs.txt") if 1 in phases else None),
             2: args.exp2_tag or (newest_tag(args.results_root, "exp2_", "runs.txt") if 2 in phases else None),
             3: args.exp3_tag or (newest_tag(args.results_root, "exp3_", "model.txt") if 3 in phases else None)}
@@ -323,7 +522,8 @@ def main(argv: list[str] | None = None) -> Path:
                            | {"tags": tags}, args.results_root, args.tag)
     report = Report(out_dir)
     metrics: dict = {}
-    split_names = [s.strip() for s in args.splits.split(",") if s.strip()]
+    split_names = [s.strip() for s in (args.splits or "test_id,test_ood").split(",") if s.strip()]
+    args.anim_split = args.anim_split or "test_id"
     splits = [load_split(s, sim, cfg, data_dir, args.horizon) for s in split_names] if (p1 or p2) else []
     anim_split = load_split(args.anim_split, sim, cfg, data_dir, args.horizon) if (p1 or p2) else None
 
@@ -333,7 +533,11 @@ def main(argv: list[str] | None = None) -> Path:
         phase2(p2, splits, anim_split, args, sim, cfg, data_dir, report, metrics)
     shown = phase3(p3, args, sim, cfg, data_dir, report) if p3 else []
     if p3 and not args.no_animate and shown:
-        demo(p1, p2, p3, shown, args, sim, report)
+        fixed = p2.fixed_rule() if p2 is not None else None
+        if fixed is None and p1 is not None and "cmaes" in p1.best:
+            run = p1.best["cmaes"]
+            fixed = Rule("b_F*", "Exp1 fixed rule", run["controller"], run["theta"], BASELINE)
+        demo(fixed, p3, shown, args, sim, report)
 
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=1, default=float))
     index = report.write([

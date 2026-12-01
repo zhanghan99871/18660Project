@@ -26,7 +26,8 @@ the outputs and the run times. **[Optimizer guide, phase 3](docs/optimizer_phase
 covers Exp3: per-map solves, the ridge model g(ψ), fine-tuning, the oracle and
 the report. **[Visualizing the results](docs/visualization.md)** covers
 `visualization.results`: convergence and wall-clock plots, test metrics,
-trajectories and side-by-side animations of every method of Exp1–Exp3.
+trajectories and side-by-side animations of every method of Exp1–Exp3, fully
+informed or at the informed fraction of a `partially_informed.sh` run (`--pi-tag`).
 
 ## Setup
 
@@ -113,7 +114,11 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 ```
 
 ```bash
-./partially_informed.sh --quick
+./partially_informed.sh --quick --tag pi_quick
+```
+
+```bash
+.venv/bin/python -m visualization.results --pi-tag pi_quick
 ```
 
 ```bash

@@ -187,57 +187,88 @@ def metric_dots(groups: list[tuple[str, str, list[dict]]], refs: list[tuple[str,
 # --------------------------------------------------------------------------- #
 # Phase 1
 # --------------------------------------------------------------------------- #
-def p1_convergence(phase1, style_of, reference: float | None, path: Path) -> Path:
-    """Best-so-far training loss vs evaluations, median over seeds per method."""
-    fig, ax = plt.subplots(figsize=(7.5, 4.4))
-    finals = []
-    for key, runs in phase1.groups.items():
-        name, color, ls = style_of(key)
-        n = max(len(r["history"]["best_f"]) for r in runs)
-        Y = np.full((len(runs), n), np.nan)
-        for k, r in enumerate(runs):
-            b = best_so_far(r["history"]["f"])
-            Y[k, :len(b)] = b
-            Y[k, len(b):] = b[-1]
-        finals.append(float(np.median(Y[:, -1])))
-        band(ax, np.arange(1, n + 1), Y, color, ls, f"{name} ({len(runs)} seeds)")
-    if reference is not None:
-        ax.axhline(reference, color=REFERENCE, lw=1.2, ls=(0, (4, 3)), label="hand-tuned")
-    zoom(ax, finals, reference)
-    style(ax, "evaluations", "best training loss so far",
-          "Exp1 convergence: best-so-far training loss (median over seeds, band = spread)")
-    rows = fig_legend(fig, *ax.get_legend_handles_labels(), ncol=3)
+def _merged_legend(fig, axes, ncol: int = 3) -> int:
+    handles = {}
+    for ax in axes:
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(lab, h)
+    return fig_legend(fig, list(handles.values()), list(handles), ncol=ncol)
+
+
+def _p1_panels(phase1, reference, controls, controls_reference, titles):
+    """(groups, reference, title) per curve panel: the runs, and optionally the controls (other objective)."""
+    panels = [(phase1.groups, reference, titles[0])]
+    if controls is not None and controls.groups:
+        panels.append((controls.groups, controls_reference, titles[1]))
+    return panels
+
+
+def p1_convergence(phase1, style_of, reference: float | None, path: Path, controls=None,
+                   controls_reference: float | None = None, titles: tuple[str, str] | None = None) -> Path:
+    """Best-so-far training loss vs evaluations, median over seeds per method.
+
+    controls: runs trained on another objective (Exp1-PI: the FI controls at p = 1), drawn in a
+    second panel with its own y-axis and hand-tuned reference.
+    """
+    titles = titles or ("Exp1 convergence: best-so-far training loss (median over seeds, band = spread)", "")
+    panels = _p1_panels(phase1, reference, controls, controls_reference, titles)
+    fig, axes = plt.subplots(1, len(panels), figsize=(7.5 * len(panels), 4.4), squeeze=False)
+    for ax, (groups, ref, title) in zip(axes[0], panels):
+        finals = []
+        for key, runs in groups.items():
+            name, color, ls = style_of(key)
+            n = max(len(r["history"]["best_f"]) for r in runs)
+            Y = np.full((len(runs), n), np.nan)
+            for k, r in enumerate(runs):
+                b = best_so_far(r["history"]["f"])
+                Y[k, :len(b)] = b
+                Y[k, len(b):] = b[-1]
+            finals.append(float(np.median(Y[:, -1])))
+            band(ax, np.arange(1, n + 1), Y, color, ls, f"{name} ({len(runs)} seeds)")
+        if ref is not None:
+            ax.axhline(ref, color=REFERENCE, lw=1.2, ls=(0, (4, 3)), label="hand-tuned")
+        zoom(ax, finals, ref)
+        style(ax, "evaluations", "best training loss so far", title)
+    rows = _merged_legend(fig, axes[0])
     return save(fig, path, rows)
 
 
-def p1_wallclock(phase1, style_of, reference: float | None, path: Path) -> Path:
-    """Best-so-far training loss vs wall-clock seconds, and the time each method took."""
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.6, 1]})
-    finals, names, colors, opt, comp = [], [], [], [], []
-    t_max = max(float(r["history"]["time"][-1]) for runs in phase1.groups.values() for r in runs)
-    grid = np.linspace(0, t_max, 300)
-    for key, runs in phase1.groups.items():
-        name, color, ls = style_of(key)
-        end = max(float(r["history"]["time"][-1]) for r in runs)
-        Y = np.vstack([on_grid(r["history"]["time"], best_so_far(r["history"]["f"]), grid, end) for r in runs])
-        finals.append(float(np.median([best_so_far(r["history"]["f"])[-1] for r in runs])))
-        band(ax, grid, Y, color, ls, name)
-        names.append(name)
-        colors.append(color)
-        opt.append(np.median([r["result"]["elapsed_s"] for r in runs]))
-        comp.append(np.median([r["result"]["compile_s"] for r in runs]))
-    if reference is not None:
-        ax.axhline(reference, color=REFERENCE, lw=1.2, ls=(0, (4, 3)), label="hand-tuned")
-    zoom(ax, finals, reference)
-    style(ax, "wall-clock seconds (compile excluded)", "best training loss so far",
-          "Best-so-far training loss vs wall-clock (median over seeds)")
+def p1_wallclock(phase1, style_of, reference: float | None, path: Path, controls=None,
+                 controls_reference: float | None = None, titles: tuple[str, str] | None = None) -> Path:
+    """Best-so-far training loss vs wall-clock seconds, and the time each method took (controls: as above)."""
+    titles = titles or ("Best-so-far training loss vs wall-clock (median over seeds)", "")
+    panels = _p1_panels(phase1, reference, controls, controls_reference, titles)
+    fig, axes = plt.subplots(1, len(panels) + 1, figsize=(7.2 * len(panels) + 4.8, 4.4),
+                             gridspec_kw={"width_ratios": [1.6] * len(panels) + [1]}, squeeze=False)
+    axes = axes[0]
+    names, colors, opt, comp = [], [], [], []
+    for ax, (groups, ref, title) in zip(axes, panels):
+        finals = []
+        t_max = max(float(r["history"]["time"][-1]) for runs in groups.values() for r in runs)
+        grid = np.linspace(0, t_max, 300)
+        for key, runs in groups.items():
+            name, color, ls = style_of(key)
+            end = max(float(r["history"]["time"][-1]) for r in runs)
+            Y = np.vstack([on_grid(r["history"]["time"], best_so_far(r["history"]["f"]), grid, end) for r in runs])
+            finals.append(float(np.median([best_so_far(r["history"]["f"])[-1] for r in runs])))
+            band(ax, grid, Y, color, ls, name)
+            names.append(name)
+            colors.append(color)
+            opt.append(np.median([r["result"]["elapsed_s"] for r in runs]))
+            comp.append(np.median([r["result"]["compile_s"] for r in runs]))
+        if ref is not None:
+            ax.axhline(ref, color=REFERENCE, lw=1.2, ls=(0, (4, 3)), label="hand-tuned")
+        zoom(ax, finals, ref)
+        style(ax, "wall-clock seconds (compile excluded)", "best training loss so far", title)
+    bx = axes[-1]
     cost_bars(bx, names, colors, [("optimization", opt, None), ("JIT compile", comp, LIGHT_GRAY)])
     style(bx, "seconds per run (median over seeds)", title="Wall-clock per run")
-    rows = fig_legend(fig, *ax.get_legend_handles_labels(), ncol=3)
+    rows = _merged_legend(fig, axes[:-1])
     return save(fig, path, rows)
 
 
-def p1_weights(phase1, style_of, hand_weights, path: Path) -> Path:
+def p1_weights(phase1, style_of, hand_weights, path: Path,
+               title: str = "Exp1: behavior weights found by each method (w_max = 4)") -> Path:
     """The behavior weights each method found: one dot per seed, the best seed ringed."""
     groups = list(phase1.groups.items())
     fig, axes = plt.subplots(1, len(BEHAVIORS), figsize=(2.6 * len(BEHAVIORS) + 1.8, 0.5 * len(groups) + 1.8))
@@ -259,14 +290,15 @@ def p1_weights(phase1, style_of, hand_weights, path: Path) -> Path:
                             plt.Line2D([], [], ls="", marker="o", mfc="none", mec=TEXT_2, ms=9),
                             plt.Line2D([], [], color=REFERENCE, ls=(0, (4, 3)))],
                       ["one seed", "the best seed (validation)", "hand-tuned"], ncol=3)
-    fig.suptitle("Exp1: behavior weights found by each method (w_max = 4)", color=TEXT, fontsize=11)
+    fig.suptitle(title, color=TEXT, fontsize=11)
     return save(fig, path, rows + 1)
 
 
 # --------------------------------------------------------------------------- #
 # Phase 2
 # --------------------------------------------------------------------------- #
-def p2_convergence(phase2, path: Path) -> Path:
+def p2_convergence(phase2, path: Path, title: str = "Exp2 convergence: each run's own training objective "
+                   "(not comparable across schedules; dotted lines: stage switches)") -> Path:
     """Each group's own training objective (best so far per stage) vs evaluations, one line per start.
 
     The line breaks at each stage switch (the objective changes there), and the y-range always
@@ -296,12 +328,11 @@ def p2_convergence(phase2, path: Path) -> Path:
         ax.legend(frameon=False, fontsize=7, labelcolor=TEXT)
     for ax in list(axes.flat)[len(groups):]:
         ax.axis("off")
-    fig.suptitle("Exp2 convergence: each run's own training objective (not comparable across schedules; "
-                 "dotted lines: stage switches)", color=TEXT, fontsize=10)
+    fig.suptitle(title, color=TEXT, fontsize=10)
     return save(fig, path)
 
 
-def p2_wallclock(phase2, path: Path) -> Path:
+def p2_wallclock(phase2, path: Path, suptitle: str | None = None) -> Path:
     """Hard validation loss at the checkpoints vs wall-clock (comparable), and the time per run."""
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(12.5, 4.6), gridspec_kw={"width_ratios": [1.6, 1]})
     cps_all = [c for runs in phase2.groups.values() for r in runs for c in r["result"]["info"].get("checkpoints", [])]
@@ -331,10 +362,14 @@ def p2_wallclock(phase2, path: Path) -> Path:
                                   ("validation checkpoints", chk, "#e3e3e3")])
     style(bx, "seconds per run (median over starts)", title="Wall-clock per run")
     rows = fig_legend(fig, *ax.get_legend_handles_labels(), ncol=3)
+    if suptitle:
+        fig.suptitle(suptitle, color=TEXT, fontsize=10)
     return save(fig, path, rows)
 
 
-def p2_weights_heatmap(theta_u, mu_z, w_max, path: Path, n: int = 41) -> Path:
+def p2_weights_heatmap(theta_u, mu_z, w_max, path: Path, n: int = 41,
+                       title: str = "theta_U: behavior weights over the local context (gamma = 0: at or past the "
+                                    "goal, 1: far; kappa at its mean)") -> Path:
     """theta_U's behavior weights over (density rho, obstacle distance o), for gamma = 0 and 1 (doc Figure 7).
 
     kappa is held at its frozen mean. One sequential colour scale (0 to w_max) for every panel.
@@ -357,8 +392,7 @@ def p2_weights_heatmap(theta_u, mu_z, w_max, path: Path, n: int = 41) -> Path:
     cbar = fig.colorbar(im, ax=axes, shrink=0.85, pad=0.01)
     cbar.set_label("weight", color=TEXT_2, fontsize=9)
     cbar.ax.tick_params(colors=TEXT_2, labelsize=8)
-    fig.suptitle("theta_U: behavior weights over the local context (gamma = 0: at or past the goal, "
-                 "1: far; kappa at its mean)", color=TEXT, fontsize=11)
+    fig.suptitle(title, color=TEXT, fontsize=11)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=130, facecolor=SURFACE, bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
@@ -384,7 +418,7 @@ def _trace_rows(traces: list[dict], normalize: list[float], axis: str, grid) -> 
     return np.vstack(rows) if rows else np.empty((0, len(grid)))
 
 
-def p3_traces(phase3, axis: str, path: Path, cost: bool = False) -> Path:
+def p3_traces(phase3, axis: str, path: Path, cost: bool = False, label: str = "Exp3") -> Path:
     """Per-map solves and fine-tuning: best-so-far objective vs rollouts (axis="rollouts") or seconds ("time").
 
     Solves are relative to their start theta_U; fine-tuning is relative to theta_U's objective on the same
@@ -456,13 +490,13 @@ def p3_traces(phase3, axis: str, path: Path, cost: bool = False) -> Path:
             cost_bars(bx, names, colors, [("minutes", vals, None)], unit="min")
         style(bx, "minutes (median per map; solves: total)", title="Wall-clock")
     rows = fig_legend(fig, list(handles.values()), list(handles), ncol=3)
-    fig.suptitle("Exp3 " + ("convergence vs rollouts" if axis == "rollouts" else "convergence vs wall-clock")
+    fig.suptitle(f"{label} " + ("convergence vs rollouts" if axis == "rollouts" else "convergence vs wall-clock")
                  + ": best-so-far objective on the adaptation episodes (median over maps, band = IQR)",
                  color=TEXT, fontsize=10)
     return save(fig, path, rows + 1)
 
 
-def p3_anytime(phase3, path: Path) -> Path:
+def p3_anytime(phase3, path: Path, label: str = "Exp3") -> Path:
     """Evaluation-episode metrics vs fine-tuning budget, per test split (doc Figure 5).
 
     The budgets are categories: each fine-tuned method is a median dot with an interquartile whisker,
@@ -506,12 +540,12 @@ def p3_anytime(phase3, path: Path) -> Path:
             style(ax, "fine-tuning budget (rollouts)" if i == len(splits) - 1 else "", label,
                   f"{split}, {len({r['map_id'] for r in rows})} maps")
     rows = fig_legend(fig, *axes[0, 0].get_legend_handles_labels(), ncol=6)
-    fig.suptitle("Exp3 anytime results on the held-out evaluation episodes (dot = median over maps, "
+    fig.suptitle(f"{label} anytime results on the held-out evaluation episodes (dot = median over maps, "
                  "whisker = IQR)", color=TEXT, fontsize=10)
     return save(fig, path, rows)
 
 
-def p3_gaps(phase3, path: Path) -> Path | None:
+def p3_gaps(phase3, path: Path, label: str = "") -> Path | None:
     """Delta_U vs Delta_A per test map (doc Figure 6); below the diagonal the amortized start is closer."""
     pts = []
     for split, recs in phase3.finetune.items():
@@ -537,7 +571,8 @@ def p3_gaps(phase3, path: Path) -> Path | None:
     ax.axhline(0, color=GRID, lw=1)
     ax.axvline(0, color=GRID, lw=1)
     style(ax, "Delta_U = loss(theta_U) - loss(oracle)", "Delta_A = loss(g(psi)) - loss(oracle)",
-          "Per-map gaps to the oracle (below the diagonal: amortized start better)")
+          (f"{label}: p" if label else "P") + "er-map gaps to the oracle (below the diagonal: amortized start "
+          "better)")
     ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper left")
     return save(fig, path)
 
