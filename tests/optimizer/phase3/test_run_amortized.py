@@ -57,11 +57,18 @@ def test_solve_outputs_and_resume(pipeline, exp3_data):
         ra.main(["solve", "--theta-u", "hand", "--split", "e3_train", "--maps", "9", *common])
 
 
-def test_theta_u_from_a_run_or_file(exp3_data, tmp_path, sim):
+@pytest.fixture(scope="module")
+def fi_run(exp3_data, tmp_path_factory):
+    """A tiny fully informed run_adaptive run (p = 1), for theta_U."""
     data_dir, cfg_path, _ = exp3_data
-    run = run_adaptive.main(["--split", "e3_train", "--validate", "none", "--data-dir", str(data_dir),
-                             "--data-config", str(cfg_path), "--horizon", str(T), "--results-root", str(tmp_path),
-                             "--no-time-limit", "--evals", "13", "--start", "2", "--init", "hand"])
+    return run_adaptive.main(["--split", "e3_train", "--validate", "none", "--data-dir", str(data_dir),
+                              "--data-config", str(cfg_path), "--horizon", str(T), "--results-root",
+                              str(tmp_path_factory.mktemp("fi_run")), "--no-time-limit", "--evals", "13", "--start", "2",
+                              "--init", "hand"])
+
+
+def test_theta_u_from_a_run_or_file(fi_run, tmp_path, sim):
+    run = fi_run
     selected = np.asarray(json.loads((run / "result.json").read_text())["info"]["selected_theta"])
     theta, source = ra.load_theta_u(str(run), sim)
     np.testing.assert_allclose(theta, selected)
@@ -69,6 +76,37 @@ def test_theta_u_from_a_run_or_file(exp3_data, tmp_path, sim):
     pointer.write_text(f"{run}\n")
     np.testing.assert_allclose(ra.load_theta_u(str(pointer), sim)[0], selected)
     assert str(run) in source
+    assert ra.theta_u_p(str(pointer)) == 1.0 and ra.theta_u_p("hand") is None
+
+
+def test_partially_informed_pipeline(exp3_data, fi_run, tmp_path, sim):
+    """--p 0.5: every step at p (the PI centering), fit / finetune / oracle take p from the solves and the model."""
+    data_dir, _, cfg = exp3_data
+    common = _args(exp3_data, tmp_path)
+    solves = ra.main(["solve", "--theta-u", "hand", "--split", "e3_train", "--budget", "8", "--p", "0.5",
+                      "--n-maps", "2", *common])
+    assert json.loads((solves / "theta_u.json").read_text())["p"] == 0.5
+    model = ra.main(["fit", "--solves", str(solves), "--val-split", "e3_val", "--lambdas", "1", *common])
+    _, data = ra.load_model(model)
+    assert ra.model_p(data) == 0.5
+    ft = ra.main(["finetune", "--model", str(model), "--split", "e3_test", "--methods", "U-0,FT-U", "--budgets",
+                  "0,8", "--n-maps", "1", *common])
+    orc = ra.main(["oracle", "--model", str(model), "--split", "e3_test", "--budget", "8", "--n-maps", "1", *common])
+    rec, orc_rec = ra._map_records(ft)[0], ra._map_records(orc)[0]
+    m = am.split_maps("e3_test", sim, cfg, data_dir, [rec["map_id"]])[0]
+    u0 = next(r for r in rec["rows"] if r["method"] == "U-0")
+    at_p = am.evaluate_on(m, u0["theta"], sim, cfg, data_dir, horizon=T, p=0.5)
+    at_1 = am.evaluate_on(m, u0["theta"], sim, cfg, data_dir, horizon=T, p=1.0)
+    assert u0["task_loss"] == pytest.approx(at_p["task_loss"]) and at_p["task_loss"] != pytest.approx(at_1["task_loss"])
+    assert orc_rec["task_loss"] == pytest.approx(
+        am.evaluate_on(m, orc_rec["theta"], sim, cfg, data_dir, horizon=T, p=0.5)["task_loss"])
+    problem = am.map_problem(m, sim, cfg, data_dir, horizon=T, p=0.5)
+    first = rec["traces"]["FT-U"]["f"][0]                                  # FT-U starts by evaluating theta_U at p
+    assert first == pytest.approx(problem.f(np.asarray(u0["theta"])), rel=1e-5)
+    with pytest.raises(SystemExit, match="trained at p = 1"):             # theta_U's centering must match p
+        ra.main(["solve", "--theta-u", str(fi_run), "--split", "e3_train", "--p", "0.5", *common])
+    with pytest.raises(SystemExit, match="--p must be in"):
+        ra.main(["solve", "--theta-u", "hand", "--split", "e3_train", "--p", "0", *common])
 
 
 def test_fit_selects_lambda_on_validation(pipeline, exp3_data, sim):

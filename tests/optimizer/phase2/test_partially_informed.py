@@ -17,7 +17,7 @@ from optimizer import eval as opt_eval
 from optimizer import run as phase1_run
 from swarm.config import PROJECT_ROOT, load_frozen, load_sim_params
 from swarm.controllers import ControllerSpec
-from swarm.datasets import get_split
+from swarm.datasets import build_split, get_split, parse_data_config, save_split
 from swarm.metrics import evaluate, summarize
 from swarm.model import SimSpec, episodes_from_batch
 
@@ -166,13 +166,34 @@ def test_ablation_gaps():
 # --------------------------------------------------------------------------- #
 # partially_informed.sh (project root)
 # --------------------------------------------------------------------------- #
-def test_script_end_to_end(phase2_data, tmp_path):
-    data_dir, cfg_path, _ = phase2_data
+@pytest.fixture(scope="module")
+def script_data(tmp_path_factory, sim, data_cfg):
+    """tiny_p2 (4 maps) and small Exp3 splits with 2 adaptation + 2 evaluation episodes per map, 8 agents."""
+    root = tmp_path_factory.mktemp("pi_script_data")
+    raw = dict(data_cfg.raw)
+    roles = lambda n: {"mixture": "train_id", "n_maps": n, "episodes_per_map": 4, "n_agents": 8,
+                       "roles": {"adapt": 2, "eval": 2}}
+    raw["splits"] = {"tiny_p2": {"mixture": "train_id", "n_maps": 4, "episodes_per_map": 1, "n_agents": 8},
+                     "pe3_train": roles(3), "pe3_val": roles(2), "pe3_test": roles(2)}
+    cfg_path = root / "data.yaml"
+    cfg_path.write_text(yaml.safe_dump(raw))
+    cfg = parse_data_config(raw)
+    for name in raw["splits"]:
+        batch, meta = build_split(cfg.split(name), sim, cfg)
+        save_split(batch, meta, root / "data")
+    return root / "data", cfg_path, cfg
+
+
+def test_script_end_to_end(script_data, tmp_path):
+    data_dir, cfg_path, _ = script_data
     env = os.environ | {"DATA_DIR": str(data_dir), "DATA_CONFIG": str(cfg_path), "RESULTS_ROOT": str(tmp_path),
-                        "HORIZON": str(T), "SEEDS": "0", "STARTS": "1", "EVALS": "8", "P2_EVALS": "13",
+                        "HORIZON": str(T), "SEEDS": "0", "STARTS": "1 2", "EVALS": "8", "P2_EVALS": "13",
                         "MASKS": "full no_cohesion", "TEST_PS": f"1 {P}", "LONG_P_MAX": str(P),
                         "PI_TRAIN": "tiny_p2", "PI_VAL": "tiny_p2", "FI_TRAIN": "tiny_p2", "FI_VAL": "tiny_p2",
-                        "TEST_SPLITS": "tiny_p2", "FI_ADAPTIVE_RUN": "none"}
+                        "TEST_SPLITS": "tiny_p2", "FI_ADAPTIVE_RUN": "none",
+                        # Exp3 (phase3.sh's options); TEST_SPLITS above must not reach phase3.sh
+                        "TRAIN_SPLIT": "pe3_train", "VAL_SPLIT": "pe3_val", "EXP3_TEST_SPLITS": "pe3_test",
+                        "B_MAP": "16", "BUDGETS": "0 8", "ORACLE_BUDGET": "8", "LAMBDAS": "1"}
     script = PROJECT_ROOT / "partially_informed.sh"
     done = subprocess.run([str(script), "--p", str(P), "--tag", "e2e"], env=env, capture_output=True, text=True,
                           timeout=600)
@@ -190,10 +211,27 @@ def test_script_end_to_end(phase2_data, tmp_path):
     info = json.loads((adaptive / "result.json").read_text())["info"]
     assert info["start"]["init"] == f"phase-1 run {pi_full}"                 # warm start from the PI Fixed-5 run
     assert yaml.safe_load((adaptive / "config.yaml").read_text())["p"] == P
+    assert (runs_root / "b_F_star.txt").read_text().strip() == str(pi_full)
+
+    # exp3: theta_U^PI = the best adaptive run on validation, phase3.sh at p inside this tag's folder
+    starts = sorted((runs_root / "optimizer_phase2" / "cmaes_hard").glob("*_e2e_adaptive"))
+    assert len(starts) == 2
+    score = lambda d: (lambda v: (-v["success_and_collision_free"], v["task_loss"]))(
+        json.loads((d / "validation.json").read_text())["selected"])
+    theta_u = min(starts, key=score)
+    assert (runs_root / "theta_U.txt").read_text().strip() == str(theta_u)
+    exp3 = runs_root / "experiments" / "e2e_exp3"
+    assert not (tmp_path / "optimizer_phase3").exists() and not (tmp_path / "experiments").exists()
+    model = json.loads((Path((exp3 / "model.txt").read_text().strip()) / "model.json").read_text())
+    assert model["p"] == P and str(theta_u) in model["theta_u_source"]
+    solves = Path((exp3 / "solves.txt").read_text().split()[0])
+    assert yaml.safe_load((solves / "config.yaml").read_text())["p"] == P and solves.is_relative_to(runs_root)
+    assert (exp3 / "finetune_pe3_test.txt").exists() and (exp3 / "oracle_pe3_test.txt").exists()
+    assert f"Informed fraction p = {P}" in (exp3 / "summary.md").read_text()
     summary = next((tmp_path / "partially_informed").glob("*_e2e")) / "summary.md"
     md = summary.read_text()
     assert "PI Adaptive-25" in md and "FI Fixed-4 no-coh" in md and "Fixed-4 no-coh" in md.split("ablation gaps")[1]
     log = (tmp_path / "partially_informed" / "e2e.log").read_text()
-    assert "transfer baseline is skipped" in log and "done (tag e2e" in log
+    assert "transfer baseline is skipped" in log and "done (tag e2e" in log and "exp3: summary in" in log
     bad = subprocess.run([str(script), "--p", "1"], env=env, capture_output=True, text=True)
     assert bad.returncode == 2 and "(0, 1)" in bad.stderr

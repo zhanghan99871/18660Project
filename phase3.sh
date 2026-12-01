@@ -5,6 +5,7 @@
 #   THETA_U=results/optimizer_phase2/<cell>/<run> ./phase3.sh
 #   ./phase3.sh --mvp --exp2-tag exp2_main               # the doc's minimum: 16 interpolation test maps
 #   ./phase3.sh --quick --exp2-tag exp2_main             # smoke run: a few maps, small budgets
+#   THETA_U=<PI run> ./phase3.sh --p 0.2                 # Exp3-PI (partially_informed.sh runs this for you)
 #   ./phase3.sh --stages report --tag exp3_20261130-120000   # rebuild the report of an earlier invocation
 #
 # Stages (--stages, comma-separated, default solve,fit,sigma,finetune,oracle,report):
@@ -20,6 +21,10 @@
 #
 # Every output folder is tagged <tag>_<stage>; the default tag is exp3_<timestamp>. The per-map stages
 # resume: rerunning one with the same --tag adds the missing maps to its earlier folder.
+#
+# --p P (default 1) runs every stage at informed fraction P: only a fraction P of the agents see the
+# goal, and theta_U must be an adaptive rule trained at the same P (Exp2-PI); fit, finetune and oracle
+# take P from the solves and the model.
 #
 # Environment overrides [defaults]:
 #   THETA_U (run_adaptive folder of theta_U, or a file holding its path; or --exp2-tag)
@@ -46,6 +51,7 @@ STAGES="solve,fit,sigma,finetune,oracle,report"
 EXP2_TAG=""
 QUICK=0
 MVP=0
+P=1
 
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
@@ -54,12 +60,18 @@ while [[ $# -gt 0 ]]; do
     --tag) TAG="$2"; shift 2 ;;
     --stages) STAGES="$2"; shift 2 ;;
     --exp2-tag) EXP2_TAG="$2"; shift 2 ;;
+    --p) P="$2"; shift 2 ;;
     --quick) QUICK=1; shift ;;
     --mvp) MVP=1; shift ;;
     -h|--help) usage 0 ;;
     *) echo "unknown option: $1" >&2; usage 2 ;;
   esac
 done
+
+if ! awk -v p="$P" 'BEGIN { exit !(p > 0 && p <= 1) }'; then
+  echo "--p must be in (0, 1]" >&2
+  exit 2
+fi
 
 if [[ $QUICK -eq 1 ]]; then
   : "${TRAIN_MAPS:=8}" "${VAL_MAPS:=4}" "${TEST_MAPS:=4}" "${B_MAP:=400}" "${BUDGETS:=0 200 800}"
@@ -115,7 +127,7 @@ if [[ -n "$EXP2_TAG" && -z "${THETA_U:-}" ]]; then
   THETA_U="$RESULTS_ROOT/experiments/$EXP2_TAG/theta_U.txt"
 fi
 
-say "Exp3: tag $TAG, stages $STAGES"
+say "Exp3: tag $TAG, stages $STAGES, informed fraction p = $P"
 say "theta_U ${THETA_U:-unset}; train $TRAIN_SPLIT (${TRAIN_MAPS:-all} maps), val $VAL_SPLIT (${VAL_MAPS:-all})," \
     "test [$TEST_SPLITS] (${TEST_MAPS:-all}); mu [$MUS], lambda_W [$LAMBDAS], B_map $B_MAP, sigma0 [$SIGMAS]," \
     "budgets [$BUDGETS], oracle $ORACLE_BUDGET, methods $METHODS"
@@ -129,7 +141,7 @@ if has_stage solve; then
   for mu in $MUS; do
     say "solve: mu $mu on $TRAIN_SPLIT"
     # shellcheck disable=SC2046
-    dir=$(run_py -m optimizer.run_amortized solve --theta-u "$THETA_U" --split "$TRAIN_SPLIT" --mu "$mu" \
+    dir=$(run_py -m optimizer.run_amortized solve --theta-u "$THETA_U" --split "$TRAIN_SPLIT" --mu "$mu" --p "$P" \
           --budget "$B_MAP" --sigma0 "$SOLVE_SIGMA0" --tag "${TAG}_solve_mu${mu}" $(n_maps "${TRAIN_MAPS:-}") \
           $(into "solve_mu${mu}.txt") "${COMMON[@]}")
     echo "$dir" > "$OUT/solve_mu${mu}.txt"
@@ -218,6 +230,8 @@ if has_stage report; then
     echo "# Exp3: $TAG"
     echo
     echo "theta_U: \`${THETA_U:-see the model}\`; model: \`$MODEL\`; fine-tuning sigma0: $(cat "$OUT/sigma.txt" 2>/dev/null || echo "${SIGMAS%%[ ,]*}")"
+    echo
+    echo "Informed fraction p = $("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1] + "/model.json")).get("p", 1.0))' "$MODEL")"
     echo
     echo "Report: $dir/summary.md (figures anytime.png, gaps.png)"
   } > "$OUT/summary.md"

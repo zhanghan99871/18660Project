@@ -1,15 +1,17 @@
-# Partially Informed Swarm (Exp2-PI)
+# Partially Informed Swarm (Exp2-PI, Exp3-PI)
 
 In the partially informed setting only a fraction p of the agents know the
 goal (doc §4.5). The others never see the goal or its radius; they can only
 follow their neighbors through alignment and cohesion. Exp2-PI (doc §8.2)
 trains the fixed and adaptive rules at one p and tests every rule across p.
+Exp3-PI repeats Exp3 (amortized warm starts) at that p.
 
 `partially_informed.sh` runs the whole protocol at one training p:
 phase 1 (the 5-D fixed rule and its ablations), the fully informed (FI)
-controls, phase 2 (the 25-D adaptive rule) and the test sweep over p. It only
-calls the existing commands (`optimizer.run`, `optimizer.run_adaptive`) and
-`experiments.pi_evaluate`, so every run is an ordinary run folder.
+controls, phase 2 (the 25-D adaptive rule), the test sweep over p and Exp3
+at p. It only calls the existing commands (`optimizer.run`,
+`optimizer.run_adaptive`, `experiments.pi_evaluate` and `phase3.sh`), so
+every run is an ordinary run folder.
 
 Contents:
 1. Quick start
@@ -25,15 +27,15 @@ Contents:
 ## 1. Quick start
 
 Build the datasets first (`pi_train`, `pi_val`, `pi_test_id`, `pi_test_ood`,
-`exp2_train`, `val_id`) and keep `configs/frozen.yaml`, which holds the PI
-feature centering `mu_z_pi`:
+`exp2_train`, `val_id`, and for Exp3 the `exp3_*` splits) and keep
+`configs/frozen.yaml`, which holds the PI feature centering `mu_z_pi`:
 
 ```bash
 python -m experiments.build_datasets
 ```
 
 A smoke run (one seed, 60 evaluations per fixed rule, 120 s for the adaptive
-rule, tested at p = 1 and 0.2):
+rule, tested at p = 1 and 0.2, Exp3 with `phase3.sh --quick`):
 
 ```bash
 ./partially_informed.sh --quick
@@ -56,8 +58,20 @@ or add a stage to it, by passing its tag:
 TEST_PS="1 0.5 0.2 0.1 0.05" ./partially_informed.sh --stages test --tag pi0.2_20261130-120000
 ```
 
+Add Exp3 to an invocation made before the `exp3` stage existed, or run only
+Exp2-PI:
+
+```bash
+./partially_informed.sh --stages exp3 --tag pi0.2_20261130-120000
+```
+
+```bash
+./partially_informed.sh --stages pi,fi,adaptive,test
+```
+
 The script prints one line per run; the full output of every command goes to
-`results/partially_informed/<tag>.log`.
+`results/partially_informed/<tag>.log`. Draw the results with
+`python -m visualization.results --pi-tag <tag>` ([visualization.md](visualization.md)).
 
 ## 2. What the script runs
 
@@ -67,6 +81,7 @@ The script prints one line per run; the full output of every command goes to
 | `fi` | The same four masks at p = 1 on `exp2_train` (M = 32), validated on `val_id`: the FI controls of the ablation | 12 | 300 evaluations |
 | `adaptive` | Adaptive-25 at p on `pi_train`, CMA-ES on the hard simulator, warm-started from the best PI Fixed-5 rule | 3 start points | 900 s (B_run) |
 | `test` | Every rule above, the FI adaptive transfer baseline and the hand-tuned rule, tested at p ∈ {1, 0.5, 0.2, 0.1} on `pi_test_id` and `pi_test_ood` (50 episodes each); also at 2T for p ≤ 0.2 | one evaluation command | — |
+| `exp3` | Exp3 at p: θ_U^PI is the adaptive run with the best validation success-and-collision-free rate (ties: lower task loss); `phase3.sh --p <p>` from it: per-map solves on `exp3_train`, the model g(ψ), fine-tuning and the oracle on `exp3_test_interp` and `exp3_test_extrap`, every step at p | one `phase3.sh` invocation | as Exp3 (about 7 h; `EXP3_MVP=1` about 4 h) |
 
 How this follows the doc's Exp2-PI design:
 
@@ -85,6 +100,11 @@ How this follows the doc's Exp2-PI design:
   masks (the first n_I agents of a fixed per-episode order), so comparisons
   across p and across rules are paired. p ≤ 0.2 is also tested at 2T, to tell
   "cannot navigate" from "not enough time"; the main numbers stay at T.
+- **Exp3 at p.** The same Exp3 maps and episodes, at p: only the informed
+  agents see the goal in the solves, the fine-tuning, the oracle and the
+  evaluation episodes, and the features use μ_z^PI. θ_U is the Exp2-PI rule,
+  so the comparison of U-0, A-0 and the fine-tuned starts is the Exp3
+  question asked of a partially informed swarm. The horizon stays T.
 - **Not in the script.** The optional Adaptive-20 ablations, the 30-D variant
   with the informed flag as a feature, the largest-connected-component
   metric and the statistical tests.
@@ -97,8 +117,8 @@ Command-line flags:
 |---|---|
 | `--p` | Training informed fraction, in (0, 1) (default 0.2) |
 | `--tag` | Tag of this invocation; every run is tagged `<tag>_<stage>[_<mask>]`. Default `pi<p>_<timestamp>` |
-| `--stages` | Comma-separated subset of `pi,fi,adaptive,test` (default all) |
-| `--quick` | Smoke-run defaults: `SEEDS=0`, `STARTS=1`, `EVALS=60`, `P2_SECONDS=120`, `TEST_PS="1 0.2"` |
+| `--stages` | Comma-separated subset of `pi,fi,adaptive,test,exp3` (default all) |
+| `--quick` | Smoke-run defaults: `SEEDS=0`, `STARTS=1`, `EVALS=60`, `P2_SECONDS=120`, `TEST_PS="1 0.2"`, and `phase3.sh --quick` |
 
 Environment variables (defaults in brackets):
 
@@ -114,6 +134,8 @@ Environment variables (defaults in brackets):
 | `PI_TRAIN` [pi_train], `PI_VAL` [pi_val], `FI_TRAIN` [exp2_train], `FI_VAL` [val_id] | Training and validation splits |
 | `FI_ADAPTIVE_RUN` | The FI adaptive run used as transfer baseline. Default: the newest p = 1 run of the `P2_METHOD_P2_SIM` cell with the same safety weight; `none` skips it |
 | `HORIZON`, `DATA_DIR`, `DATA_CONFIG`, `RESULTS_ROOT` [results], `PYTHON` [.venv/bin/python] | Passed through to every command (`HORIZON` only for quick looks) |
+| `EXP3_TEST_SPLITS` [exp3_test_interp exp3_test_extrap], `EXP3_STAGES` [all], `EXP3_MVP` [0] | Exp3's test splits, a subset of `phase3.sh`'s stages, and `--mvp` (16 interpolation test maps) |
+| `TRAIN_SPLIT`, `VAL_SPLIT`, `TRAIN_MAPS`, `VAL_MAPS`, `TEST_MAPS`, `MUS`, `LAMBDAS`, `B_MAP`, `SOLVE_SIGMA0`, `SIGMAS`, `METHODS`, `BUDGETS`, `ORACLE_BUDGET` | `phase3.sh`'s own options, read from the environment ([optimizer_phase3.md](optimizer_phase3.md)) |
 
 The script is safe to edit while it runs: its body is one function that bash
 parses before starting.
@@ -153,6 +175,11 @@ folder apart from the Exp1 / Exp2 runs:
 results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_pi_<mask>/   phase 1 at p
 results/partially_informed/<tag>/optimizer/cmaes/<timestamp>_seed<S>_<tag>_fi_<mask>/   FI controls
 results/partially_informed/<tag>/optimizer_phase2/cmaes_hard/<timestamp>_seed<i>_start<i>_<tag>_adaptive/
+results/partially_informed/<tag>/b_F_star.txt        the warm start (best PI Fixed-5 run)
+results/partially_informed/<tag>/fi_adaptive.txt     the FI adaptive transfer baseline of the test stage
+results/partially_informed/<tag>/theta_U.txt         Exp3's theta_U (best adaptive run)
+results/partially_informed/<tag>/optimizer_phase3/   Exp3 at p: solves, models, finetune, oracle, report
+results/partially_informed/<tag>/experiments/<tag>_exp3/   phase3.sh's record: model.txt, finetune_*.txt, summary.md, log.txt
 results/partially_informed/<tag>.log                                                    output of every command
 ```
 
@@ -234,4 +261,4 @@ python -m pytest tests/optimizer/phase2/test_partially_informed.py
 | `test_phase1_safety_weight` | `optimizer.run --safety-weight` and the comparison's fairness check |
 | `test_pi_evaluate_sweep` | the rows of the sweep (2T only for p ≤ the threshold, both γ only for FI adaptive rules at p < 1), values equal direct evaluations, the summary order and files |
 | `test_ablation_gaps` | the PI and FI gaps |
-| `test_script_end_to_end` | the script on a 4-map split: run names and p, the warm start from the PI Fixed-5 run, the summary, the log, invalid p |
+| `test_script_end_to_end` | the script on a 4-map split: run names and p, the warm start from the PI Fixed-5 run, the summary, the log, invalid p; the `exp3` stage: θ_U^PI chosen on validation, `phase3.sh --p` inside the tag's folder, p recorded by the solves and the model, `TEST_SPLITS` kept from `phase3.sh` |

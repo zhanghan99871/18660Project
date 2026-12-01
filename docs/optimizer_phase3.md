@@ -223,7 +223,7 @@ python -m optimizer.run_amortized report --finetune <interp dir> <extrap dir> --
 
 | Subcommand | Main options (defaults) |
 |---|---|
-| `solve` | `--theta-u` (a run_adaptive folder, a file holding its path such as `theta_U.txt`, or `hand` for (0, b_hand)), `--split` (exp3_train), `--mu` (0.01), `--budget` (3200), `--sigma0` (0.2), `--popsize` |
+| `solve` | `--theta-u` (a run_adaptive folder, a file holding its path such as `theta_U.txt`, or `hand` for (0, b_hand)), `--split` (exp3_train), `--mu` (0.01), `--budget` (3200), `--sigma0` (0.2), `--popsize`, `--p` (1: the informed fraction; see below) |
 | `fit` | `--solves` (one folder per μ), `--val-split` (exp3_val), `--lambdas` (0.1,1,10,100), `--intercept` |
 | `finetune` | `--model`, `--split` (exp3_test_interp), `--methods` (all five), `--budgets` (0,200,800,3200), `--sigma0` (0.2), `--ft-mu` (0) |
 | `oracle` | `--model`, `--split`, `--budget` (6400 per start), `--sigma0` (0.2) |
@@ -243,6 +243,21 @@ So a long solve can be resumed after an interruption, or split across
 processes or machines (`--maps 0-47` and `--maps 48-95 --into <the same
 folder>`).
 
+**Partially informed (Exp3-PI).** `solve --p 0.2` runs the whole pipeline at
+informed fraction p:
+
+- only the episodes' informed agents see the goal (the same nested informed
+  sets as Exp2-PI), on the solves, the validation, the fine-tuning, the oracle
+  and the evaluation episodes;
+- the adaptive features use the frozen PI centering μ_z^PI;
+- `fit`, `finetune` and `oracle` take p from the solves and the model
+  (`model.json` records it), so the steps cannot disagree;
+- θ_U must be a rule trained at the same p (Exp2-PI's θ_U); `solve` refuses
+  another (`hand` is accepted).
+
+`partially_informed.sh --stages exp3` runs this for you
+([partially_informed.md](partially_informed.md)).
+
 ## 10. `phase3.sh`
 
 ```bash
@@ -256,6 +271,9 @@ folder>`).
 ```bash
 ./phase3.sh --quick --exp2-tag exp2_main
 ```
+
+`--p P` runs every stage at informed fraction P (default 1), with `THETA_U` a
+rule trained at P; `partially_informed.sh` calls it that way.
 
 | Stage | What | Default time |
 |---|---|---|
@@ -304,7 +322,7 @@ about 45 s.
 | File | Covers |
 |---|---|
 | `test_amortized.py` | maps, roles and descriptors (and the error for a split without roles); the proximal term's value and gradient; local search: start evaluated first, budget 0, monotone best, and smaller runs as exact prefixes; ridge: exact recovery, the D-weighted solution against brute force, the intercept, the constant descriptor, clipping, save / load; fine-tuning rows; the oracle's start choice; budget to target, gaps, break-even, quantiles |
-| `test_run_amortized.py` | the CLI end to end: solve outputs, `--into` resume and refusal, map selection; θ_U from a run folder or a `theta_U.txt`; λ_W chosen on validation and its value reproduced; fine-tuning, oracle and report values; `select`; `phase3.sh` with two μ and two σ₀, resuming, and its errors |
+| `test_run_amortized.py` | the CLI end to end: solve outputs, `--into` resume and refusal, map selection; θ_U from a run folder or a `theta_U.txt`; λ_W chosen on validation and its value reproduced; fine-tuning, oracle and report values; `select`; the pipeline at p = 0.5 (values at p, p carried by the model, the θ_U check); `phase3.sh` with two μ and two σ₀, resuming, and its errors |
 
 ## 13. Not in this phase
 
