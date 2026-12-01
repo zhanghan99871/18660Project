@@ -8,7 +8,14 @@ venv/
 
 # Generated data and experiment outputs (regenerated deterministically from configs)
 data/
-results/
+results/*
+!results/analysis/
+!results/analysis/**
+
+!results/figures/
+results/figures/**
+!results/figures/**/
+!results/figures/**/*.png
 
 # OS / editor
 .DS_Store

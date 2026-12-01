@@ -1,0 +1,877 @@
+{
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|exp1_train|400": {
+  "task_loss": 0.20898252303778234,
+  "success_and_collision_free": 0.75,
+  "success_rate": 1.0,
+  "collision_free_rate": 0.75,
+  "arrival": 1.0
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_id|400": {
+  "task_loss": 0.3459785526971204,
+  "success_and_collision_free": 0.57,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.65,
+  "arrival": 0.9610000047087669
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_ood|400": {
+  "task_loss": 0.8398882383593107,
+  "success_and_collision_free": 0.37,
+  "success_rate": 0.58,
+  "collision_free_rate": 0.45,
+  "arrival": 0.7556666764989495
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.3142809550277523,
+  "success_and_collision_free": 0.7,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.72,
+  "arrival": 0.9770000004768371
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.2522201643433434,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.56,
+  "arrival": 0.944799998998642
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.16224640942088858,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9485999983549118
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.24676026890291325,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.94,
+  "collision_free_rate": 0.84,
+  "arrival": 0.9640000000596046
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.43231127366231425,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.48,
+  "arrival": 0.9407999956607819
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113802-042029_seed0_exp1_main|cmaes|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.42566100353171926,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.28,
+  "arrival": 0.9309999960660934
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|exp1_train|400": {
+  "task_loss": 0.21375372821329172,
+  "success_and_collision_free": 0.8125,
+  "success_rate": 1.0,
+  "collision_free_rate": 0.8125,
+  "arrival": 1.0
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/bo/20261130-113542-901135_seed0_exp1_main|bo|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|exp1_train|400": {
+  "task_loss": 0.25683928625862307,
+  "success_and_collision_free": 0.5,
+  "success_rate": 1.0,
+  "collision_free_rate": 0.5,
+  "arrival": 1.0
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_id|400": {
+  "task_loss": 0.5821645833401062,
+  "success_and_collision_free": 0.45,
+  "success_rate": 0.89,
+  "collision_free_rate": 0.47,
+  "arrival": 0.9640000048279762
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_ood|400": {
+  "task_loss": 1.969196041348165,
+  "success_and_collision_free": 0.35,
+  "success_rate": 0.62,
+  "collision_free_rate": 0.39,
+  "arrival": 0.8003333432972431
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.5228642940585071,
+  "success_and_collision_free": 0.52,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.52,
+  "arrival": 0.9760000005364418
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.5208839509926476,
+  "success_and_collision_free": 0.36,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.36,
+  "arrival": 0.9463999980688095
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.24966815621351354,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.42,
+  "arrival": 0.9519999980926513
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.3163299480957596,
+  "success_and_collision_free": 0.74,
+  "success_rate": 0.94,
+  "collision_free_rate": 0.8,
+  "arrival": 0.9650000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.73482651315531,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.38,
+  "arrival": 0.9419999980926513
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/diffevo/20261130-113807-093383_seed0_exp1_main|diffevo|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.7007390264073003,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.86,
+  "collision_free_rate": 0.26,
+  "arrival": 0.9299999952316285
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|exp1_train|400": {
+  "task_loss": 0.24456499346820282,
+  "success_and_collision_free": 0.875,
+  "success_rate": 1.0,
+  "collision_free_rate": 0.875,
+  "arrival": 0.9979166686534882
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_id|400": {
+  "task_loss": 0.3186885496933828,
+  "success_and_collision_free": 0.63,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.69,
+  "arrival": 0.9586666724085808
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_ood|400": {
+  "task_loss": 0.9180227317358426,
+  "success_and_collision_free": 0.39,
+  "success_rate": 0.59,
+  "collision_free_rate": 0.51,
+  "arrival": 0.7266666743159295
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.29977815865362056,
+  "success_and_collision_free": 0.74,
+  "success_rate": 0.94,
+  "collision_free_rate": 0.76,
+  "arrival": 0.9720000012218952
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.266567263032765,
+  "success_and_collision_free": 0.58,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.64,
+  "arrival": 0.9363999986648559
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.1768175696213417,
+  "success_and_collision_free": 0.6,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.66,
+  "arrival": 0.9303999972343445
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.28506575316080157,
+  "success_and_collision_free": 0.82,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9480000007152557
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.42424278983013947,
+  "success_and_collision_free": 0.46,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.52,
+  "arrival": 0.9347999966144562
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/random/20261130-113537-858763_seed0_exp1_main|random|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.3955168410159402,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.86,
+  "collision_free_rate": 0.26,
+  "arrival": 0.9259999948740005
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|exp1_train|400": {
+  "task_loss": 0.3064943566134076,
+  "success_and_collision_free": 0.5,
+  "success_rate": 0.6875,
+  "collision_free_rate": 0.625,
+  "arrival": 0.9500000290572643
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_id|400": {
+  "task_loss": 0.6637233407160368,
+  "success_and_collision_free": 0.46,
+  "success_rate": 0.55,
+  "collision_free_rate": 0.63,
+  "arrival": 0.9066666948795319
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_ood|400": {
+  "task_loss": 3.521280343505097,
+  "success_and_collision_free": 0.32,
+  "success_rate": 0.42,
+  "collision_free_rate": 0.38,
+  "arrival": 0.7443333575502038
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.3911443405008059,
+  "success_and_collision_free": 0.36,
+  "success_rate": 0.42,
+  "collision_free_rate": 0.72,
+  "arrival": 0.8780000126361847
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.9864697026142051,
+  "success_and_collision_free": 0.48,
+  "success_rate": 0.7,
+  "collision_free_rate": 0.48,
+  "arrival": 0.9147999912500382
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.45374986870042344,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.76,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9095999974012375
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.3640705295785371,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.42,
+  "collision_free_rate": 0.78,
+  "arrival": 0.8400000047683716
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.6503198907187259,
+  "success_and_collision_free": 0.4,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.4,
+  "arrival": 0.937599993944168
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer/cmaes/20261130-113811-847768_seed0_exp1_main_no_alignment_cohesion|cmaes_no_alignment_cohesion|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.6263110757542019,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.86,
+  "collision_free_rate": 0.26,
+  "arrival": 0.9275999927520752
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|exp2_train|400": {
+  "task_loss": 0.2652851507570562,
+  "success_and_collision_free": 0.59375,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.625,
+  "arrival": 0.9166666730307043
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_id|400": {
+  "task_loss": 0.22853533857206454,
+  "success_and_collision_free": 0.63,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9613333389163017
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_ood|400": {
+  "task_loss": 0.5354313581097756,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.62,
+  "collision_free_rate": 0.47,
+  "arrival": 0.7100000048428774
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2239088675387973,
+  "success_and_collision_free": 0.7,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.7,
+  "arrival": 0.977999999821186
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20867506690438162,
+  "success_and_collision_free": 0.64,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.66,
+  "arrival": 0.9383999991416931
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15458287157037917,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9431999978423119
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.20536588271209463,
+  "success_and_collision_free": 0.86,
+  "success_rate": 0.94,
+  "collision_free_rate": 0.92,
+  "arrival": 0.9639999997615815
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.28130947043181237,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.46,
+  "arrival": 0.9411999988555908
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_continuation/20261130-121349-485512_seed1_start1_exp2_main_matrix|cmaes_continuation|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.24264060149705358,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.86,
+  "collision_free_rate": 0.3,
+  "arrival": 0.9289999943971634
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|exp2_train|400": {
+  "task_loss": 0.2721089360971833,
+  "success_and_collision_free": 0.625,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.71875,
+  "arrival": 0.9052083375863731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_id|400": {
+  "task_loss": 0.25072361814919353,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.85,
+  "arrival": 0.9590000054240226
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_ood|400": {
+  "task_loss": 0.608806260854324,
+  "success_and_collision_free": 0.41,
+  "success_rate": 0.58,
+  "collision_free_rate": 0.58,
+  "arrival": 0.7220000083744526
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.23676533864070204,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.8,
+  "arrival": 0.9750000002980233
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.19904102260950546,
+  "success_and_collision_free": 0.6,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9363999980688095
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.14958617210659353,
+  "success_and_collision_free": 0.7,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.74,
+  "arrival": 0.9445999974012375
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.2235084727226587,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.96,
+  "arrival": 0.961000000834465
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.2960273723644809,
+  "success_and_collision_free": 0.46,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.54,
+  "arrival": 0.9415999960899353
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_fixed_soft/20261130-115843-979214_seed1_start1_exp2_main_matrix|cmaes_fixed_soft|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2767142187646632,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.36,
+  "arrival": 0.9267999947071075
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|exp2_train|400": {
+  "task_loss": 0.2735778530745897,
+  "success_and_collision_free": 0.71875,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.8125,
+  "arrival": 0.9052083375863731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/cmaes_hard/20261130-114144-749236_seed1_start1_exp2_main_matrix|cmaes_hard|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|exp2_train|400": {
+  "task_loss": 0.277054760976856,
+  "success_and_collision_free": 0.6875,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.71875,
+  "arrival": 0.9020833377726376
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_id|400": {
+  "task_loss": 0.2639478236123649,
+  "success_and_collision_free": 0.77,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.87,
+  "arrival": 0.9590000054240226
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_ood|400": {
+  "task_loss": 0.6095357975557565,
+  "success_and_collision_free": 0.45,
+  "success_rate": 0.58,
+  "collision_free_rate": 0.6,
+  "arrival": 0.731000009290874
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.25217228286684695,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.8,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20118411897664676,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.74,
+  "arrival": 0.9399999976158142
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.149557935623407,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.66,
+  "arrival": 0.946399997472763
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.22532114914541612,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.96,
+  "arrival": 0.9630000013113021
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.31329824746459595,
+  "success_and_collision_free": 0.48,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.54,
+  "arrival": 0.9403999972343445
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|lbfgsb_continuation|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2886279486981821,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.3,
+  "arrival": 0.9275999927520752
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|exp2_train|400": {
+  "task_loss": 0.2735778530745897,
+  "success_and_collision_free": 0.71875,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.8125,
+  "arrival": 0.9052083375863731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_fixed_soft/20261130-115658-202864_seed1_start1_exp2_main_matrix|lbfgsb_fixed_soft|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|exp2_train|400": {
+  "task_loss": 0.2735778530745897,
+  "success_and_collision_free": 0.71875,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.8125,
+  "arrival": 0.9052083375863731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_hard/20261130-115650-113166_seed1_start1_exp2_main_matrix|lbfgsb_hard|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|exp2_train|400": {
+  "task_loss": 0.2735778530745897,
+  "success_and_collision_free": 0.71875,
+  "success_rate": 0.8125,
+  "collision_free_rate": 0.8125,
+  "arrival": 0.9052083375863731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation_time/20261130-122854-750817_seed1_start1_exp2_main_time|lbfgsb_continuation_time|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|exp2_train_single_bottleneck|400": {
+  "task_loss": 0.3371106482509788,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.40625,
+  "arrival": 0.7250000312924385
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_id|400": {
+  "task_loss": 0.24791923806860436,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.88,
+  "arrival": 0.9580000054836273
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_ood|400": {
+  "task_loss": 0.6319634429702317,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.57,
+  "collision_free_rate": 0.52,
+  "arrival": 0.723666677288711
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.2516139848568418,
+  "success_and_collision_free": 0.8,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.84,
+  "arrival": 0.975
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.20386243505552298,
+  "success_and_collision_free": 0.76,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.82,
+  "arrival": 0.9403999990224838
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.15329442894956438,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9457999968528747
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.23353285992428213,
+  "success_and_collision_free": 0.88,
+  "success_rate": 0.92,
+  "collision_free_rate": 0.94,
+  "arrival": 0.9600000005960464
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.3093194583040837,
+  "success_and_collision_free": 0.54,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9419999969005585
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-122920-389475_seed1_start1_exp2_main_h3|lbfgsb_continuation_h3|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.2827541601636847,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.34,
+  "arrival": 0.9273999953269958
+ },
+ "configs/frozen.yaml|hand_tuned|test_id|400": {
+  "task_loss": 0.4035367760247566,
+  "success_and_collision_free": 0.43,
+  "success_rate": 0.86,
+  "collision_free_rate": 0.46,
+  "arrival": 0.9640000060200691
+ },
+ "configs/frozen.yaml|hand_tuned|test_ood|400": {
+  "task_loss": 2.0897539888788796,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.61,
+  "collision_free_rate": 0.35,
+  "arrival": 0.8170000132918358
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n20_fixed_area|400": {
+  "task_loss": 0.32910690966685435,
+  "success_and_collision_free": 0.5,
+  "success_rate": 0.96,
+  "collision_free_rate": 0.5,
+  "arrival": 0.9789999991655349
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n50_fixed_area|400": {
+  "task_loss": 0.4252576478162039,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.44,
+  "arrival": 0.9535999977588654
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n100_fixed_area|400": {
+  "task_loss": 0.3733358691710362,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.42,
+  "arrival": 0.9587999981641769
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n20_fixed_density|327": {
+  "task_loss": 0.26342867166714096,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.94,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9669999998807907
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n50_fixed_density|516": {
+  "task_loss": 0.4617516666998084,
+  "success_and_collision_free": 0.32,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.32,
+  "arrival": 0.949599996805191
+ },
+ "configs/frozen.yaml|hand_tuned|test_scale_n100_fixed_density|730": {
+  "task_loss": 0.4204993458543801,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.26,
+  "arrival": 0.9381999939680099
+ }
+}

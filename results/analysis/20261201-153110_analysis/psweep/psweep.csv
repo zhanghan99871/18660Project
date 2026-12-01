@@ -1,0 +1,673 @@
+type,p,split,run,source,success_rate,success_and_collision_free
+Fixed-5,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133924-260862_seed0_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.56,0.44
+Fixed-5,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133924-260862_seed0_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.34,0.28
+Fixed-5,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133930-899573_seed1_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.34,0.28
+Fixed-5,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133930-899573_seed1_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.3,0.26
+Fixed-5,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133937-440447_seed2_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.24,0.24
+Fixed-5,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133937-440447_seed2_pi0.1_20261130-133923_pi_full,pi0.1_20261130-133923,0.2,0.18
+"Fixed-4, no alignment",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133943-943320_seed0_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no alignment",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133943-943320_seed0_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no alignment",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133950-884428_seed1_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no alignment",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133950-884428_seed1_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no alignment",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133957-813277_seed2_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no alignment",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133957-813277_seed2_pi0.1_20261130-133923_pi_no_alignment,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134004-724864_seed0_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134004-724864_seed0_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134011-651023_seed1_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134011-651023_seed1_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134018-524287_seed2_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+"Fixed-4, no cohesion",0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134018-524287_seed2_pi0.1_20261130-133923_pi_no_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134025-398558_seed0_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134025-398558_seed0_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134032-522402_seed1_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134032-522402_seed1_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134039-640915_seed2_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134039-640915_seed2_pi0.1_20261130-133923_pi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134046-786944_seed0_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.9,0.56
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134046-786944_seed0_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.52,0.4
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134053-309089_seed1_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.9,0.78
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134053-309089_seed1_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.52,0.44
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134059-854160_seed2_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.88,0.66
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134059-854160_seed2_pi0.1_20261130-133923_fi_full,pi0.1_20261130-133923,0.52,0.38
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134106-321624_seed0_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.32,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134106-321624_seed0_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.28,0.26
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134113-223441_seed1_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.16,0.16
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134113-223441_seed1_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.12,0.12
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134120-182149_seed2_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.26,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134120-182149_seed2_pi0.1_20261130-133923_fi_no_alignment,pi0.1_20261130-133923,0.22,0.22
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134127-089833_seed0_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134127-089833_seed0_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134134-060476_seed1_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134134-060476_seed1_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134140-974879_seed2_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.9,0.66
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134140-974879_seed2_pi0.1_20261130-133923_fi_no_cohesion,pi0.1_20261130-133923,0.52,0.44
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134147-975311_seed0_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.28,0.28
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134147-975311_seed0_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.24,0.24
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134155-174844_seed1_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134155-174844_seed1_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.0,0.0
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134202-289482_seed2_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.24,0.24
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134202-289482_seed2_pi0.1_20261130-133923_fi_no_alignment_cohesion,pi0.1_20261130-133923,0.26,0.26
+Adaptive-25,0.1,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer_phase2/cmaes_hard/20261130-134209-395145_seed1_start1_pi0.1_20261130-133923_adaptive,pi0.1_20261130-133923,0.54,0.5
+Adaptive-25,0.1,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer_phase2/cmaes_hard/20261130-134209-395145_seed1_start1_pi0.1_20261130-133923_adaptive,pi0.1_20261130-133923,0.36,0.32
+Fixed-5,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132046-137552_seed0_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.6,0.42
+Fixed-5,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132046-137552_seed0_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.4,0.34
+Fixed-5,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132052-744152_seed1_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.6,0.52
+Fixed-5,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132052-744152_seed1_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.36,0.3
+Fixed-5,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132059-301891_seed2_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.6,0.48
+Fixed-5,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132059-301891_seed2_pi0.2_20261130-132045_pi_full,pi0.2_20261130-132045,0.34,0.3
+"Fixed-4, no alignment",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132105-855893_seed0_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.02,0.02
+"Fixed-4, no alignment",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132105-855893_seed0_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.04,0.04
+"Fixed-4, no alignment",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132112-918651_seed1_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.08,0.08
+"Fixed-4, no alignment",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132112-918651_seed1_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.04,0.04
+"Fixed-4, no alignment",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132119-887028_seed2_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.04,0.02
+"Fixed-4, no alignment",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132119-887028_seed2_pi0.2_20261130-132045_pi_no_alignment,pi0.2_20261130-132045,0.06,0.06
+"Fixed-4, no cohesion",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132126-873088_seed0_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+"Fixed-4, no cohesion",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132126-873088_seed0_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+"Fixed-4, no cohesion",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132133-828134_seed1_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+"Fixed-4, no cohesion",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132133-828134_seed1_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+"Fixed-4, no cohesion",0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132140-778269_seed2_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+"Fixed-4, no cohesion",0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132140-778269_seed2_pi0.2_20261130-132045_pi_no_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132147-750720_seed0_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132147-750720_seed0_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132154-814988_seed1_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132154-814988_seed1_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132201-889433_seed2_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132201-889433_seed2_pi0.2_20261130-132045_pi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132209-013395_seed0_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.9,0.56
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132209-013395_seed0_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.52,0.4
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132215-575048_seed1_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.9,0.78
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132215-575048_seed1_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.52,0.44
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132222-039159_seed2_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.88,0.66
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132222-039159_seed2_pi0.2_20261130-132045_fi_full,pi0.2_20261130-132045,0.52,0.38
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132228-517541_seed0_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.32,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132228-517541_seed0_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.28,0.26
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132235-426569_seed1_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.16,0.16
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132235-426569_seed1_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.12,0.12
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132242-302478_seed2_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.26,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132242-302478_seed2_pi0.2_20261130-132045_fi_no_alignment,pi0.2_20261130-132045,0.22,0.22
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132249-292685_seed0_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132249-292685_seed0_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132256-183489_seed1_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132256-183489_seed1_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132303-179751_seed2_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.9,0.66
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132303-179751_seed2_pi0.2_20261130-132045_fi_no_cohesion,pi0.2_20261130-132045,0.52,0.44
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132310-073259_seed0_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.28,0.28
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132310-073259_seed0_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.24,0.24
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132317-147967_seed1_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132317-147967_seed1_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.0,0.0
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132324-139278_seed2_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.24,0.24
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132324-139278_seed2_pi0.2_20261130-132045_fi_no_alignment_cohesion,pi0.2_20261130-132045,0.26,0.26
+Adaptive-25,0.2,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer_phase2/cmaes_hard/20261130-132331-257492_seed1_start1_pi0.2_20261130-132045_adaptive,pi0.2_20261130-132045,0.62,0.46
+Adaptive-25,0.2,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer_phase2/cmaes_hard/20261130-132331-257492_seed1_start1_pi0.2_20261130-132045_adaptive,pi0.2_20261130-132045,0.36,0.3
+Fixed-5,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130207-863246_seed0_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.56,0.44
+Fixed-5,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130207-863246_seed0_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.46,0.38
+Fixed-5,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130214-432013_seed1_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.84,0.56
+Fixed-5,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130214-432013_seed1_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.5,0.38
+Fixed-5,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130220-923211_seed2_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.82,0.48
+Fixed-5,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130220-923211_seed2_pi0.5_20261130-130206_pi_full,pi0.5_20261130-130206,0.56,0.36
+"Fixed-4, no alignment",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130227-726414_seed0_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.32,0.3
+"Fixed-4, no alignment",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130227-726414_seed0_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.26,0.26
+"Fixed-4, no alignment",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130234-921420_seed1_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.36,0.3
+"Fixed-4, no alignment",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130234-921420_seed1_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.28,0.24
+"Fixed-4, no alignment",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130241-892779_seed2_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.34,0.34
+"Fixed-4, no alignment",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130241-892779_seed2_pi0.5_20261130-130206_pi_no_alignment,pi0.5_20261130-130206,0.24,0.2
+"Fixed-4, no cohesion",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130248-836254_seed0_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.06,0.06
+"Fixed-4, no cohesion",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130248-836254_seed0_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.08,0.06
+"Fixed-4, no cohesion",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130255-765996_seed1_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.06,0.06
+"Fixed-4, no cohesion",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130255-765996_seed1_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.1,0.08
+"Fixed-4, no cohesion",0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130302-626432_seed2_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.06,0.06
+"Fixed-4, no cohesion",0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130302-626432_seed2_pi0.5_20261130-130206_pi_no_cohesion,pi0.5_20261130-130206,0.08,0.06
+Fixed-3,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130309-515419_seed0_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130309-515419_seed0_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130316-568520_seed1_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130316-568520_seed1_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130323-638563_seed2_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130323-638563_seed2_pi0.5_20261130-130206_pi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130330-720185_seed0_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.9,0.56
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130330-720185_seed0_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.52,0.4
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130337-217397_seed1_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.9,0.78
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130337-217397_seed1_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.52,0.44
+Fixed-5,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130343-752491_seed2_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.88,0.66
+Fixed-5,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130343-752491_seed2_pi0.5_20261130-130206_fi_full,pi0.5_20261130-130206,0.52,0.38
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130350-224671_seed0_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.32,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130350-224671_seed0_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.28,0.26
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130357-193792_seed1_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.16,0.16
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130357-193792_seed1_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.12,0.12
+"Fixed-4, no alignment",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130404-090298_seed2_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.26,0.26
+"Fixed-4, no alignment",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130404-090298_seed2_pi0.5_20261130-130206_fi_no_alignment,pi0.5_20261130-130206,0.22,0.22
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130411-065229_seed0_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130411-065229_seed0_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130417-991038_seed1_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.9,0.62
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130417-991038_seed1_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.52,0.42
+"Fixed-4, no cohesion",1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130424-885313_seed2_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.9,0.66
+"Fixed-4, no cohesion",1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130424-885313_seed2_pi0.5_20261130-130206_fi_no_cohesion,pi0.5_20261130-130206,0.52,0.44
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130431-773729_seed0_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.28,0.28
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130431-773729_seed0_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.24,0.24
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130438-849652_seed1_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130438-849652_seed1_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.0,0.0
+Fixed-3,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130445-835161_seed2_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.24,0.24
+Fixed-3,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130445-835161_seed2_pi0.5_20261130-130206_fi_no_alignment_cohesion,pi0.5_20261130-130206,0.26,0.26
+Adaptive-25,0.5,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer_phase2/cmaes_hard/20261130-130453-005483_seed1_start1_pi0.5_20261130-130206_adaptive,pi0.5_20261130-130206,0.82,0.56
+Adaptive-25,0.5,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer_phase2/cmaes_hard/20261130-130453-005483_seed1_start1_pi0.5_20261130-130206_adaptive,pi0.5_20261130-130206,0.54,0.4
+Adaptive-25,1.0,pi_test_id,/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix,fi_adaptive,0.9,0.68
+Adaptive-25,1.0,pi_test_ood,/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix,fi_adaptive,0.52,0.42
+hand-tuned,0.1,pi_test_id,configs/frozen.yaml,configs/frozen.yaml,0.0,0.0
+hand-tuned,0.1,pi_test_ood,configs/frozen.yaml,configs/frozen.yaml,0.0,0.0
+hand-tuned,0.2,pi_test_id,configs/frozen.yaml,configs/frozen.yaml,0.02,0.02
+hand-tuned,0.2,pi_test_ood,configs/frozen.yaml,configs/frozen.yaml,0.02,0.02
+hand-tuned,0.5,pi_test_id,configs/frozen.yaml,configs/frozen.yaml,0.22,0.22
+hand-tuned,0.5,pi_test_ood,configs/frozen.yaml,configs/frozen.yaml,0.12,0.12
+hand-tuned,1.0,pi_test_id,configs/frozen.yaml,configs/frozen.yaml,0.9,0.44
+hand-tuned,1.0,pi_test_ood,configs/frozen.yaml,configs/frozen.yaml,0.54,0.34
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,1.0,1.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.0625,0.0625
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.8125,0.5625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.9375,0.5625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.1875,0.1875
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.625,0.625
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.375,0.25
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.1875,0.0625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.5,0.375
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.25,0.25
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.4375,0.4375
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.3125,0.1875
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0625,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.1875,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 0,pi0.1_20261130-133923,0.375,0.125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.5,0.3125
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.375,0.3125
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.125,0.125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 1,pi0.1_20261130-133923,0.5625,0.3125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.75,0.6875
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.9375,0.875
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,0.9375,0.3125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 2,pi0.1_20261130-133923,1.0,0.5
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,1.0,1.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.75,0.75
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.8125,0.5
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 3,pi0.1_20261130-133923,0.9375,0.6875
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.3125,0.3125
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.375,0.375
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.4375,0.3125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 4,pi0.1_20261130-133923,0.0625,0.0625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.25,0.25
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.3125,0.25
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.375,0.25
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 5,pi0.1_20261130-133923,0.625,0.3125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0625,0.0625
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.0625,0.0625
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.4375,0.25
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 6,pi0.1_20261130-133923,0.875,0.3125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 7,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 8,pi0.1_20261130-133923,0.125,0.0625
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 8,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 8,pi0.1_20261130-133923,0.5,0.0625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 8,pi0.1_20261130-133923,0.5,0.1875
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 9,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 9,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 9,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 9,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 10,pi0.1_20261130-133923,0.125,0.125
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 10,pi0.1_20261130-133923,0.0625,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 10,pi0.1_20261130-133923,0.75,0.4375
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 10,pi0.1_20261130-133923,0.5625,0.3125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 11,pi0.1_20261130-133923,0.4375,0.25
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 11,pi0.1_20261130-133923,0.4375,0.375
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 11,pi0.1_20261130-133923,0.375,0.3125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 11,pi0.1_20261130-133923,0.125,0.0625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 12,pi0.1_20261130-133923,0.8125,0.75
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 12,pi0.1_20261130-133923,0.875,0.8125
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 12,pi0.1_20261130-133923,0.5,0.3125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 12,pi0.1_20261130-133923,0.6875,0.5625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 13,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 13,pi0.1_20261130-133923,0.125,0.0625
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 13,pi0.1_20261130-133923,0.5,0.3125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 13,pi0.1_20261130-133923,0.375,0.375
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 14,pi0.1_20261130-133923,0.5625,0.5625
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 14,pi0.1_20261130-133923,0.375,0.375
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 14,pi0.1_20261130-133923,0.75,0.1875
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 14,pi0.1_20261130-133923,0.375,0.3125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 15,pi0.1_20261130-133923,0.0625,0.0625
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 15,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 15,pi0.1_20261130-133923,0.5625,0.0625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 15,pi0.1_20261130-133923,0.5625,0.25
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 16,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 16,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 16,pi0.1_20261130-133923,0.5,0.0625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 16,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 17,pi0.1_20261130-133923,0.0,0.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 17,pi0.1_20261130-133923,0.0,0.0
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 17,pi0.1_20261130-133923,0.0,0.0
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 17,pi0.1_20261130-133923,0.0,0.0
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 18,pi0.1_20261130-133923,1.0,1.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 18,pi0.1_20261130-133923,1.0,0.9375
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 18,pi0.1_20261130-133923,0.8125,0.75
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 18,pi0.1_20261130-133923,0.875,0.6875
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 19,pi0.1_20261130-133923,0.25,0.1875
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 19,pi0.1_20261130-133923,0.125,0.125
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 19,pi0.1_20261130-133923,0.375,0.125
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 19,pi0.1_20261130-133923,0.5,0.125
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 20,pi0.1_20261130-133923,0.6875,0.5625
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 20,pi0.1_20261130-133923,0.6875,0.625
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 20,pi0.1_20261130-133923,0.875,0.625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 20,pi0.1_20261130-133923,0.6875,0.5625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 21,pi0.1_20261130-133923,1.0,1.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 21,pi0.1_20261130-133923,0.8125,0.8125
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 21,pi0.1_20261130-133923,0.9375,0.75
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 21,pi0.1_20261130-133923,0.75,0.6875
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 22,pi0.1_20261130-133923,1.0,0.875
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 22,pi0.1_20261130-133923,0.8125,0.75
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 22,pi0.1_20261130-133923,0.875,0.5
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 22,pi0.1_20261130-133923,0.75,0.625
+U-0: theta_U,0.1,exp3,pi0.1_20261130-133923 map 23,pi0.1_20261130-133923,1.0,1.0
+A-0: g(psi),0.1,exp3,pi0.1_20261130-133923 map 23,pi0.1_20261130-133923,1.0,0.875
+FT-U @ 3200,0.1,exp3,pi0.1_20261130-133923 map 23,pi0.1_20261130-133923,0.875,0.625
+FT-A @ 3200,0.1,exp3,pi0.1_20261130-133923 map 23,pi0.1_20261130-133923,0.9375,0.375
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.1875,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,0.8125,0.75
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,0.5625,0.5625
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,0.9375,0.8125
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,1.0,0.8125
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,1.0,0.8125
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.75,0.6875
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.875,0.625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.8125,0.5625
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.9375,0.625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.9375,0.9375
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.8125,0.5625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.0625,0.0625
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.0625,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.4375,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.1875,0.125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.375,0.0625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 0,pi0.2_20261130-132045,0.375,0.125
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,1.0,0.9375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,1.0,0.75
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,0.625,0.25
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 1,pi0.2_20261130-132045,1.0,0.5
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,0.8125,0.8125
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,0.8125,0.8125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,1.0,0.625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 2,pi0.2_20261130-132045,1.0,0.75
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.6875,0.6875
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.875,0.875
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,1.0,0.8125
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 3,pi0.2_20261130-132045,0.8125,0.5625
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.9375,0.75
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.9375,0.9375
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.75,0.25
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 4,pi0.2_20261130-132045,0.8125,0.4375
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.75,0.4375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,1.0,0.8125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.4375,0.1875
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 5,pi0.2_20261130-132045,0.9375,0.6875
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.625,0.5625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.75,0.625
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.8125,0.5625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 6,pi0.2_20261130-132045,0.6875,0.5
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0625,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0625,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.125,0.0625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 7,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 8,pi0.2_20261130-132045,0.25,0.0625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 8,pi0.2_20261130-132045,0.3125,0.125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 8,pi0.2_20261130-132045,0.625,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 8,pi0.2_20261130-132045,0.8125,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 9,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 9,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 9,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 9,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 10,pi0.2_20261130-132045,0.6875,0.4375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 10,pi0.2_20261130-132045,0.5625,0.5
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 10,pi0.2_20261130-132045,0.8125,0.375
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 10,pi0.2_20261130-132045,0.8125,0.3125
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 11,pi0.2_20261130-132045,0.875,0.4375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 11,pi0.2_20261130-132045,0.9375,0.5
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 11,pi0.2_20261130-132045,0.375,0.25
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 11,pi0.2_20261130-132045,0.0625,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 12,pi0.2_20261130-132045,0.8125,0.8125
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 12,pi0.2_20261130-132045,0.8125,0.8125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 12,pi0.2_20261130-132045,0.8125,0.6875
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 12,pi0.2_20261130-132045,0.75,0.5625
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 13,pi0.2_20261130-132045,0.875,0.4375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 13,pi0.2_20261130-132045,1.0,0.6875
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 13,pi0.2_20261130-132045,0.6875,0.4375
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 13,pi0.2_20261130-132045,0.5625,0.3125
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 14,pi0.2_20261130-132045,0.8125,0.75
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 14,pi0.2_20261130-132045,0.8125,0.625
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 14,pi0.2_20261130-132045,1.0,0.3125
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 14,pi0.2_20261130-132045,1.0,0.375
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 15,pi0.2_20261130-132045,0.4375,0.0625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 15,pi0.2_20261130-132045,0.125,0.125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 15,pi0.2_20261130-132045,0.4375,0.3125
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 15,pi0.2_20261130-132045,0.25,0.25
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 16,pi0.2_20261130-132045,0.25,0.0625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 16,pi0.2_20261130-132045,0.25,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 16,pi0.2_20261130-132045,0.625,0.0625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 16,pi0.2_20261130-132045,0.75,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 17,pi0.2_20261130-132045,0.0,0.0
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 17,pi0.2_20261130-132045,0.0,0.0
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 17,pi0.2_20261130-132045,0.0,0.0
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 17,pi0.2_20261130-132045,0.0,0.0
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 18,pi0.2_20261130-132045,0.5,0.5
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 18,pi0.2_20261130-132045,0.4375,0.4375
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 18,pi0.2_20261130-132045,0.75,0.6875
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 18,pi0.2_20261130-132045,0.875,0.75
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 19,pi0.2_20261130-132045,0.4375,0.375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 19,pi0.2_20261130-132045,0.25,0.125
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 19,pi0.2_20261130-132045,0.875,0.1875
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 19,pi0.2_20261130-132045,0.875,0.3125
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 20,pi0.2_20261130-132045,0.5625,0.125
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 20,pi0.2_20261130-132045,0.625,0.5
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 20,pi0.2_20261130-132045,1.0,0.625
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 20,pi0.2_20261130-132045,0.9375,0.75
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 21,pi0.2_20261130-132045,0.4375,0.4375
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 21,pi0.2_20261130-132045,0.75,0.75
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 21,pi0.2_20261130-132045,0.8125,0.8125
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 21,pi0.2_20261130-132045,0.875,0.875
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 22,pi0.2_20261130-132045,0.75,0.75
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 22,pi0.2_20261130-132045,0.875,0.75
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 22,pi0.2_20261130-132045,0.9375,0.9375
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 22,pi0.2_20261130-132045,0.9375,0.6875
+U-0: theta_U,0.2,exp3,pi0.2_20261130-132045 map 23,pi0.2_20261130-132045,0.625,0.625
+A-0: g(psi),0.2,exp3,pi0.2_20261130-132045 map 23,pi0.2_20261130-132045,0.6875,0.625
+FT-U @ 3200,0.2,exp3,pi0.2_20261130-132045 map 23,pi0.2_20261130-132045,0.9375,0.875
+FT-A @ 3200,0.2,exp3,pi0.2_20261130-132045 map 23,pi0.2_20261130-132045,1.0,0.875
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.875,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.75,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.375,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.0,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.0,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.0,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,0.8125,0.8125
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,0.9375
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,1.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,0.875
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,0.875,0.875
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,0.5
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,0.6875
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,1.0,0.6875
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,0.75,0.75
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,0.875,0.6875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,0.8125,0.375
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.3125,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.0,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.0625,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.0,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.1875,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.0,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.9375,0.625
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,0.8125,0.5625
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,1.0,0.5
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 0,pi0.5_20261130-130206,1.0,0.4375
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.9375,0.6875
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.9375,0.5625
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.875,0.25
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 1,pi0.5_20261130-130206,0.9375,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,0.875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 2,pi0.5_20261130-130206,1.0,0.875
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,1.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 3,pi0.5_20261130-130206,1.0,1.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,0.8125,0.625
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,0.9375,0.8125
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,1.0,0.1875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 4,pi0.5_20261130-130206,1.0,0.8125
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.875,0.8125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.875,0.6875
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.5625,0.1875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 5,pi0.5_20261130-130206,0.75,0.3125
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,1.0,0.9375
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,1.0,0.9375
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.875,0.6875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 6,pi0.5_20261130-130206,0.875,0.75
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 7,pi0.5_20261130-130206,0.0,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 8,pi0.5_20261130-130206,0.375,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 8,pi0.5_20261130-130206,0.0625,0.0625
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 8,pi0.5_20261130-130206,0.5625,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 8,pi0.5_20261130-130206,0.75,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 9,pi0.5_20261130-130206,0.1875,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 9,pi0.5_20261130-130206,0.25,0.125
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 9,pi0.5_20261130-130206,0.3125,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 9,pi0.5_20261130-130206,0.25,0.0625
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 10,pi0.5_20261130-130206,0.9375,0.8125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 10,pi0.5_20261130-130206,0.9375,0.8125
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 10,pi0.5_20261130-130206,0.625,0.375
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 10,pi0.5_20261130-130206,0.5625,0.375
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 11,pi0.5_20261130-130206,1.0,0.125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 11,pi0.5_20261130-130206,1.0,0.25
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 11,pi0.5_20261130-130206,0.9375,0.3125
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 11,pi0.5_20261130-130206,1.0,0.3125
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 12,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 12,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 12,pi0.5_20261130-130206,0.9375,0.6875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 12,pi0.5_20261130-130206,0.875,0.75
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 13,pi0.5_20261130-130206,1.0,0.375
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 13,pi0.5_20261130-130206,1.0,0.5625
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 13,pi0.5_20261130-130206,0.625,0.375
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 13,pi0.5_20261130-130206,0.875,0.6875
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 14,pi0.5_20261130-130206,0.9375,0.8125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 14,pi0.5_20261130-130206,1.0,0.8125
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 14,pi0.5_20261130-130206,1.0,0.5625
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 14,pi0.5_20261130-130206,1.0,0.4375
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 15,pi0.5_20261130-130206,0.9375,0.25
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 15,pi0.5_20261130-130206,0.9375,0.9375
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 15,pi0.5_20261130-130206,0.8125,0.3125
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 15,pi0.5_20261130-130206,0.875,0.25
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 16,pi0.5_20261130-130206,0.4375,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 16,pi0.5_20261130-130206,0.3125,0.0625
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 16,pi0.5_20261130-130206,0.25,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 16,pi0.5_20261130-130206,0.1875,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 17,pi0.5_20261130-130206,0.0,0.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 17,pi0.5_20261130-130206,0.0,0.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 17,pi0.5_20261130-130206,0.0,0.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 17,pi0.5_20261130-130206,0.0,0.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 18,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 18,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 18,pi0.5_20261130-130206,1.0,1.0
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 18,pi0.5_20261130-130206,1.0,1.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 19,pi0.5_20261130-130206,0.8125,0.125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 19,pi0.5_20261130-130206,0.8125,0.4375
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 19,pi0.5_20261130-130206,1.0,0.3125
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 19,pi0.5_20261130-130206,1.0,0.25
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 20,pi0.5_20261130-130206,1.0,0.3125
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 20,pi0.5_20261130-130206,1.0,0.6875
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 20,pi0.5_20261130-130206,1.0,0.5
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 20,pi0.5_20261130-130206,1.0,0.4375
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 21,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 21,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 21,pi0.5_20261130-130206,1.0,0.9375
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 21,pi0.5_20261130-130206,1.0,1.0
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 22,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 22,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 22,pi0.5_20261130-130206,1.0,0.875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 22,pi0.5_20261130-130206,1.0,0.875
+U-0: theta_U,0.5,exp3,pi0.5_20261130-130206 map 23,pi0.5_20261130-130206,1.0,1.0
+A-0: g(psi),0.5,exp3,pi0.5_20261130-130206 map 23,pi0.5_20261130-130206,1.0,1.0
+FT-U @ 3200,0.5,exp3,pi0.5_20261130-130206 map 23,pi0.5_20261130-130206,1.0,0.875
+FT-A @ 3200,0.5,exp3,pi0.5_20261130-130206 map 23,pi0.5_20261130-130206,1.0,0.875
+U-0: theta_U,1.0,exp3,exp3_main map 0,exp3_main,0.8125,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 0,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 0,exp3_main,1.0,0.1875
+FT-A @ 3200,1.0,exp3,exp3_main map 0,exp3_main,1.0,0.5625
+U-0: theta_U,1.0,exp3,exp3_main map 1,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 1,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 1,exp3_main,0.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 1,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 2,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 2,exp3_main,1.0,0.9375
+FT-A @ 3200,1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 3,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 3,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 3,exp3_main,1.0,0.5625
+FT-A @ 3200,1.0,exp3,exp3_main map 3,exp3_main,1.0,0.8125
+U-0: theta_U,1.0,exp3,exp3_main map 4,exp3_main,0.9375,0.875
+A-0: g(psi),1.0,exp3,exp3_main map 4,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 4,exp3_main,1.0,0.375
+FT-A @ 3200,1.0,exp3,exp3_main map 4,exp3_main,1.0,0.625
+U-0: theta_U,1.0,exp3,exp3_main map 5,exp3_main,0.4375,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 5,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 5,exp3_main,0.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 5,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 6,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 6,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 6,exp3_main,1.0,0.125
+FT-A @ 3200,1.0,exp3,exp3_main map 6,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 0,exp3_main,1.0,0.5625
+A-0: g(psi),1.0,exp3,exp3_main map 0,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 0,exp3_main,1.0,0.75
+FT-A @ 3200,1.0,exp3,exp3_main map 0,exp3_main,1.0,0.6875
+U-0: theta_U,1.0,exp3,exp3_main map 1,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 1,exp3_main,1.0,0.9375
+FT-U @ 3200,1.0,exp3,exp3_main map 1,exp3_main,1.0,0.375
+FT-A @ 3200,1.0,exp3,exp3_main map 1,exp3_main,1.0,0.5625
+U-0: theta_U,1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 2,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 3,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 3,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 3,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 3,exp3_main,1.0,0.9375
+U-0: theta_U,1.0,exp3,exp3_main map 4,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 4,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 4,exp3_main,1.0,0.6875
+FT-A @ 3200,1.0,exp3,exp3_main map 4,exp3_main,1.0,0.8125
+U-0: theta_U,1.0,exp3,exp3_main map 5,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 5,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 5,exp3_main,1.0,0.6875
+FT-A @ 3200,1.0,exp3,exp3_main map 5,exp3_main,1.0,0.75
+U-0: theta_U,1.0,exp3,exp3_main map 6,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 6,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 6,exp3_main,1.0,0.8125
+FT-A @ 3200,1.0,exp3,exp3_main map 6,exp3_main,1.0,0.9375
+U-0: theta_U,1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 7,exp3_main,0.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 7,exp3_main,0.4375,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 8,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 8,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 8,exp3_main,0.0625,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 8,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 9,exp3_main,1.0,0.5
+A-0: g(psi),1.0,exp3,exp3_main map 9,exp3_main,1.0,0.8125
+FT-U @ 3200,1.0,exp3,exp3_main map 9,exp3_main,1.0,0.625
+FT-A @ 3200,1.0,exp3,exp3_main map 9,exp3_main,1.0,0.3125
+U-0: theta_U,1.0,exp3,exp3_main map 10,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 10,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 10,exp3_main,1.0,0.5
+FT-A @ 3200,1.0,exp3,exp3_main map 10,exp3_main,1.0,0.6875
+U-0: theta_U,1.0,exp3,exp3_main map 11,exp3_main,1.0,0.8125
+A-0: g(psi),1.0,exp3,exp3_main map 11,exp3_main,1.0,0.9375
+FT-U @ 3200,1.0,exp3,exp3_main map 11,exp3_main,1.0,0.4375
+FT-A @ 3200,1.0,exp3,exp3_main map 11,exp3_main,1.0,0.5
+U-0: theta_U,1.0,exp3,exp3_main map 12,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 12,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 12,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 12,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 13,exp3_main,1.0,0.875
+A-0: g(psi),1.0,exp3,exp3_main map 13,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 13,exp3_main,1.0,0.75
+FT-A @ 3200,1.0,exp3,exp3_main map 13,exp3_main,1.0,0.75
+U-0: theta_U,1.0,exp3,exp3_main map 14,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 14,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 14,exp3_main,1.0,0.8125
+FT-A @ 3200,1.0,exp3,exp3_main map 14,exp3_main,1.0,0.6875
+U-0: theta_U,1.0,exp3,exp3_main map 15,exp3_main,1.0,0.125
+A-0: g(psi),1.0,exp3,exp3_main map 15,exp3_main,0.0625,0.0625
+FT-U @ 3200,1.0,exp3,exp3_main map 15,exp3_main,1.0,0.4375
+FT-A @ 3200,1.0,exp3,exp3_main map 15,exp3_main,1.0,0.5625
+U-0: theta_U,1.0,exp3,exp3_main map 16,exp3_main,0.9375,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 16,exp3_main,0.1875,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 16,exp3_main,1.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 16,exp3_main,1.0,0.3125
+U-0: theta_U,1.0,exp3,exp3_main map 17,exp3_main,0.0,0.0
+A-0: g(psi),1.0,exp3,exp3_main map 17,exp3_main,0.0,0.0
+FT-U @ 3200,1.0,exp3,exp3_main map 17,exp3_main,0.0,0.0
+FT-A @ 3200,1.0,exp3,exp3_main map 17,exp3_main,0.0,0.0
+U-0: theta_U,1.0,exp3,exp3_main map 18,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 18,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 18,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 18,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 19,exp3_main,1.0,0.75
+A-0: g(psi),1.0,exp3,exp3_main map 19,exp3_main,1.0,0.875
+FT-U @ 3200,1.0,exp3,exp3_main map 19,exp3_main,1.0,0.5
+FT-A @ 3200,1.0,exp3,exp3_main map 19,exp3_main,1.0,0.4375
+U-0: theta_U,1.0,exp3,exp3_main map 20,exp3_main,1.0,0.4375
+A-0: g(psi),1.0,exp3,exp3_main map 20,exp3_main,1.0,0.8125
+FT-U @ 3200,1.0,exp3,exp3_main map 20,exp3_main,1.0,0.4375
+FT-A @ 3200,1.0,exp3,exp3_main map 20,exp3_main,1.0,0.3125
+U-0: theta_U,1.0,exp3,exp3_main map 21,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 21,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 21,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 21,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 22,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 22,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 22,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 22,exp3_main,1.0,1.0
+U-0: theta_U,1.0,exp3,exp3_main map 23,exp3_main,1.0,1.0
+A-0: g(psi),1.0,exp3,exp3_main map 23,exp3_main,1.0,1.0
+FT-U @ 3200,1.0,exp3,exp3_main map 23,exp3_main,1.0,1.0
+FT-A @ 3200,1.0,exp3,exp3_main map 23,exp3_main,1.0,0.9375

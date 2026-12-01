@@ -1,0 +1,44 @@
+[15:31:10] analysis in /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis: stages progress,timeline,psweep
+[15:31:10] progress: loss and success along optimization; Phases 1-2 on test_id, 10 checkpoints
+  phase 1: CMA-ES, 1 run(s), 4s
+  phase 1: BO, 1 run(s), 5s
+  phase 1: Diffusion Evolution, 1 run(s), 5s
+  phase 1: Random search, 1 run(s), 6s
+  phase 1: CMA-ES, Fixed-3 ablation, 1 run(s), 8s
+  phase 2: CMA-ES, continuation, 1 run(s), 10s
+  phase 2: CMA-ES, fixed soft, 1 run(s), 10s
+  phase 2: CMA-ES, hard, 1 run(s), 10s
+  phase 2: L-BFGS-B, continuation, 1 run(s), 10s
+  phase 2: L-BFGS-B, fixed soft, 1 run(s), 10s
+  phase 2: L-BFGS-B, hard, 1 run(s), 11s
+  phase 2: Time-25 (L-BFGS-B, continuation), 1 run(s), 11s
+  phase 2: H3 single map (L-BFGS-B, continuation), 1 run(s), 12s
+progress: 44 new evaluations, 13s; /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/index.md
+results: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/progress
+[15:31:24]   -> /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/progress
+[15:31:24] timeline: loss and success over simulation time; Phases 1-2 on test_id, Phase 3 on its test maps
+  phase 1: CMA-ES, 2s
+  phase 1: BO, 2s
+  phase 1: Diffusion Evolution, 2s
+  phase 1: Random search, 3s
+  phase 1: CMA-ES, Fixed-3 ablation, 3s
+  phase 2: CMA-ES, continuation, 4s
+  phase 2: CMA-ES, fixed soft, 4s
+  phase 2: CMA-ES, hard, 4s
+  phase 2: L-BFGS-B, continuation, 5s
+  phase 2: L-BFGS-B, fixed soft, 5s
+  phase 2: L-BFGS-B, hard, 5s
+  phase 2: Time-25 (L-BFGS-B, continuation), 6s
+  phase 2: H3 single map (L-BFGS-B, continuation), 6s
+  phase 3: 7 rules, 22s
+timeline: 238 new rules simulated, 23s; /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/index.md
+results: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/timeline
+[15:31:48]   -> /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/timeline
+[15:31:48] psweep: success vs the training p across pi0.1_20261130-133923,pi0.2_20261130-132045,pi0.5_20261130-130206
+psweep: pi0.1_20261130-133923 (p = 0.1), 0s
+psweep: pi0.2_20261130-132045 (p = 0.2), 10s
+psweep: pi0.5_20261130-130206 (p = 0.5), 14s
+psweep: 160 new evaluations, 19s; /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/index.md
+results: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/psweep
+[15:32:08]   -> /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/psweep
+[15:32:08] done: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/index.md (log /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-153110_analysis/log.txt)
