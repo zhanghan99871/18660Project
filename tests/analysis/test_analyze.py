@@ -1,4 +1,4 @@
-"""experiments.analyze (generalization gap, Figure 4, Figure 9) and analyze.sh on tiny runs."""
+"""experiments.analyze (generalization gap, Figure 4, Figure 9, progress, timeline, p-sweep) and analyze.sh."""
 
 import csv
 import os
@@ -12,6 +12,8 @@ from experiments import analyze as A
 from experiments import pi_evaluate
 from optimizer import run as phase1_run
 from optimizer import run_adaptive
+from optimizer import run_amortized as ra
+from optimizer.eval import load_run
 from swarm.config import PROJECT_ROOT
 from swarm.datasets import build_split, load_data_config, parse_data_config, save_split
 from visualization import analysis_figures as AF
@@ -31,7 +33,9 @@ def runs(tmp_path_factory, sim, data_cfg):
         | ({"size_setting": size} if size else {}))
     raw["splits"] = {"a_train": s(4), "a_single": s(1, "bottleneck_only", per=4), "a_id": s(4), "a_ood": s(4, "ood"),
                      "a_n6": s(3, agents=6), "a_n12": s(3, agents=12), "a_n6d": s(3, agents=6, size="fixed_density"),
-                     "a_n12d": s(3, agents=12, size="fixed_density")}
+                     "a_n12d": s(3, agents=12, size="fixed_density"),
+                     **{name: s(n, per=4) | {"roles": {"adapt": 2, "eval": 2}}
+                        for name, n in (("a3_train", 4), ("a3_val", 2), ("a3_test", 2))}}
     (root / "data.yaml").write_text(yaml.safe_dump(raw))
     cfg = parse_data_config(raw)
     for name in raw["splits"]:
@@ -70,6 +74,35 @@ def runs(tmp_path_factory, sim, data_cfg):
     pi = A.main(["pi", "--pi-tag", "pt", "--out", str(out), "--results-root", str(results)])
     return {"root": root, "results": results, "data": data, "runs1": runs1, "runs2": runs2, "sweep": sweep,
             "out": out, "gen": gen, "pi": pi, "split_args": split_args, "cfg": load_data_config(root / "data.yaml")}
+
+
+@pytest.fixture(scope="module")
+def curves(runs):
+    """A tiny Exp3 (t3), two partially_informed.sh-style invocations (p = 0.5, 0.25), and the three new stages."""
+    results, data = runs["results"], runs["data"]
+    solves = ra.main(["solve", "--theta-u", str(runs["runs2"][1]), "--split", "a3_train", "--budget", "16", *data])
+    model = ra.main(["fit", "--solves", str(solves), "--val-split", "a3_val", "--lambdas", "1", *data])
+    ft = ra.main(["finetune", "--model", str(model), "--split", "a3_test", "--budgets", "0,4,16", *data])
+    orc = ra.main(["oracle", "--model", str(model), "--split", "a3_test", "--budget", "16", *data])
+    d = results / "experiments" / "t3"
+    d.mkdir(parents=True)
+    for name, value in (("model.txt", model), ("finetune_a3_test.txt", ft), ("oracle_a3_test.txt", orc)):
+        (d / name).write_text(f"{value}\n")
+    pis = {}
+    for tag, p in (("pa", 0.5), ("pb", 0.25)):              # the layout partially_informed.sh writes
+        own = [a if a != str(results) else str(results / "partially_informed" / tag) for a in data]
+        p1 = ["--split", "a_train", "--validate", "a_train", "--evals", "8", "--method", "cmaes", *own]
+        full = phase1_run.main(p1 + ["--p", str(p), "--tag", f"{tag}_pi_full"])
+        control = phase1_run.main(p1 + ["--tag", f"{tag}_fi_full"])
+        adaptive = run_adaptive.main(["--split", "a_train", "--validate", "a_train", "--no-time-limit", "--evals", "13",
+                                      "--p", str(p), "--init", str(full), "--tag", f"{tag}_adaptive", *own])
+        pis[tag] = {"p": p, "full": full, "control": control, "adaptive": adaptive}
+    out = runs["root"] / "out_curves"
+    tags = ["--exp1-tag", "t1", "--exp2-tag", "t2", "--exp3-tag", "t3"]
+    progress = A.main(["progress", *tags, "--split", "a_id", "--points", "3", "--out", str(out), *data])
+    timeline = A.main(["timeline", *tags, "--split", "a_id", "--out", str(out), *data])
+    psweep = A.main(["psweep", "--pi-tags", "pa,pb", "--exp3-tag", "t3", "--splits", "a_id", "--out", str(out), *data])
+    return {"out": out, "progress": progress, "timeline": timeline, "psweep": psweep, "pis": pis}
 
 
 def _rows(path):
@@ -172,7 +205,9 @@ def test_analyze_script(runs):
     root = runs["root"]
     env = os.environ | {"DATA_DIR": str(root / "data"), "DATA_CONFIG": str(root / "data.yaml"),
                         "RESULTS_ROOT": str(runs["results"]), "HORIZON": str(T), "SCOPE": "selected",
-                        "ID_SPLITS": "a_id", "OOD_SPLITS": "a_ood", "SCALE_SPLITS": "a_n6 a_n12d"}
+                        "ID_SPLITS": "a_id", "OOD_SPLITS": "a_ood", "SCALE_SPLITS": "a_n6 a_n12d",
+                        "PROGRESS_SPLIT": "a_id", "PROGRESS_POINTS": "3", "TIMELINE_SPLIT": "a_id",
+                        "PSWEEP_SPLITS": "a_id"}
     script = str(PROJECT_ROOT / "analyze.sh")
     done = subprocess.run([script, "--exp1-tag", "t1", "--exp2-tag", "t2", "--pi-tag", "pt", "--tag", "e2e"], env=env,
                           capture_output=True, text=True, timeout=900)
@@ -180,6 +215,9 @@ def test_analyze_script(runs):
     out = next((runs["results"] / "analysis").glob("*_e2e"))
     assert (out / "index.md").exists() and (out / "generalization" / "fig4_tests.png").exists()
     assert (out / "pi" / "fig9_a_id.png").exists() and "done:" in (out / "log.txt").read_text()
+    assert (out / "progress" / "progress_phase1.png").exists() and (out / "progress" / "progress_phase2.png").exists()
+    assert (out / "timeline" / "timeline.png").exists()
+    assert "psweep: no partially_informed.sh invocation" in (out / "log.txt").read_text()     # only a sweep: skipped
     again = subprocess.run([script, "--exp1-tag", "t1", "--exp2-tag", "t2", "--stages", "generalization", "--from",
                             str(out)], env=env, capture_output=True, text=True, timeout=900)
     assert again.returncode == 0 and "0 new evaluations" in (out / "log.txt").read_text()       # resumed, no redo
@@ -189,3 +227,88 @@ def test_analyze_script(runs):
                              capture_output=True, text=True)
     assert skipped.returncode == 0 and "skipped" in skipped.stderr
     assert subprocess.run([script, "--nope"], env=env, capture_output=True, text=True).returncode == 2
+
+
+# --------------------------------------------------------------------------- #
+# progress, timeline, psweep
+# --------------------------------------------------------------------------- #
+def test_checkpoints_and_points():
+    ks = A.checkpoints(300, 10)
+    assert ks[0] == 1 and ks[-1] == 300 and ks == sorted(set(ks)) and len(ks) <= 10
+    assert A.checkpoints(4, 10) == [1, 2, 3, 4] and A.checkpoints(0, 5) == []
+    f = np.array([5.0, 3.0, 4.0, 1.0, 2.0])
+    run = {"history": {"f": f, "x": np.arange(10.0).reshape(5, 2), "time": np.arange(1.0, 6.0)}}
+    pts = A.phase1_points(run, 5)
+    assert [p["evals"] for p in pts] == [1, 2, 3, 4, 5]
+    assert [list(p["theta"]) for p in pts] == [[0, 1], [2, 3], [2, 3], [6, 7], [6, 7]]   # best so far
+    assert [p["best"] for p in pts] == [0, 1, 1, 3, 3]          # an unchanged best rule shares its evaluation
+    cps = [{"n_evals": 0, "elapsed": 0.0, "value": 2.0, "x": [0.0]}, {"n_evals": 5, "elapsed": 1.0, "value": 1.0,
+           "x": [1.0]}, {"n_evals": 9, "elapsed": 2.0, "value": 3.0, "x": [2.0]}]
+    pts = A.phase2_points({"result": {"info": {"checkpoints": cps}}}, 10)
+    assert [p["evals"] for p in pts] == [0, 5, 9] and [float(p["theta"][0]) for p in pts] == [0.0, 1.0, 1.0]
+    assert [p["best"] for p in pts] == [0, 1, 1]
+
+
+def test_progress(curves, runs, sim):
+    out = curves["progress"]
+    for name in ("progress_phase1.png", "progress_phase2.png", "progress_phase3_a3_test.png", "progress.csv",
+                 "summary.md"):
+        assert (out / name).exists(), name
+    rows = _rows(out / "progress.csv")
+    assert {r["phase"] for r in rows} == {"1", "2", "3"}
+    run = runs["runs1"][0]
+    mine = [r for r in rows if r["run"] == str(run)]
+    assert [int(r["evals"]) for r in mine] == A.checkpoints(8, 3)
+    h = np.load(run / "history.npz")
+    k = int(mine[1]["evals"])
+    p1 = C.load_phase1(runs["results"], "t1")
+    r = next(x for x in p1.groups["cmaes"] if x["dir"] == run)
+    rule = C.Rule("x", "x", r["controller"], h["x"][int(np.argmin(h["f"][:k]))], "k")
+    direct = C.evaluate_rule(rule, C.load_split("a_id", sim, runs["cfg"], runs["root"] / "data", T), sim)["overall"]
+    assert float(mine[1]["task_loss"]) == pytest.approx(direct["task_loss"])
+    assert float(mine[1]["success_rate"]) == pytest.approx(direct["success_rate"])
+    p3 = [r for r in rows if r["phase"] == "3"]
+    assert {int(r["evals"]) for r in p3} == {0, 4, 16} and {r["group"] for r in p3} == {"FT-cold", "FT-U", "FT-A"}
+    index = (curves["out"] / "index.md").read_text()
+    assert "## Loss and success along optimization" in index and "(progress/progress_phase1.png)" in index
+
+
+def test_timeline(curves, runs, sim):
+    out = curves["timeline"]
+    assert (out / "timeline.png").exists() and (out / "timeline.csv").exists()
+    rows = _rows(out / "timeline.csv")
+    columns = list(dict.fromkeys(r["column"] for r in rows))
+    assert len(columns) == 3 and columns[2].startswith("Phase 3")
+    p1 = C.load_phase1(runs["results"], "t1")
+    best = p1.best["cmaes"]
+    last = [r for r in rows if r["column"] == columns[0] and r["rule"] == "CMA-ES"][-1]
+    assert float(last["t"]) == pytest.approx(T * sim.simulation.dt)
+    rule = C.Rule("x", "x", best["controller"], best["theta"], "k")
+    direct = C.evaluate_rule(rule, C.load_split("a_id", sim, runs["cfg"], runs["root"] / "data", T), sim)["overall"]
+    assert float(last["loss"]) == pytest.approx(direct["task_loss"], rel=1e-5)       # the loss at T is the task loss
+    assert float(last["success"]) == pytest.approx(direct["success_rate"])
+    assert float(last["collision_free"]) == pytest.approx(direct["collision_free_rate"])
+    assert {"hand-tuned", "FT-A @ 16", "oracle"} <= {r["rule"] for r in rows if r["column"] == columns[2]}
+    assert "t to 50 % of final success" in (out / "summary.md").read_text()
+
+
+def test_psweep(curves, runs, sim):
+    out = curves["psweep"]
+    assert (out / "psweep.png").exists()
+    points = _rows(out / "psweep.csv")
+    a_id = [pt for pt in points if pt["split"] == "a_id"]
+    assert {float(pt["p"]) for pt in a_id if pt["type"] == "Fixed-5"} == {0.25, 0.5, 1.0}     # FI controls at 1
+    assert {float(pt["p"]) for pt in a_id if pt["type"] == "hand-tuned"} == {0.25, 0.5, 1.0}
+    assert {float(pt["p"]) for pt in a_id if pt["type"] == "Adaptive-25"} == {0.25, 0.5}
+    run = curves["pis"]["pb"]["full"]
+    pt = next(x for x in a_id if x["run"] == str(run))
+    _, _, controller, theta = load_run(run)
+    rule = C.Rule("x", "x", controller, theta, "k", train_p=0.25)
+    direct = C.evaluate_rule(rule, C.load_split("a_id", sim, runs["cfg"], runs["root"] / "data", T, p=0.25),
+                             sim)["overall"]
+    assert float(pt["success_rate"]) == pytest.approx(direct["success_rate"])        # tested at its own p
+    exp3 = [x for x in points if x["split"] == "exp3"]
+    assert {x["type"] for x in exp3} == {"U-0: theta_U", "A-0: g(psi)", "FT-U @ 16", "FT-A @ 16"}
+    assert {float(x["p"]) for x in exp3} == {1.0}                                    # the fully informed Exp3
+    assert "| Fixed-5 |" in (out / "summary.md").read_text()
+    assert A.main(["psweep", "--pi-tags", "nope", "--out", str(out), "--results-root", str(runs["results"])]) is None

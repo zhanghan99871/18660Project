@@ -23,6 +23,20 @@ analyze.sh at the project root runs both into results/analysis/<timestamp>_<tag>
                   figure per test split: rules trained at p on the left, rules trained at p = 1 (the FI
                   transfer baselines and controls) on the right. Writes fig9_<split>.png, fig9.csv, pi.md.
 
+  progress        loss and success of the best-so-far rule along each optimization run, per method: Phase 1
+                  (every method x seed: the best rule after k evaluations, k on a geometric grid of --points),
+                  Phase 2 (every cell x start: the rule the run would return at each validation checkpoint) and
+                  Phase 3 (every fine-tuning method at each budget, on the maps' evaluation episodes). Phases 1
+                  and 2 are tested on --split (test_id) with the hard simulator. x: evaluations (rollouts for
+                  Phase 3) and wall-clock seconds. Writes progress_phase<k>.png, progress.csv.
+  timeline        loss, success rate and collision-free rate over simulation time t within an episode, for
+                  each method's selected rule (and the hand-tuned rule): Phases 1 and 2 on --split, Phase 3 on
+                  the test maps' evaluation episodes. Writes timeline.png, timeline.csv.
+  psweep          success vs the training informed fraction p across partially_informed.sh invocations (each
+                  tag is one training p; their FI controls and FI adaptive baseline give p = 1): every rule type
+                  (the four masks, Adaptive-25, Phase 3 zero-shot and fine-tuned, hand-tuned) tested at its
+                  own training p, median over seeds / starts / maps. Writes psweep.png, psweep.csv.
+
 Every stage writes its section of <out>/index.md.
 """
 
@@ -44,9 +58,10 @@ import numpy as np  # noqa: E402
 from optimizer.eval import training_clock  # noqa: E402
 from swarm.datasets import load_data_config  # noqa: E402
 from visualization import analysis_figures as AF  # noqa: E402
-from visualization.collect import (BLUE, ORANGE, PHASE1_STYLE, REFERENCE, VIOLET, BASELINE, Rule,  # noqa: E402
-                                   cell_style, evaluate_rule, hand_tuned_rule, load_phase1, load_phase2,
-                                   load_split, newest_tag)
+from visualization.collect import (BLUE, ORANGE, PHASE1_STYLE, PHASE3_STYLE, PI_MASK_STYLE, REFERENCE,  # noqa: E402
+                                   VIOLET, BASELINE, Rule, cell_style, evaluate_rule, hand_tuned_rule,
+                                   load_phase1, load_phase2, load_phase3, load_pi, load_split, newest_tag,
+                                   timeline_rule)
 
 SCALE_SPLITS = tuple(f"test_scale_n{n}_{s}" for s in ("fixed_area", "fixed_density") for n in (20, 50, 100))
 KEYS = ("task_loss", "success_and_collision_free", "success_rate", "collision_free_rate", "arrival")
@@ -80,6 +95,30 @@ def _parse(argv):
     p.add_argument("--sweep", type=Path, help="the test sweep folder itself (results/partially_informed/<ts>_<tag>)")
     p.set_defaults(func=cmd_pi)
 
+    p = sub.add_parser("progress", help="loss and success of the best-so-far rule along each optimization run")
+    p.add_argument("--split", default="test_id", help="test split of Phases 1 and 2 (test_id)")
+    p.add_argument("--points", type=int, default=10, help="checkpoints per Phase 1 / Phase 2 run (10)")
+    p.add_argument("--horizon", type=int, help="override T (quick looks only)")
+    p.set_defaults(func=cmd_progress)
+
+    p = sub.add_parser("timeline", help="loss, success and collision-free rate over simulation time")
+    p.add_argument("--split", default="test_id", help="test split of Phases 1 and 2 (test_id)")
+    p.add_argument("--horizon", type=int, help="override T (quick looks only)")
+    p.set_defaults(func=cmd_timeline)
+
+    p = sub.add_parser("psweep", help="success vs the training informed fraction p across PI invocations")
+    p.add_argument("--pi-tags", help="partially_informed.sh invocations, one per training p (default: all)")
+    p.add_argument("--splits", default="pi_test_id,pi_test_ood", help="test splits (pi_test_id,pi_test_ood)")
+    p.add_argument("--horizon", type=int, help="override T (quick looks only)")
+    p.set_defaults(func=cmd_psweep)
+
+    for name in ("progress", "timeline"):
+        sub.choices[name].add_argument("--exp1-tag", help="phase1.sh invocation (default: the newest exp1_*)")
+        sub.choices[name].add_argument("--exp2-tag", help="phase2.sh invocation (default: the newest exp2_*)")
+    for name in ("progress", "timeline", "psweep"):
+        sub.choices[name].add_argument("--exp3-tag", help="phase3.sh invocation, fully informed (default: the "
+                                                          "newest exp3_*)")
+
     for p in sub.choices.values():
         p.add_argument("--out", type=Path, required=True, help="analysis folder (created if missing)")
         p.add_argument("--results-root", type=Path, default=RESULTS_ROOT)
@@ -91,13 +130,15 @@ def _parse(argv):
 # --------------------------------------------------------------------------- #
 # The index
 # --------------------------------------------------------------------------- #
-SECTIONS = (("generalization", "generalization/summary.md"), ("pi", "pi/summary.md"))
+SECTIONS = (("generalization", "generalization/summary.md"), ("progress", "progress/summary.md"),
+            ("timeline", "timeline/summary.md"), ("pi", "pi/summary.md"), ("psweep", "psweep/summary.md"))
 
 
 def write_index(out: Path) -> Path:
     """index.md: every stage's section that exists, in a fixed order."""
-    parts = ["# Analysis", "", f"Folder `{out}`. Sections: generalization gap and Figure 4 "
-             "(`generalization/`), Figure 9 (`pi/`).", ""]
+    parts = ["# Analysis", "", f"Folder `{out}`. Sections, as far as they were run: generalization gap and "
+             "Figure 4 (`generalization/`), loss and success along optimization (`progress/`), over simulation "
+             "time (`timeline/`), Figure 9 (`pi/`), success vs the training p (`psweep/`).", ""]
     for _, rel in SECTIONS:
         if (out / rel).exists():
             text = (out / rel).read_text()
@@ -120,7 +161,7 @@ class Cache:
         self.new = 0
 
     def get(self, rule: Rule, split, sim) -> dict:
-        key = f"{rule.run}|{rule.key}|{split.name}|{split.horizon}"
+        key = f"{rule.run}|{rule.key}|{split.name}|{split.horizon}" + (f"|p{split.p:g}" if split.p < 1 else "")
         if key not in self.data:
             overall = evaluate_rule(rule, split, sim)["overall"]
             self.data[key] = {k: float(overall[k]) for k in KEYS}
@@ -533,6 +574,433 @@ def _pi_table(stats: list[dict], split: str) -> list[str]:
             un = e["arrival_uninformed_median"]
             cells.append(f"{e['arrival_median']:.2f} / " + ("—" if not np.isfinite(un) else f"{un:.2f}"))
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return lines
+
+
+# --------------------------------------------------------------------------- #
+# Shared by progress, timeline and psweep
+# --------------------------------------------------------------------------- #
+def _phases(args, need: tuple = (1, 2, 3)):
+    """The Exp1 / Exp2 / Exp3 invocations named (or the newest ones), loaded; missing ones are None."""
+    root = args.results_root
+    tags = {1: getattr(args, "exp1_tag", None) or (newest_tag(root, "exp1_", "runs.txt") if 1 in need else None),
+            2: getattr(args, "exp2_tag", None) or (newest_tag(root, "exp2_", "runs.txt") if 2 in need else None),
+            3: getattr(args, "exp3_tag", None) or (newest_tag(root, "exp3_", "model.txt") if 3 in need else None)}
+    p1 = load_phase1(root, tags[1]) if tags[1] and 1 in need else None
+    p2 = load_phase2(root, tags[2]) if tags[2] and 2 in need else None
+    p3 = load_phase3(root, tags[3]) if tags[3] and 3 in need else None
+    return tags, p1, p2, p3
+
+
+def _data(args, configs: list[dict]):
+    first = next((c for c in configs if c), {})
+    return Path(args.data_dir or first.get("data_dir") or DATA_ROOT), load_data_config(args.data_config or
+                                                                                       first.get("data_config"))
+
+
+def _p1_style(key: str):
+    return PHASE1_STYLE.get(key, (key, BASELINE, "-"))
+
+
+def _clock(r: dict, sim, cfg, data_dir):
+    return training_clock(r["controller"], r["config"], sim, cfg, data_dir) if r["controller"].kind == "time" else None
+
+
+def _top(rec: dict) -> int:
+    return max(r["budget"] for r in rec["rows"])
+
+
+# --------------------------------------------------------------------------- #
+# progress: loss and success along each optimization run
+# --------------------------------------------------------------------------- #
+PROGRESS_KEYS = ("task_loss", "success_rate", "success_and_collision_free")
+
+
+def checkpoints(n: int, points: int) -> list[int]:
+    """Evaluation counts in 1..n where the best-so-far rule is tested: geometric spacing, always including n
+    (every count when n <= points)."""
+    if n < 1:
+        return []
+    if n <= points:
+        return list(range(1, n + 1))
+    return [int(k) for k in np.unique(np.round(np.geomspace(1, n, max(points, 2))).astype(int))]
+
+
+def phase1_points(run: dict, points: int) -> list[dict]:
+    """The best rule after k evaluations (what the optimizer returns if stopped there), for k in checkpoints.
+
+    `best` is the index of that rule's evaluation: checkpoints with the same best rule share it (and its cached
+    evaluation)."""
+    h = run["history"]
+    f, x, t = np.asarray(h["f"]), np.asarray(h["x"]), np.asarray(h["time"])
+    out = []
+    for k in checkpoints(len(f), points):
+        best = int(np.argmin(f[:k]))
+        out.append({"evals": k, "seconds": float(t[k - 1]), "theta": x[best], "best": best})
+    return out
+
+
+def phase2_points(run: dict, points: int) -> list[dict]:
+    """At each validation checkpoint: the rule the run would return then (the best validation checkpoint so far).
+
+    `best` is the index of that checkpoint (in n_evals order)."""
+    cps = sorted(run["result"]["info"].get("checkpoints", []), key=lambda c: c["n_evals"])
+    if not cps:
+        return []
+    out = []
+    for i in sorted({int(i) for i in np.round(np.linspace(0, len(cps) - 1, min(points, len(cps))))}):
+        best = min(range(i + 1), key=lambda j: cps[j]["value"])
+        out.append({"evals": int(cps[i]["n_evals"]), "seconds": float(cps[i]["elapsed"]),
+                    "theta": np.asarray(cps[best]["x"], dtype=np.float64), "best": best})
+    return out
+
+
+def cmd_progress(args) -> Path | None:
+    t0 = time.time()
+    tags, p1, p2, p3 = _phases(args)
+    if not (p1 or p2 or p3):
+        print("progress: no phase1.sh / phase2.sh / phase3.sh invocation found; skipped")
+        return None
+    out = Path(args.out) / "progress"
+    out.mkdir(parents=True, exist_ok=True)
+    sim = load_sim_params()
+    configs = [next(iter(ph.groups.values()))[0]["config"] for ph in (p1, p2) if ph]
+    data_dir, cfg = _data(args, configs)
+    split = load_split(args.split, sim, cfg, data_dir, args.horizon) if (p1 or p2) else None
+    cache = Cache(out / "evaluations.json")
+    rows, lines = [], ["## Loss and success along optimization", ""]
+    hand = None
+    if split is not None:
+        hand_rule = hand_tuned_rule()
+        hand_rule.run = "configs/frozen.yaml"
+        hand = cache.get(hand_rule, split, sim)
+    for phase, ph, style_of, points_of in ((1, p1, _p1_style, phase1_points), (2, p2, cell_style, phase2_points)):
+        if ph is None:
+            continue
+        groups = []
+        for key, runs in ph.groups.items():
+            name, color, ls = style_of(key)
+            curves = []
+            for r in runs:
+                clock = _clock(r, sim, cfg, data_dir)
+                curve = {"evals": [], "seconds": [], **{k: [] for k in PROGRESS_KEYS}}
+                for pt in points_of(r, args.points):
+                    rule = Rule(f"{key}@best{pt['best']}", name, r["controller"], pt["theta"], color, run=str(r["dir"]),
+                                train_p=r["train_p"], clock=clock)
+                    m = cache.get(rule, split, sim)
+                    curve["evals"].append(pt["evals"])
+                    curve["seconds"].append(pt["seconds"])
+                    for k in PROGRESS_KEYS:
+                        curve[k].append(m[k])
+                    rows.append({"phase": phase, "group": name, "run": str(r["dir"]), "split": split.name,
+                                 "evals": pt["evals"], "seconds": round(pt["seconds"], 3),
+                                 **{k: m[k] for k in PROGRESS_KEYS}})
+                if curve["evals"]:
+                    curves.append(curve)
+            if curves:
+                groups.append((name, color, ls, curves))
+            print(f"  phase {phase}: {name}, {len(curves)} run(s), {time.time() - t0:.0f}s", flush=True)
+        what = "evaluations" if phase == 1 else "evaluations (validation checkpoints)"
+        path = AF.progress_figure(groups, [("hand-tuned", REFERENCE, "--", hand)], out / f"progress_phase{phase}.png",
+                                  f"Phase {phase} ({'Exp1' if phase == 1 else 'Exp2'} `{tags[phase]}`): the best-so-far "
+                                  f"rule on {split.name}, median over runs", what)
+        lines.append(f"- [`{path.name}`]({path.name}): Phase {phase}, every method's best-so-far rule tested on "
+                     f"`{split.name}` along the run, vs {what} and wall-clock seconds (median over "
+                     f"{'seeds' if phase == 1 else 'starts'}, band: spread)")
+    if p3 is not None:
+        for sname, recs in p3.finetune.items():
+            groups, refs = [], []
+            for method in ("FT-cold", "FT-U", "FT-A", "U-0", "A-0"):
+                name, color, ls = PHASE3_STYLE[method]
+                curves, zero = [], []
+                for rec in recs:
+                    mine = sorted((r for r in rec["rows"] if r["method"] == method), key=lambda r: r["budget"])
+                    if not mine:
+                        continue
+                    if method.endswith("-0"):
+                        zero.append({k: mine[0][k] for k in PROGRESS_KEYS})
+                        continue
+                    tr = rec.get("traces", {}).get(method, {})
+                    rpe, ts = tr.get("rollouts_per_eval", 1), tr.get("t", [])
+                    secs = [0.0 if r["budget"] < rpe or not ts else float(ts[min(r["budget"] // rpe, len(ts)) - 1])
+                            for r in mine]
+                    curves.append({"evals": [r["budget"] for r in mine], "seconds": secs,
+                                   **{k: [r[k] for r in mine] for k in PROGRESS_KEYS}})
+                    rows += [{"phase": 3, "group": name, "run": f"map {rec['map_id']}", "split": sname,
+                              "evals": r["budget"], "seconds": round(sec, 3), **{k: r[k] for k in PROGRESS_KEYS}}
+                             for r, sec in zip(mine, secs, strict=True)]
+                if curves:
+                    groups.append((name, color, ls, curves))
+                if zero:
+                    refs.append((name, color, ls, {k: float(np.median([z[k] for z in zero])) for k in PROGRESS_KEYS}))
+            path = AF.progress_figure(groups, refs, out / f"progress_phase3_{sname}.png",
+                                      f"Phase 3 (Exp3 `{tags[3]}`) on {sname}: fine-tuning, evaluation episodes, "
+                                      "median over maps", "fine-tuning budget (rollouts)")
+            lines.append(f"- [`{path.name}`]({path.name}): Phase 3 on `{sname}`: each fine-tuning method's rule "
+                         "at every budget, on the maps' held-out evaluation episodes, vs rollouts and wall-clock "
+                         "seconds (median over maps); dashed: the zero-shot starts")
+    with open(out / "progress.csv", "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["phase", "group", "run", "split", "evals", "seconds", *PROGRESS_KEYS])
+        writer.writeheader()
+        writer.writerows(rows)
+    lines += ["- [`progress.csv`](progress.csv): every point behind the figures", "",
+              "Phase 1: the best rule after k evaluations (on the training loss), k on a geometric grid. Phase 2: "
+              "the rule each run would return at a validation checkpoint (the best checkpoint so far). Both tested "
+              "on the hard simulator, every agent informed. Wall-clock excludes compilation (and, Phase 2, the "
+              "validation checkpoints)."]
+    (out / "summary.md").write_text("\n".join(lines) + "\n")
+    index = write_index(Path(args.out))
+    print(f"progress: {cache.new} new evaluations, {time.time() - t0:.0f}s; {index}")
+    print(f"results: {out}")
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# timeline: loss, success and collision-free rate over simulation time
+# --------------------------------------------------------------------------- #
+TIMELINE_KEYS = ("loss", "success", "collision_free", "arrival")
+
+
+class CurveCache:
+    """Timeline curves per key, saved after every new one (resumable)."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.data = json.loads(path.read_text()) if path.exists() else {}
+        self.new = 0
+
+    def get(self, key: str, compute) -> dict:
+        if key not in self.data:
+            c = compute()
+            self.data[key] = {"t": [round(float(v), 4) for v in c["t"]], "episodes": c["episodes"],
+                              **{k: [float(f"{v:.6g}") for v in c[k]] for k in TIMELINE_KEYS}}
+            self.new += 1
+            self.path.write_text(json.dumps(self.data))
+        return self.data[key]
+
+
+def _pool(curves: list[dict]) -> dict:
+    """Episode-weighted mean of curves on the same time grid."""
+    w = np.asarray([c["episodes"] for c in curves], dtype=np.float64)
+    return {"t": curves[0]["t"], "episodes": int(w.sum()),
+            **{k: list(np.average(np.asarray([c[k] for c in curves]), axis=0, weights=w)) for k in TIMELINE_KEYS}}
+
+
+def cmd_timeline(args) -> Path | None:
+    t0 = time.time()
+    tags, p1, p2, p3 = _phases(args)
+    if not (p1 or p2 or p3):
+        print("timeline: no phase1.sh / phase2.sh / phase3.sh invocation found; skipped")
+        return None
+    out = Path(args.out) / "timeline"
+    out.mkdir(parents=True, exist_ok=True)
+    sim = load_sim_params()
+    configs = [next(iter(ph.groups.values()))[0]["config"] for ph in (p1, p2) if ph]
+    data_dir, cfg = _data(args, configs)
+    cache = CurveCache(out / "curves.json")
+    hand = hand_tuned_rule()
+    hand.run = "configs/frozen.yaml"
+    columns = []
+    if p1 or p2:
+        split = load_split(args.split, sim, cfg, data_dir, args.horizon)
+        def tl(rule):
+            return cache.get(f"{rule.run}|{rule.key}|{split.name}|{split.horizon}",
+                             lambda: timeline_rule(rule, split, sim))
+        for phase, ph in ((1, p1), (2, p2)):
+            if ph is None:
+                continue
+            entries = [("hand-tuned", REFERENCE, "--", tl(hand))]
+            for key, r in ph.best.items():
+                name, color, ls = (_p1_style if phase == 1 else cell_style)(key)
+                rule = Rule(key, name, r["controller"], r["theta"], color, run=str(r["dir"]), train_p=r["train_p"],
+                            clock=_clock(r, sim, cfg, data_dir))
+                entries.append((name, color, ls, tl(rule)))
+                print(f"  phase {phase}: {name}, {time.time() - t0:.0f}s", flush=True)
+            columns.append((f"Phase {phase}: selected rules on {split.name}", entries))
+    if p3 is not None:
+        from optimizer import amortized as am
+        per_method: dict[str, list] = {}
+        styles = {}
+        for sname, recs in p3.finetune.items():
+            data = load_split(sname, sim, cfg, data_dir, args.horizon, p=p3.p)
+            for rec in recs:
+                mp = am.split_maps(sname, sim, cfg, data_dir, [rec["map_id"]])[0]
+                for rule in [hand] + p3.map_rules(sname, rec["map_id"]):
+                    key = f"{rule.run or rule.key}|{rule.key}|{sname}|map{rec['map_id']}|{data.horizon}|p{p3.p:g}"
+                    c = cache.get(key, lambda r=rule, d=data, m=mp: timeline_rule(r, d, sim, m.eval))
+                    if rule.key in ("hand_tuned", "U-0", "A-0", "oracle"):
+                        label = "oracle" if rule.key == "oracle" else rule.name
+                    else:
+                        label = f"{PHASE3_STYLE[rule.key][0]} @ {_top(rec)}"
+                    per_method.setdefault(label, []).append(c)
+                    styles[label] = (rule.color, rule.ls)
+        entries = [(label, *styles[label], _pool(curves)) for label, curves in per_method.items()]
+        columns.append((f"Phase 3: test maps' evaluation episodes ({sum(len(r) for r in p3.finetune.values())} "
+                        "maps)", entries))
+        print(f"  phase 3: {len(entries)} rules, {time.time() - t0:.0f}s", flush=True)
+    path = AF.timeline_figure(columns, out / "timeline.png")
+    with open(out / "timeline.csv", "w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["column", "rule", "t", *TIMELINE_KEYS])
+        for title, entries in columns:
+            for name, _, _, c in entries:
+                for k, t in enumerate(c["t"]):
+                    writer.writerow([title, name, t, *(round(c[key][k], 6) for key in TIMELINE_KEYS)])
+    lines = ["## Loss and success over simulation time", "",
+             f"- [`{path.name}`]({path.name}): each method's selected rule over the episode: the task loss of the "
+             "episode cut at t, the success rate at t (arrival of at least the success threshold), and the share "
+             "of episodes without any contact so far. Phases 1 and 2 on `" + (args.split if (p1 or p2) else "—")
+             + "`, Phase 3 on the test maps' held-out evaluation episodes; the hand-tuned rule dashed",
+             "- [`timeline.csv`](timeline.csv): the curves", ""]
+    lines += _timeline_table(columns)
+    (out / "summary.md").write_text("\n".join(lines) + "\n")
+    index = write_index(Path(args.out))
+    print(f"timeline: {cache.new} new rules simulated, {time.time() - t0:.0f}s; {index}")
+    print(f"results: {out}")
+    return out
+
+
+def _reach(s: np.ndarray, t: np.ndarray, q: float) -> str:
+    """The first time the success curve reaches q x its final value."""
+    return f"{t[np.argmax(s >= q * s[-1])]:.1f}" if s[-1] > 0 else "—"
+
+
+def _timeline_table(columns) -> list[str]:
+    """When each rule first reaches half and 90 % of its final success rate."""
+    lines = ["| Column | Rule | Final success | Final collision-free | t to 50 % of final success (s) | "
+             "t to 90 % (s) |", "|---|---|---|---|---|---|"]
+    for title, entries in columns:
+        for name, _, _, c in entries:
+            s, t = np.asarray(c["success"]), np.asarray(c["t"])
+            lines.append(f"| {title.split(':')[0]} | {name} | {s[-1]:.2f} | {c['collision_free'][-1]:.2f} | "
+                         f"{_reach(s, t, 0.5)} | {_reach(s, t, 0.9)} |")
+    return lines
+
+
+# --------------------------------------------------------------------------- #
+# psweep: success vs the training informed fraction p
+# --------------------------------------------------------------------------- #
+PSWEEP_KEYS = ("success_rate", "success_and_collision_free")
+TYPE_STYLE = {name: (color, "-") for _, (name, color) in PI_MASK_STYLE.items()} | {"Adaptive-25": (VIOLET, "-")}
+
+
+def all_pi_tags(results_root: Path) -> list[str]:
+    """Every partially_informed.sh invocation: tag folders with runs, or the tags of the runs' logs."""
+    base = Path(results_root) / "partially_informed"
+    if not base.is_dir():
+        return []
+    tags = {d.name for d in base.iterdir() if d.is_dir() and any(d.glob("optimizer*"))}
+    tags |= {f.stem for f in base.glob("*.log")}
+    return sorted(tags)
+
+
+def cmd_psweep(args) -> Path | None:
+    t0 = time.time()
+    tags = _names(args.pi_tags, all_pi_tags(args.results_root))
+    pis = []
+    for tag in tags:
+        try:
+            pis.append(load_pi(args.results_root, tag))
+        except SystemExit as e:
+            print(f"psweep: {tag} skipped ({e})")
+    if not pis:
+        print("psweep: no partially_informed.sh invocation with runs found; skipped")
+        return None
+    out = Path(args.out) / "psweep"
+    out.mkdir(parents=True, exist_ok=True)
+    sim = load_sim_params()
+    configs = [next(iter(ph.groups.values()))[0]["config"] for pi in pis for ph in (pi.phase1, pi.phase2) if ph]
+    data_dir, cfg = _data(args, configs)
+    split_names = _names(args.splits, ["pi_test_id", "pi_test_ood"])
+    cache = Cache(out / "evaluations.json")
+    points, seen = [], set()
+
+    def add(kind: str, rule: Rule, p: float, source: str):
+        if (rule.run, rule.key, p) in seen:                  # FI runs shared by several invocations
+            return
+        seen.add((rule.run, rule.key, p))
+        for s in split_names:
+            m = cache.get(rule, load_split(s, sim, cfg, data_dir, args.horizon, p=p), sim)
+            points.append({"type": kind, "p": p, "split": s, "run": rule.run, "source": source,
+                           **{k: m[k] for k in PSWEEP_KEYS}})
+
+    fi_adaptive = set()
+    for pi in pis:
+        print(f"psweep: {pi.tag} (p = {pi.p:g}), {time.time() - t0:.0f}s", flush=True)
+        for ph, p in ((pi.phase1, pi.p), (pi.controls, 1.0)):
+            for key, runs in (ph.groups.items() if ph else []):
+                kind = PI_MASK_STYLE.get(key.partition("_")[2], (key, BASELINE))[0]
+                for r in runs:
+                    add(kind, Rule(key, kind, r["controller"], r["theta"], "k", run=str(r["dir"]), train_p=r["train_p"]),
+                        p, pi.tag)
+        for key, runs in (pi.phase2.groups.items() if pi.phase2 else []):
+            for r in runs:
+                add("Adaptive-25", Rule(key, "Adaptive-25", r["controller"], r["theta"], "k", run=str(r["dir"]),
+                                        train_p=r["train_p"]), pi.p, pi.tag)
+        if pi.fi_adaptive_dir is not None and (pi.fi_adaptive_dir / "result.json").exists():
+            fi_adaptive.add(pi.fi_adaptive_dir)
+    from optimizer.eval import load_run
+    for d in sorted(fi_adaptive):
+        _, _, controller, theta = load_run(d)
+        add("Adaptive-25", Rule("fi_adaptive", "Adaptive-25", controller, theta, "k", run=str(d), train_p=1.0), 1.0,
+            "fi_adaptive")
+    ps = sorted({pt["p"] for pt in points} | {1.0})
+    hand = hand_tuned_rule()
+    hand.run = "configs/frozen.yaml"
+    for p in ps:
+        add("hand-tuned", hand, p, "configs/frozen.yaml")
+
+    # Phase 3 on the Exp3 test maps: each invocation's Exp3-PI, and the fully informed Exp3 as p = 1
+    exp3 = [(pi.p, pi.phase3, pi.tag) for pi in pis if pi.phase3 is not None]
+    fi_tag = args.exp3_tag or newest_tag(args.results_root, "exp3_", "model.txt")
+    if fi_tag:
+        exp3.append((1.0, load_phase3(args.results_root, fi_tag), fi_tag))
+    for p, p3, source in exp3:
+        for recs in p3.finetune.values():
+            for rec in recs:
+                top = _top(rec)
+                for r in rec["rows"]:
+                    zero_shot = r["method"] in ("U-0", "A-0")
+                    if zero_shot or (r["method"] in ("FT-U", "FT-A") and r["budget"] == top):
+                        kind = PHASE3_STYLE[r["method"]][0] + ("" if r["method"].endswith("-0") else f" @ {top}")
+                        points.append({"type": kind, "p": p, "split": "exp3", "run": f"{source} map {rec['map_id']}",
+                                       "source": source, **{k: r[k] for k in PSWEEP_KEYS}})
+    with open(out / "psweep.csv", "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["type", "p", "split", "run", "source", *PSWEEP_KEYS])
+        writer.writeheader()
+        writer.writerows(points)
+    styles = dict(TYPE_STYLE) | {"hand-tuned": (REFERENCE, "--")}
+    for method in ("U-0", "A-0", "FT-U", "FT-A"):
+        for kind in {pt["type"] for pt in points if pt["type"].startswith(PHASE3_STYLE[method][0])}:
+            styles[kind] = PHASE3_STYLE[method][1:]
+    columns = [(s, s, False) for s in split_names] + ([("exp3", "Exp3 test maps", True)] if exp3 else [])
+    path = AF.psweep_figure(points, columns, styles, out / "psweep.png")
+    lines = ["## Success vs the training informed fraction p", "",
+             f"Invocations: {', '.join(f'`{pi.tag}` (p = {pi.p:g})' for pi in pis)}"
+             + (f"; fully informed Exp3 `{fi_tag}`" if fi_tag else "") + ".", "",
+             f"- [`{path.name}`]({path.name}): every rule type trained at p and tested at the same p, success rate "
+             "(top) and success-and-collision-free (bottom), median over seeds / starts (Exp3: maps) with the "
+             "spread; p = 1 holds the invocations' FI controls, the FI adaptive baseline and the fully informed "
+             "Exp3. The hand-tuned rule (dashed) is not trained; it is tested at every p",
+             "- [`psweep.csv`](psweep.csv): every point", ""]
+    lines += _psweep_table(points, split_names[0])
+    (out / "summary.md").write_text("\n".join(lines) + "\n")
+    index = write_index(Path(args.out))
+    print(f"psweep: {cache.new} new evaluations, {time.time() - t0:.0f}s; {index}")
+    print(f"results: {out}")
+    return out
+
+
+def _psweep_table(points: list[dict], split: str) -> list[str]:
+    ps = sorted({pt["p"] for pt in points if pt["split"] == split})
+    lines = [f"### {split}: success rate, median over runs", "",
+             "| Rule | " + " | ".join(f"p = {p:g}" for p in ps) + " |", "|---|" + "---|" * len(ps)]
+    for kind in dict.fromkeys(pt["type"] for pt in points if pt["split"] == split):
+        cells = []
+        for p in ps:
+            v = [pt["success_rate"] for pt in points if pt["type"] == kind and pt["split"] == split and pt["p"] == p]
+            cells.append(f"{np.median(v):.2f} ({len(v)})" if v else "—")
+        lines.append(f"| {kind} | " + " | ".join(cells) + " |")
     return lines
 
 

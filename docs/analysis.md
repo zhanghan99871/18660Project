@@ -1,7 +1,6 @@
-# Analysis: Generalization Gap, Figure 4 and Figure 9
+# Analysis: Generalization Gap, Figures 4 and 9, Loss and Success Curves, p-Sweep
 
-`analyze.sh` reads finished experiments and adds three results from the design doc that the phase
-scripts don't produce:
+`analyze.sh` reads finished experiments and adds results that the phase scripts don't produce:
 
 - **the generalization gap** (doc §8.3): every Exp1 and Exp2 rule on its own training split vs the
   test splits, per T-ID, T-OOD and T-Scale, with the **H3** comparison (multi-map vs single-map
@@ -9,9 +8,16 @@ scripts don't produce:
 - **Figure 4** (doc §11): Fixed-5, Adaptive-25 and Time-25 on T-ID, T-OOD and T-Scale (N = 20 / 50 /
   100 at fixed area and at fixed density);
 - **Figure 9** (doc §11, Exp2-PI): overall and uninformed arrival vs the tested informed fraction p,
-  for every rule of a partially informed invocation, at T and 2T.
+  for every rule of a partially informed invocation, at T and 2T;
+- **loss and success along optimization** (`progress`): for every method of Phases 1–3, the test loss,
+  success rate and success-and-collision-free rate of the rule the optimizer holds at each point of
+  its run, vs evaluations (rollouts) and vs wall-clock;
+- **loss and success over simulation time** (`timeline`): for each method's selected rule, the task
+  loss, success rate and collision-free share at every time t of an episode;
+- **success vs the training p** (`psweep`): across partially informed invocations at different
+  training informed fractions, every rule type tested at the p it was trained at.
 
-It only reads runs and never changes them; `phase1.sh`, `phase2.sh` and `partially_informed.sh` are
+It only reads runs and never changes them; the phase scripts and `partially_informed.sh` are
 unchanged. The work is done by `python -m experiments.analyze`, which also runs on its own.
 
 Contents:
@@ -29,11 +35,12 @@ Contents:
 After `phase1.sh`, `phase2.sh` and `partially_informed.sh` (see [experiments.md](experiments.md)):
 
 ```bash
-./analyze.sh --exp1-tag exp1_main --exp2-tag exp2_main --pi-tag pi0.2_main
+./analyze.sh --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main --pi-tag pi0.2_main
 ```
 
-Without tags it takes the newest `exp1_*` and `exp2_*` invocations and the newest partially informed
-test sweep; a stage whose inputs don't exist is skipped with a note:
+Without tags it takes the newest `exp1_*`, `exp2_*` and `exp3_*` invocations, the newest partially
+informed test sweep (Figure 9) and every partially informed invocation (the p-sweep); a stage whose
+inputs don't exist is skipped with a note:
 
 ```bash
 ./analyze.sh
@@ -44,6 +51,14 @@ splits):
 
 ```bash
 ./analyze.sh --stages pi --pi-tag pi0.2_20261201-120000
+```
+
+```bash
+./analyze.sh --stages progress,timeline --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main
+```
+
+```bash
+./analyze.sh --stages psweep --pi-tags pi0.5_20261201-090000,pi0.2_20261201-120000,pi0.1_20261202-080000
 ```
 
 ```bash
@@ -104,13 +119,67 @@ it; nothing is re-simulated.
   whisker. At p ≤ the sweep's `LONG_P_MAX` (0.2) the 2T value is drawn hollow, joined to the T value.
 - **Uninformed arrival** is undefined at p = 1 (nobody is uninformed).
 
+### Loss and success along optimization (`progress` stage)
+
+What would each method hand over if it were stopped earlier? For every run, the rule it holds at a
+checkpoint is tested on `PROGRESS_SPLIT` (test_id), hard simulator, every agent informed:
+
+| Phase | Checkpoints per run | The rule at a checkpoint |
+|---|---|---|
+| 1 (every method × seed, the ablations) | `PROGRESS_POINTS` (10) evaluation counts k on a geometric grid from 1 to the budget | the best rule of the first k evaluations (on the training loss) |
+| 2 (every cell × start, Time-25, H3) | up to `PROGRESS_POINTS` of the run's validation checkpoints | the rule the run would return then: the best validation checkpoint so far |
+| 3 (FT-cold, FT-U, FT-A per test map) | the fine-tuning budgets (0, 200, 800, 3200 rollouts) | the best rule within the budget, as recorded; scored on the map's held-out evaluation episodes, so nothing is re-simulated |
+
+- **Curves:** test task loss, success rate and success-and-collision-free rate, vs evaluations
+  (Phase 3: rollouts) and vs wall-clock seconds (compilation excluded; Phase 2 also excludes its
+  validation checkpoints). The median over seeds / starts / maps with the spread; a run holds its last
+  value until the group's last run ends.
+- **References:** the hand-tuned rule (Phases 1, 2) and the zero-shot starts U-0, A-0 (Phase 3), dashed.
+- **Cost:** one test evaluation per distinct rule: checkpoints at which a run's best rule has not
+  changed share one cached evaluation.
+- Unlike the training curves of `visualization.results`, every method here is scored on the same test
+  episodes with the same task loss, so the schedules of Phase 2 compare directly.
+
+### Loss and success over simulation time (`timeline` stage)
+
+Each method's selected rule (Phase 1: every method's best seed; Phase 2: every group's best start;
+Phase 3: U-0, A-0 and the fine-tuned rules at the largest budget, and the oracle, per test map) and the
+hand-tuned rule, over an episode:
+
+| Curve | At time t |
+|---|---|
+| task loss | the task loss of the episode cut after t steps (the goal term at t, the other terms over steps 1..t); at T it is the task loss |
+| success rate | the share of episodes whose arrival fraction is at least the success threshold (0.95) at t |
+| collision-free | the share of episodes without any contact so far |
+
+Phases 1 and 2 run on `TIMELINE_SPLIT` (test_id); Phase 3 on the test maps' evaluation episodes, pooled
+over maps. `timeline/summary.md` lists each rule's final values and when it reaches 50 % and 90 % of
+its final success rate.
+
+### Success vs the training p (`psweep` stage)
+
+One `partially_informed.sh` invocation trains every rule at one p. The p-sweep puts several of them
+side by side (by default every invocation found; `--pi-tags` picks them), each rule tested at the p it
+was trained at, on `PSWEEP_SPLITS` (pi_test_id, pi_test_ood):
+
+| Training p | Rules |
+|---|---|
+| each invocation's p | Fixed-5, Fixed-4 without alignment, Fixed-4 without cohesion, Fixed-3 (every seed), Adaptive-25 (every start) |
+| 1 | the invocations' FI controls (the same masks trained at p = 1) and their FI adaptive baseline |
+| every p | the hand-tuned rule (not trained; tested at each p) |
+| Exp3 test maps | U-0, A-0, FT-U and FT-A at the largest budget, from each invocation's `exp3` stage at its p and the fully informed Exp3 (`--exp3-tag`) at p = 1, on the maps' evaluation episodes |
+
+Medians over seeds / starts / maps with the spread; success rate (top) and success-and-collision-free
+(bottom). Invocations at the same p are pooled. Figure 9 is the other direction: one invocation's
+rules at every tested p.
+
 ## 3. The figures and files
 
 `results/analysis/<timestamp>_<tag>/`:
 
 | File | What it shows |
 |---|---|
-| `index.md` | both sections with every figure and table |
+| `index.md` | every section that was run, with every figure and table |
 | `generalization/gap.png` | the generalization gap per group (rows) and test set: one dot per run, a large dot at the median; 0 = no gap. Left: task loss test − train; right: success-and-collision-free train − test |
 | `generalization/gap.md` | the gap table per group (median and range), and every group on every test split |
 | `generalization/h3.md` | H3: multi-map vs single-map gap per test set |
@@ -119,6 +188,13 @@ it; nothing is re-simulated.
 | `generalization/evaluations.json` | the cached evaluations (resume / redraw) |
 | `pi/fig9_<split>.png` | **Figure 9**, one per test split. Top: arrival of all agents; bottom: uninformed arrival; x: the tested p. Left: rules trained at p; right: rules trained at p = 1 and the hand-tuned rule. The dotted vertical line is the training p |
 | `pi/fig9.csv`, `pi/summary.md` | the medians and spreads behind Figure 9, and a table of arrival / uninformed arrival per rule and p |
+| `progress/progress_phase1.png`, `progress_phase2.png` | Phases 1 and 2: test task loss, success rate and success-and-collision-free (rows) of each method's best-so-far rule vs evaluations (left) and wall-clock (right); dashed: hand-tuned |
+| `progress/progress_phase3_<split>.png` | Phase 3 per test split: the same for FT-cold / FT-U / FT-A vs the fine-tuning budget and seconds; dashed: U-0, A-0 |
+| `progress/progress.csv` | every checkpoint of every run |
+| `timeline/timeline.png` | rows: task loss of the cut episode, success rate, collision-free share over t; columns: Phase 1, 2, 3 |
+| `timeline/timeline.csv`, `timeline/summary.md` | the curves; each rule's final values and time to 50 % / 90 % of its final success |
+| `psweep/psweep.png` | success rate (top) and success-and-collision-free (bottom) vs the training p, one column per test split and one for the Exp3 test maps (its own legend) |
+| `psweep/psweep.csv`, `psweep/summary.md` | every point (rule type, p, run); a table of success rate per rule type and p |
 | `log.txt` | the full output of every command |
 
 The rest of the doc's Figure 9 is already written by the sweep itself, in its folder:
@@ -130,17 +206,21 @@ side-by-side animations come from `python -m visualization.results --pi-tag <tag
 
 | Flag | Meaning (default) |
 |---|---|
-| `--exp1-tag`, `--exp2-tag` | the `phase1.sh` / `phase2.sh` invocations (the newest `exp1_*`, `exp2_*`) |
+| `--exp1-tag`, `--exp2-tag`, `--exp3-tag` | the `phase1.sh` / `phase2.sh` / `phase3.sh` invocations (the newest `exp1_*`, `exp2_*`, `exp3_*`) |
 | `--pi-tag` | the `partially_informed.sh` invocation whose test sweep Figure 9 shows (the newest sweep) |
-| `--stages` | `generalization`, `pi` or both (both) |
+| `--pi-tags` | the `partially_informed.sh` invocations of the p-sweep, comma-separated (every one found) |
+| `--stages` | any of `generalization,progress,timeline,pi,psweep` (all) |
 | `--tag` | output folder suffix (`analysis`) |
 | `--from` | an earlier analysis folder: evaluate only what is missing there, then redraw |
-| `--quick` | `SCOPE=selected`, and only the two N = 20 scale splits |
+| `--quick` | `SCOPE=selected`, only the two N = 20 scale splits, `PROGRESS_POINTS=4` |
 
 | Variable | Meaning [default] |
 |---|---|
 | `SCOPE` [all] | `all`: every seed and start; `selected`: each group's selected run |
 | `ID_SPLITS` [test_id], `OOD_SPLITS` [test_ood], `SCALE_SPLITS` [the six scale splits] | the test splits per test set. N and the size setting of a scale split come from `configs/data.yaml` |
+| `PROGRESS_SPLIT` [test_id], `PROGRESS_POINTS` [10] | the test split and the checkpoints per run of the `progress` stage |
+| `TIMELINE_SPLIT` [test_id] | the test split of the `timeline` stage (Phases 1, 2) |
+| `PSWEEP_SPLITS` [pi_test_id pi_test_ood] | the test splits of the `psweep` stage |
 | `HORIZON`, `DATA_DIR`, `DATA_CONFIG`, `RESULTS_ROOT` [results], `PYTHON` [.venv/bin/python] | passed through (`HORIZON` only for quick looks) |
 
 The Python command takes the same settings:
@@ -151,6 +231,14 @@ python -m experiments.analyze generalization --exp1-tag exp1_main --exp2-tag exp
 
 ```bash
 python -m experiments.analyze pi --pi-tag pi0.2_main --out results/analysis/mine
+```
+
+```bash
+python -m experiments.analyze progress --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main --out results/analysis/mine
+```
+
+```bash
+python -m experiments.analyze psweep --pi-tags pi0.5_main,pi0.2_main,pi0.1_main --out results/analysis/mine
 ```
 
 ## 5. Run time
@@ -187,4 +275,11 @@ sweep, and checks:
 - Figure 9's medians equal the sweep's rows, both γ lines of the FI adaptive rule include p = 1,
   2T only where the sweep has it;
 - `analyze.sh` end to end: tags, `--from` resume, a missing tag fails, no inputs is a skip, unknown
-  options.
+  options;
+- progress: the geometric checkpoints, the best-so-far rule of Phase 1 and the best validation
+  checkpoint of Phase 2, values equal to direct evaluations, Phase 3 at its budgets;
+- timeline: the curves end at the task loss, success and collision-free rates of a direct
+  evaluation (and `swarm.metrics.timeline` matches `evaluate` at T in `tests/simulation`);
+- p-sweep: two invocations at p = 0.5 and 0.25 laid out like `partially_informed.sh`'s, the masks at
+  their p and the FI controls at 1, values equal to a direct evaluation at the training p, the Exp3
+  points, an unknown tag skipped.

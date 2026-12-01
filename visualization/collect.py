@@ -32,7 +32,7 @@ from optimizer.eval import feature_centering, load_run, run_label, training_cloc
 from swarm.config import load_frozen
 from swarm.controllers import MASKS, ControllerSpec
 from swarm.datasets import get_split
-from swarm.metrics import evaluate, summarize
+from swarm.metrics import evaluate, summarize, timeline
 from swarm.model import SimSpec, episodes_from_batch, take
 from swarm.rollout import simulate
 
@@ -358,8 +358,11 @@ def _fi_baseline_from_sweep(results_root: Path, tag: str) -> Path | None:
 
 
 def load_pi(results_root: Path, tag: str) -> PIRuns:
-    """Every run and selection of one partially_informed.sh invocation, found by the script's own layout."""
-    root = pi_root(results_root, tag)
+    """Every run and selection of one partially_informed.sh invocation, found by the script's own layout.
+
+    Invocations made before the per-tag folder kept their runs in the shared folders; they are found too.
+    """
+    root = Path(results_root) / "partially_informed" / tag
 
     def fixed_groups(stage: str) -> dict[str, list[dict]]:
         groups = {}
@@ -373,6 +376,8 @@ def load_pi(results_root: Path, tag: str) -> PIRuns:
     pi_groups, fi_groups = fixed_groups("pi"), fixed_groups("fi")
     adaptive = [_load(d) for d in _pi_runs(results_root, root, "optimizer_phase2", f"*/*_{tag}_adaptive")]
     if not (pi_groups or adaptive):
+        if not root.is_dir():
+            raise SystemExit(f"no results/partially_informed/{tag}: run partially_informed.sh --tag {tag} first")
         raise SystemExit(f"{tag}: no finished runs of partially_informed.sh in {root}")
     ps = [r["train_p"] for runs in pi_groups.values() for r in runs] + [r["train_p"] for r in adaptive]
     p = float(ps[0])
@@ -439,6 +444,22 @@ def evaluate_rule(rule: Rule, split: SplitData, sim) -> dict:
     return {"overall": summarize(m, spec), "task_loss": a(m.loss.total).tolist(),
             "success_and_collision_free": (a(m.success) * a(m.collision_free)).tolist(),
             "arrival": a(m.arrival).tolist()}
+
+
+def timeline_rule(rule: Rule, split: SplitData, sim, indices=None) -> dict:
+    """Curves over simulation time t = 0..T (seconds in "t"), averaged over the split's episodes (or `indices`).
+
+    loss: mean task loss of the episode cut after t steps; success: fraction of episodes whose arrival
+    fraction is at least the success threshold at t; collision_free: fraction without any contact up to t;
+    arrival: mean arrival fraction.
+    """
+    eps = split.episodes if indices is None else take(split.episodes, np.asarray(indices, dtype=np.int64))
+    tl = timeline(jnp.asarray(rule.theta), eps, _spec(rule, sim, split.horizon), 0.0, rule.mu_z)
+    arrival = np.asarray(tl.arrival, dtype=np.float64)
+    return {"t": np.arange(arrival.shape[1]) * sim.simulation.dt, "loss": np.asarray(tl.loss).mean(axis=0),
+            "success": (arrival >= sim.evaluation.success_threshold).mean(axis=0),
+            "collision_free": np.asarray(tl.collision_free, dtype=np.float64).mean(axis=0),
+            "arrival": arrival.mean(axis=0), "episodes": int(arrival.shape[0])}
 
 
 def simulate_rule(rule: Rule, ep, sim, horizon: int):

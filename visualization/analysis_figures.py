@@ -15,6 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib import ticker  # noqa: E402
 
 from visualization.collect import REFERENCE  # noqa: E402
 from visualization.figures import SURFACE, TEXT, TEXT_2, fig_legend, save, style  # noqa: E402
@@ -202,3 +203,134 @@ def fig9(stats: list[dict], split: str, train_p: float | None, path: Path) -> Pa
     fig.suptitle(f"Figure 9 ({split}): arrival vs the informed fraction p (median over runs, whisker: spread)",
                  color=TEXT, fontsize=11)
     return save(fig, path, rows_n)
+
+
+# --------------------------------------------------------------------------- #
+# Loss and success along optimization (progress)
+# --------------------------------------------------------------------------- #
+PROGRESS_METRICS = (("task_loss", "test task loss"), ("success_rate", "success rate"),
+                    ("success_and_collision_free", "success & collision-free"))
+
+
+def progress_figure(groups: list, refs: list, path: Path, title: str, x_label: str) -> Path:
+    """Rows: test task loss, success rate, success-and-collision-free; columns: vs effort, vs wall-clock.
+
+    groups: (name, colour, line style, [per run {"evals": [..], "seconds": [..], metric: [..]}]): the median
+    over runs with the spread, each run holding its value until the group's last run ends (figures.band).
+    refs: (name, colour, line style, {metric: value} or None), horizontal.
+    """
+    from visualization.figures import band, on_grid
+
+    xs = (("evals", x_label), ("seconds", "wall-clock seconds (compile excluded)"))
+    fig, axes = plt.subplots(len(PROGRESS_METRICS), len(xs), figsize=(11.5, 9.0), squeeze=False)
+    for j, (xk, xlabel) in enumerate(xs):
+        for i, (mk, mlabel) in enumerate(PROGRESS_METRICS):
+            ax = axes[i, j]
+            for name, color, ls, curves in groups:
+                end = max(max(c[xk]) for c in curves)
+                grid = np.linspace(0, end if end > 0 else 1.0, 240)
+                rows = np.vstack([on_grid(c[xk], c[mk], grid, end) for c in curves])
+                band(ax, grid, rows, color, ls, name if (i, j) == (0, 0) else None, lw=1.8)
+            for name, color, ls, values in refs:
+                if values is not None:
+                    ax.axhline(values[mk], color=color, lw=1.2, ls=(0, (4, 3)) if ls == "--" else ls,
+                               label=name if (i, j) == (0, 0) else None)
+            if mk != "task_loss":
+                ax.set_ylim(-0.04, 1.04)
+            style(ax, xlabel if i == len(PROGRESS_METRICS) - 1 else "", mlabel if j == 0 else "",
+                  f"{mlabel} vs {'effort' if xk == 'evals' else 'wall-clock'}")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    rows_n = fig_legend(fig, handles, labels, ncol=3)
+    fig.suptitle(title, color=TEXT, fontsize=10)
+    return save(fig, path, rows_n)
+
+
+# --------------------------------------------------------------------------- #
+# Loss and success over simulation time (timeline)
+# --------------------------------------------------------------------------- #
+TIMELINE_METRICS = (("loss", "task loss of the episode cut at t"), ("success", "success rate at t"),
+                    ("collision_free", "no contact so far"))
+
+
+def timeline_figure(columns: list, path: Path) -> Path:
+    """Rows: truncated task loss, success rate, collision-free share over t; one column per phase.
+
+    columns: (title, [(rule name, colour, line style, curve {"t", "loss", "success", "collision_free"})]).
+    The loss axis is logarithmic: a failing rule (an ablation) can sit an order of magnitude above the rest.
+    Each column's legend sits under it.
+    """
+    longest = max(len(entries) for _, entries in columns)
+    fig, axes = plt.subplots(len(TIMELINE_METRICS), len(columns), figsize=(4.6 * len(columns) + 0.6,
+                                                                         8.4 + 0.17 * longest), squeeze=False,
+                             sharex="col")
+    for j, (title, entries) in enumerate(columns):
+        for i, (mk, mlabel) in enumerate(TIMELINE_METRICS):
+            ax = axes[i, j]
+            for name, color, ls, c in entries:
+                ax.plot(c["t"], c[mk], color=color, lw=1.8, ls=(0, (4, 3)) if ls == "--" else ls, label=name)
+            if mk == "loss":
+                ax.set_yscale("log")
+                ax.yaxis.set_major_locator(ticker.LogLocator(subs=(1.0, 2.0, 5.0)))
+                ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+                ax.yaxis.set_minor_formatter(ticker.NullFormatter())
+            else:
+                ax.set_ylim(-0.04, 1.04)
+            style(ax, "simulation time t (s)" if i == len(TIMELINE_METRICS) - 1 else "", mlabel if j == 0 else "",
+                  title if i == 0 else "")
+        handles, labels = axes[0, j].get_legend_handles_labels()
+        axes[-1, j].legend(handles, labels, frameon=False, fontsize=7.5, labelcolor=TEXT, loc="upper center",
+                           bbox_to_anchor=(0.5, -0.25), ncol=2)
+    fig.suptitle("Over simulation time: each method's selected rule (mean over test episodes)", color=TEXT,
+                 fontsize=11)
+    return save(fig, path)
+
+
+# --------------------------------------------------------------------------- #
+# Success vs the training informed fraction (psweep)
+# --------------------------------------------------------------------------- #
+PSWEEP_METRICS = (("success_rate", "success rate"), ("success_and_collision_free", "success & collision-free"))
+
+
+def psweep_figure(points: list[dict], columns: list[tuple[str, str, bool]], styles: dict, path: Path) -> Path:
+    """Rows: success rate and success-and-collision-free; columns: test splits (and the Exp3 test maps).
+
+    points: {"type", "p", "split", metric, ...} (one per run, seed, start or map); x: the training p, every
+    rule tested at its own p; a line per rule type through the medians, whiskers: the spread. A column whose
+    rule types differ from the others (own_legend, e.g. Exp3, which reuses the start-point hues) gets its
+    own legend in the panel instead of the shared one, so one colour never names two things.
+    """
+    fig, axes = plt.subplots(len(PSWEEP_METRICS), len(columns), figsize=(4.4 * len(columns) + 0.8, 7.2),
+                             squeeze=False)
+    handles = {}
+    for j, (split, title, own_legend) in enumerate(columns):
+        own = {}
+        mine = [pt for pt in points if pt["split"] == split]
+        kinds = list(dict.fromkeys(pt["type"] for pt in mine))
+        ps = sorted({pt["p"] for pt in mine})
+        for i, (mk, mlabel) in enumerate(PSWEEP_METRICS):
+            ax = axes[i, j]
+            for k, kind in enumerate(kinds):
+                color, ls = styles.get(kind, (TEXT_2, "-"))
+                stats = [(p, *spread([pt[mk] for pt in mine if pt["type"] == kind and pt["p"] == p])) for p in ps]
+                stats = [s for s in stats if np.isfinite(s[1])]
+                if not stats:
+                    continue
+                dodge = 1 + (k - (len(kinds) - 1) / 2) * 0.025
+                x = np.asarray([s[0] for s in stats]) * dodge
+                line, = ax.plot(x, [s[1] for s in stats], color=color, lw=1.6, ls=(0, (4, 3)) if ls == "--" else ls,
+                                marker="o", ms=5, mec=SURFACE, mew=1)
+                ax.vlines(x, [s[2] for s in stats], [s[3] for s in stats], color=color, lw=2, alpha=0.5)
+                (own if own_legend else handles).setdefault(kind, line)
+            ax.set_xscale("log")
+            ax.set_xticks(ps, [f"{p:g}" for p in ps])
+            ax.minorticks_off()
+            ax.set_ylim(-0.04, 1.04)
+            style(ax, "training informed fraction p (tested at the same p)" if i == len(PSWEEP_METRICS) - 1 else "",
+                  mlabel if j == 0 else "", f"{title}: {mlabel}")
+        if own:
+            axes[0, j].legend(list(own.values()), list(own), frameon=False, fontsize=7.5, labelcolor=TEXT,
+                              loc="lower center", ncol=2)
+    rows_n = fig_legend(fig, list(handles.values()), list(handles), ncol=4)
+    fig.suptitle("Success vs the training informed fraction p (median over runs, whisker: spread)", color=TEXT,
+                 fontsize=11)
+    return save(fig, path, rows_n + 1)
