@@ -28,17 +28,17 @@ Agent $i$ has position $x_i$ and velocity $v_i$ in a $10\times10$ domain with ci
 senses neighbors within $r = 1$, nearby obstacles and (if informed) the goal, and commands a weighted sum
 of five behaviors (separation, alignment, cohesion, goal, obstacle avoidance):
 
-$$\tilde u_i=\sum_{j=1}^{5} w_{ij}\,f_i^j,\qquad w_i=w_{\max}\,\sigma\big(A(z_i-\mu_z)+b\big),\qquad \theta=(A,b),$$
+$$\tilde u_i=\sum_{j=1}^{5} w_{ij} f_i^j,\qquad w_i=w_{\max}\sigma\big(A(z_i-\mu_z)+b\big),\qquad \theta=(A,b),$$
 
 where $z_i=(\rho,o,\gamma,\kappa)$ are four local features: neighbor density, obstacle proximity, goal
 distance and offset from the local flock. The dynamics are a damped semi-implicit Euler step with
 acceleration and speed limits ($\Delta t = 0.05$ s, $T = 400$ steps):
 
-$$u_i^t=\operatorname{clip}_{a_{\max}}(\tilde u_i^t),\quad v_i^{t+1}=\operatorname{clip}_{v_{\max}}\big(v_i^t+\Delta t\,(u_i^t-\beta v_i^t)\big),\quad x_i^{t+1}=x_i^t+\Delta t\,v_i^{t+1}.$$
+$$u_i^t=\mathrm{clip}_{a_{\max}}(\tilde u_i^t),\quad v_i^{t+1}=\mathrm{clip}_{v_{\max}}\big(v_i^t+\Delta t(u_i^t-\beta v_i^t)\big),\quad x_i^{t+1}=x_i^t+\Delta t v_i^{t+1}.$$
 
 The rule is trained by sample average approximation over $M$ training episodes $\xi_m$:
 
-$$\min_{\theta\in[-4,4]^d}\ \frac1M\sum_{m=1}^{M} J(\theta;\xi_m)+\lambda_R\|A\|_F^2,\qquad J=\lambda_gJ_g+\lambda_tJ_t+\lambda_cJ_c+\lambda_oJ_o+\lambda_bJ_b+\lambda_eJ_e .$$
+$$\min_{\theta\in[-4,4]^d}\frac1M\sum_{m=1}^{M} J(\theta;\xi_m)+\lambda_R\Vert A\Vert_F^2,\qquad J=\lambda_gJ_g+\lambda_tJ_t+\lambda_cJ_c+\lambda_oJ_o+\lambda_bJ_b+\lambda_eJ_e .$$
 
 $J_g$ penalizes agents outside the goal at $T$ and $J_t$ rewards early arrival. $J_c$, $J_o$ and $J_b$
 penalize agent, obstacle and wall contacts, measured on swept segments so no contact between samples is
@@ -61,11 +61,11 @@ missed. $J_e$ penalizes control effort. The exact forms are in `swarm/losses.py`
 | Experiment | Question | Optimizers | Script |
 |---|---|---|---|
 | Exp1 | Which black-box method finds the best fixed rule? Do all behaviors matter? | random search, GP-EI Bayesian optimization, CMA-ES, Diffusion Evolution (300 evaluations); Fixed-3 ablation | `phase1.sh` |
-| Exp2 | Does a context-adaptive rule help, and which optimizer × smoothing finds it? | {CMA-ES, L-BFGS-B with exact reverse-mode gradients} × {hard, fixed soft, η-continuation}, 900 s per run, warm-started from the best Exp1 rule $b_F^*$; Time-25 and single-map (H3) controls | `phase2.sh` |
+| Exp2 | Does a context-adaptive rule help, and which optimizer × smoothing finds it? | {CMA-ES, L-BFGS-B with exact reverse-mode gradients} × {hard, fixed soft, η-continuation}, 900 s per run, warm-started from the best Exp1 rule $b_F^{\ast}$; Time-25 and single-map (H3) controls | `phase2.sh` |
 | Exp3 | How much does per-map tuning gain over one universal rule $\theta_U$? Can a learned warm start $g(\psi)$ help? | per-map proximal CMA-ES solves on 96 maps, ridge model $g(\psi)$ on map descriptors, anytime fine-tuning (200 / 800 / 3200 rollouts), 6400-rollout oracle | `phase3.sh` |
 | Exp2-PI / Exp3-PI | What if only a fraction $p$ of the drones knows the goal? | Exp1–Exp3 retrained at $p$, fully informed controls, a test sweep over $p$ | `partially_informed.sh` |
 
-Every choice (best seed, best checkpoint, $b_F^*$, $\theta_U$) uses validation data only. Test sets:
+Every choice (best seed, best checkpoint, $b_F^{\ast}$, $\theta_U$) uses validation data only. Test sets:
 T-ID (100 new maps of the training mixture), T-OOD (100 maps of three unseen scenario types) and
 T-Scale (N = 20, 50, 100 at fixed area and at fixed density).
 
