@@ -46,9 +46,10 @@ def style(ax, xlabel: str = "", ylabel: str = "", title: str = "") -> None:
         ax.set_title(title, color=TEXT, fontsize=10)
 
 
-def save(fig, path: Path, legend_rows: int = 0) -> Path:
+def save(fig, path: Path, legend_rows: int = 0, tight: bool = True) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout(rect=(0, 0.04 * legend_rows, 1, 1))
+    if tight:
+        fig.tight_layout(rect=(0, 0.04 * legend_rows, 1, 1))
     fig.savefig(path, dpi=130, facecolor=SURFACE)
     plt.close(fig)
     return path
@@ -155,8 +156,8 @@ def metric_dots(groups: list[tuple[str, str, list[dict]]], refs: list[tuple[str,
     as vertical lines.
     """
     names = [g[0] for g in groups]
-    fig, axes = plt.subplots(len(splits), len(metrics), figsize=(3.2 * len(metrics) + 1.6, 0.42 * len(names) * len(splits)
-                                                                  + 1.4 * len(splits)), squeeze=False)
+    height = 0.42 * len(names) * len(splits) + 1.4 * len(splits)
+    fig, axes = plt.subplots(len(splits), len(metrics), figsize=(3.2 * len(metrics) + 1.6, height), squeeze=False)
     y = np.arange(len(names))[::-1]
     handles = {}
     for i, split in enumerate(splits):
@@ -547,7 +548,12 @@ def p3_gaps(phase3, path: Path) -> Path | None:
 def trajectory_grid(panels: list[tuple[str, object, list[tuple[object, object]]]], sim, path: Path, title: str) -> Path:
     """Rows: episodes; columns: rules. panels: (row label, episode, [(rule, trajectory)])."""
     ncols = max(len(p[2]) for p in panels)
-    fig, axes = plt.subplots(len(panels), ncols, figsize=(2.9 * ncols, 3.1 * len(panels)), squeeze=False)
+    # explicit spacing in inches (tight_layout is thrown off by obstacles drawn past the frame): row labels
+    # on the left, two title lines above each panel, the suptitle on top
+    width, height = 2.9 * ncols + 0.4, 3.1 * len(panels) + 0.8
+    fig, axes = plt.subplots(len(panels), ncols, figsize=(width, height), squeeze=False,
+                             gridspec_kw=dict(left=0.4 / width, right=1 - 0.05 / width, bottom=0.1 / height,
+                                              top=1 - 0.95 / height, wspace=0.08, hspace=0.22))
     for i, (row_label, ep, items) in enumerate(panels):
         for j in range(ncols):
             ax = axes[i, j]
@@ -564,5 +570,5 @@ def trajectory_grid(panels: list[tuple[str, object, list[tuple[object, object]]]
             if j == 0:
                 ax.text(-0.04, 0.5, row_label, transform=ax.transAxes, rotation=90, ha="right", va="center",
                         fontsize=8, color=TEXT_2)
-    fig.suptitle(title, color=TEXT, fontsize=11)
-    return save(fig, path)
+    fig.suptitle(title, color=TEXT, fontsize=11, y=1 - 0.12 / height, va="top")
+    return save(fig, path, tight=False)

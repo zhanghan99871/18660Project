@@ -132,20 +132,27 @@ def animate_grid(
     edge = np.where(informed & ~informed.all(), "black", "none")
     dt = sim.simulation.dt
 
-    fig, axes = plt.subplots(nrows, ncols, figsize=(3.3 * ncols, 3.5 * nrows + 0.6), squeeze=False)
+    # explicit spacing in inches (tight_layout is thrown off by obstacles drawn past the frame): a title
+    # row above each panel, the suptitle and clock on top, the behavior legend at the bottom
+    width, height = 3.3 * ncols, 3.5 * nrows + 0.6
+    top = 0.55 if suptitle else 0.35
+    fig, axes = plt.subplots(nrows, ncols, figsize=(width, height), squeeze=False,
+                             gridspec_kw=dict(left=0.1 / width, right=1 - 0.1 / width, bottom=0.45 / height,
+                                              top=1 - top / height, wspace=0.08, hspace=0.15))
     for ax, title in zip(axes.flat, titles):
         draw_episode(ax, ep, title)
     for ax in list(axes.flat)[n:]:
         ax.axis("off")
-    fig.legend(handles=[Line2D([], [], ls="", marker="o", color=c, label=b) for b, c in zip(BEHAVIORS, BEHAVIOR_COLORS)],
+    behavior_handles = [Line2D([], [], ls="", marker="o", color=c, label=b) for b, c in zip(BEHAVIORS, BEHAVIOR_COLORS)]
+    fig.legend(handles=behavior_handles,
                loc="lower center", ncol=5, fontsize=7, frameon=False)
     clock = fig.text(0.01, 0.995, "", fontsize=9, va="top", family="monospace")
     if suptitle:
         fig.suptitle(suptitle, fontsize=10)
-    fig.tight_layout(rect=(0, 0.05, 1, 0.95 if suptitle else 0.97))
 
     scats, huds = [], []
     for ax, x in zip(axes.flat, xs):
+        ax.apply_aspect()                                    # final axes box before measuring the scale
         px_per_unit = ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]
         size = (2 * sim.agent.radius * px_per_unit * 72 / fig.dpi) ** 2
         scats.append(ax.scatter(x[0, :, 0], x[0, :, 1], s=size, c=[BEHAVIOR_COLORS[0]] * x.shape[1],

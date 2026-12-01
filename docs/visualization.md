@@ -141,7 +141,30 @@ plays several rules on one episode side by side.
 
 ## 6. Run time
 
-TODO
+Measured on a 4-core CPU container, on small real invocations:
+
+- Exp1: 10 runs (4 methods and the Fixed-3 ablation × 2 seeds);
+- Exp2: 10 runs (3 cells, Time-25 and H3, × 2 starts);
+- Exp3: `--quick` (8 training maps, 4 + 4 test maps).
+
+The test splits have 100 episodes each, with 30 agents.
+
+| What | Time |
+|---|---|
+| everything, with animations (14 GIFs and 2 demos) | 7.6 min |
+| Exp1 + Exp2 figures, `--no-animate` | 5.0 min |
+| Exp3 alone, with animations | 2 min |
+| one animation (81 frames at `--stride 5`) | about 20 s |
+
+- **The test evaluation dominates.** Every Exp1 / Exp2 run and the reference
+  rules are evaluated on each `--splits` split, roughly 13 s per run for both
+  splits here, so the time grows with the number of runs. Exp3 needs no new
+  evaluation; it only simulates the episodes it shows.
+- **Speeding it up:**
+  - `--no-animate` skips the GIFs;
+  - `--splits test_id` evaluates one split;
+  - `--stride 10` halves the animation frames;
+  - `--phases` draws only some phases.
 
 ## 7. Tests
 

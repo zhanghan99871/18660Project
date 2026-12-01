@@ -291,7 +291,7 @@ def demo(p1, p2, p3, shown, args, sim, report: Report) -> None:
         rules += [Rule("FT-A", f"Exp3 {ft[0].name}", ft[0].controller, ft[0].theta, ft[0].color)] if ft else []
         trajs = [simulate_rule(r, ep, sim, horizon) for r in rules]
         path = report.out_dir / "demo" / f"demo_{split}_map{map_id:03d}.{args.format}"
-        animate_grid(trajs, [r.name for r in rules], ep, sim, path, stride=args.stride, fps=args.fps, ncols=4,
+        animate_grid(trajs, [r.name for r in rules], ep, sim, path, stride=args.stride, fps=args.fps, ncols=len(rules),
                      suptitle=f"Hand-tuned -> Exp1 -> Exp2 -> Exp3: {split} map {map_id}")
         lines.append(f"- [`{path.relative_to(report.out_dir)}`]({path.relative_to(report.out_dir)}): "
                      + ", ".join(r.name for r in rules))
