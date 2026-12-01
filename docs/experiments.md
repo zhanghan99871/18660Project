@@ -225,6 +225,15 @@ on validation), `sigma` (optional σ₀ selection), `finetune`, `oracle` and
 
 ## 7. Reading the results
 
+For figures and animations of all three phases at once (convergence and
+wall-clock plots, test metrics, trajectories, side-by-side animations, the
+four-panel demo), see [visualization.md](visualization.md):
+
+```bash
+python -m visualization.results --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main
+```
+
+
 `results/experiments/<tag>/summary.md` lists the comparison of every test
 split and the selections (b_F\*, protocol, θ_U). Each comparison folder
 holds:

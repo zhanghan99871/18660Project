@@ -295,9 +295,10 @@ def cmd_finetune(args) -> Path:
         if path.exists():
             print(f"  map {m.map_id} done already")
             continue
+        traces = {}
         rows = finetune_map(m, model, methods, budgets, args.sigma0, args.seed, sim, cfg, data_dir, args.ft_mu,
-                            args.popsize, args.horizon, weights)
-        _write(path, {"map_id": m.map_id, "split": m.split, "psi": list(m.psi), "rows": rows})
+                            args.popsize, args.horizon, weights, traces)
+        _write(path, {"map_id": m.map_id, "split": m.split, "psi": list(m.psi), "rows": rows, "traces": traces})
         final = {r["method"]: r["task_loss"] for r in rows if r["budget"] == (max(budgets) if r["method"] in
                                                                                 FINE_TUNED else 0)}
         print(f"  [{k}/{len(maps)}] map {m.map_id} ({m.scenario}): eval task loss "

@@ -1,0 +1,156 @@
+# Visualizing the Results (Exp1 / Exp2 / Exp3, p = 1)
+
+`python -m visualization.results` turns the outputs of `phase1.sh`,
+`phase2.sh` and `phase3.sh` into figures and animations:
+
+- **convergence plots and wall-clock plots** for every method of every phase;
+- **test-metric figures, learned weights, trajectories and side-by-side
+  animations** of every method's selected rule on the same test episodes;
+- **the design doc's four-panel demo:** hand-tuned → Exp1 → Exp2 → Exp3.
+
+Everything is fully informed (p = 1). Partially informed runs are left out; for
+those, `partially_informed.sh` has its own figures
+([partially_informed.md](partially_informed.md)).
+
+Contents:
+1. Quick start
+2. Inputs: which runs and which rules
+3. The figures
+4. Reading the figures
+5. Options
+6. Run time
+7. Tests
+
+---
+
+## 1. Quick start
+
+After the phase scripts (see [experiments.md](experiments.md)):
+
+```bash
+python -m visualization.results --exp1-tag exp1_main --exp2-tag exp2_main --exp3-tag exp3_main
+```
+
+Without tags, the newest `exp1_*`, `exp2_*` and `exp3_*` invocations are used,
+and a phase without results is skipped:
+
+```bash
+python -m visualization.results
+```
+
+Figures only (no GIFs), and only some phases:
+
+```bash
+python -m visualization.results --phases 1,2 --no-animate
+```
+
+The episodes the rules found hardest, two per scenario type:
+
+```bash
+python -m visualization.results --pick hardest --per-scenario 2
+```
+
+The output goes to `results/figures/<timestamp>[_tag]/`; open its `index.md`
+first.
+
+## 2. Inputs: which runs and which rules
+
+| Phase | Read from `results/experiments/<tag>/` | Runs | Selected rule per group |
+|---|---|---|---|
+| Exp1 | `runs.txt` | every method × seed, grouped by method; the CMA-ES ablations are their own groups | the seed with the best validation success-and-collision-free rate (ties: lower task loss) |
+| Exp2 | `runs.txt`, `theta_U.txt` | every cell × start, grouped by cell; Time-25 and H3 (single-map) runs are their own groups | the start chosen the same way; θ_U is marked. The warm start b_F* (start 1's fixed rule) is shown as Fixed-5 |
+| Exp3 | `model.txt`, `finetune_<split>.txt`, `oracle_<split>.txt` | the fine-tuning and oracle records of every test map, and the model's per-map solves | per test map: U-0, A-0, FT-cold, FT-U and FT-A at the largest budget, and the oracle |
+
+- **Selection uses validation results only**, the same rule the phase scripts
+  apply (b_F*, θ_U).
+- **The test splits are evaluated now:** every run of Exp1 and Exp2 on
+  `--splits` (default `test_id`, `test_ood`). Exp3 needs no new evaluation:
+  its fine-tuning records already hold the evaluation-episode metrics.
+- **Runs trained with p < 1** are skipped.
+
+## 3. The figures
+
+`results/figures/<timestamp>[_tag]/`:
+
+| File | What it shows |
+|---|---|
+| `phase1/convergence.png` | best-so-far training loss vs evaluations, one line per method (median over seeds, band = spread), hand-tuned training loss dashed (doc Figure 2, left) |
+| `phase1/wallclock.png` | the same vs wall-clock seconds (compilation excluded), and a bar per method: optimization and JIT compile time per run (doc Figure 2, right) |
+| `phase1/test_metrics.png` | success-and-collision-free, success, collision-free and task loss on each test split: one dot per seed, a large dot at the median; hand-tuned dashed |
+| `phase1/weights.png` | the five behavior weights each method found, one dot per seed, the selected seed ringed, hand-tuned dashed: do the methods agree? |
+| `phase1/trajectories.png` | every method's selected rule on the same test episodes (one per scenario type): paths, arrivals (dark) and non-arrivals (red), arrival fraction and contacts |
+| `phase1/animations/*.gif` | the same episodes animated side by side, one panel per method |
+| `phase2/convergence.png` | each cell's own training objective (best so far per stage) vs evaluations, one line per start; stage switches dotted. Not comparable across schedules: each optimizes its own η |
+| `phase2/wallclock.png` | the comparable curve, hard validation loss at the checkpoints vs wall-clock (median over starts), and the time per run: optimization, compile, validation checkpoints (doc Figure 3) |
+| `phase2/test_metrics.png` | every cell, Time-25 and H3 on the test splits, one dot per start; hand-tuned and b_F* dashed (doc Figure 4) |
+| `phase2/weights_heatmap.png` | θ_U's five weights over density ρ and obstacle distance o, for γ = 0 (at or past the goal) and γ = 1 (far), κ at its mean (doc Figure 7) |
+| `phase2/trajectories.png`, `phase2/animations/` | hand-tuned, b_F*, and every group's selected rule on the same episodes |
+| `phase3/convergence.png` | per-map solves (training maps) and fine-tuning (each test split): best-so-far adaptation objective vs rollouts, relative to θ_U's objective on the same map, median over maps with IQR |
+| `phase3/wallclock.png` | the same vs wall-clock seconds, and the minutes per step: all per-map solves, fine-tuning per map and method, the oracle per map |
+| `phase3/test_metrics.png` | evaluation-episode task loss and success-and-collision-free vs fine-tuning budget, per split, oracle dotted (doc Figure 5) |
+| `phase3/gaps.png` | Δ_U vs Δ_A per test map; below the diagonal the amortized start is closer to the oracle (doc Figure 6) |
+| `phase3/trajectories.png`, `phase3/animations/` | U-0, A-0, FT-cold, FT-U, FT-A and the oracle on one evaluation episode of a test map per scenario type |
+| `demo/demo_<split>_map<id>.gif` | the doc's main demo: hand-tuned, Exp1's b_F*, θ_U and Exp3's FT-A on the same Exp3 test episode |
+| `index.md` | every figure with a one-line description, and per phase a table: rule, run folder, how it was selected |
+| `metrics.json` | every test evaluation behind the figures (overall metrics per run and split) |
+
+The Exp3 convergence and wall-clock curves need the search traces that
+`optimizer.run_amortized` records since the `eval` branch. Folders made before
+that show a note instead of curves; the other Exp3 figures work either way.
+
+## 4. Reading the figures
+
+- **Colours follow the entity, in the palette's fixed order.**
+  - Exp1: CMA-ES blue, BO orange, Diffusion Evolution aqua, random search gray
+    (a baseline). The ablations are dashed, in CMA-ES blue.
+  - Exp2: colour = schedule (hard blue, fixed soft orange, continuation aqua,
+    horizon yellow), and L-BFGS-B dashed, so six cells need three hues.
+    Time-25 is violet, H3 magenta.
+  - Exp3: colour = start point (θ_U orange, g(ψ) blue, hand-tuned aqua);
+    dashed = zero-shot (U-0, A-0), solid = fine-tuned.
+  - References are always gray and dashed: hand-tuned, b_F*, oracle.
+- **Bands.** Curves over several runs show the median and the interquartile
+  range (min–max for two runs). A finished run keeps its final best value
+  until the group's last run ends, so the median does not jump when the first
+  seed finishes.
+- **Zoomed axes.** The convergence y-axes are zoomed on the converged range;
+  the first, much worse evaluations run off the top.
+- **Animations.** Agents are coloured by their dominant behavior (legend at
+  the bottom). Each panel shows its arrival fraction and contacts so far, and
+  the clock is shared.
+
+## 5. Options
+
+| Option | Meaning (default) |
+|---|---|
+| `--exp1-tag`, `--exp2-tag`, `--exp3-tag` | the phase-script invocations (default: the newest `exp1_*`, `exp2_*`, `exp3_*`) |
+| `--phases` | which phases to draw (1,2,3) |
+| `--splits` | test splits of the Exp1 / Exp2 metrics (`test_id,test_ood`; the scale splits work too, at a larger cost) |
+| `--anim-split` | split of the Exp1 / Exp2 episodes shown (`test_id`) |
+| `--per-scenario`, `--pick` | episodes (Exp3: maps) per scenario type (1), and which: `first`, `hardest` or `median` by the mean task loss of the rules shown (first) |
+| `--no-animate`, `--format`, `--stride`, `--fps` | skip the GIFs; gif or mp4 (needs ffmpeg); steps per frame (5); frames per second (15) |
+| `--horizon` | override every split's T (quick looks only) |
+| `--tag`, `--results-root`, `--data-dir`, `--data-config` | output folder suffix and locations (data: the runs' own) |
+
+The animation helper is reusable: `visualization.animate.animate_grid(trajectories, titles, episode, sim, path)`
+plays several rules on one episode side by side.
+
+## 6. Run time
+
+TODO
+
+## 7. Tests
+
+```bash
+python -m pytest tests/visualization
+```
+
+`tests/visualization/test_results.py` (about 1 min) builds tiny runs of all
+three phases (8 agents, T = 30) and checks:
+
+- every figure, animation and the demo are written; `index.md` and
+  `metrics.json` are complete;
+- the run grouping, the rules selected on validation, and the exclusion of
+  p < 1 runs;
+- Exp3 traces and per-map rules; the hold-until-end curves, episode picking
+  and tag lookup.

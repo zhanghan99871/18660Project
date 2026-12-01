@@ -23,7 +23,9 @@ experiments](docs/experiments.md)** covers `phase1.sh`, `phase2.sh` and
 `partially_informed.sh`: the order, the hand-overs (b_F\*, θ_U), the options,
 the outputs and the run times. **[Optimizer guide, phase 3](docs/optimizer_phase3.md)**
 covers Exp3: per-map solves, the ridge model g(ψ), fine-tuning, the oracle and
-the report.
+the report. **[Visualizing the results](docs/visualization.md)** covers
+`visualization.results`: convergence and wall-clock plots, test metrics,
+trajectories and side-by-side animations of every method of Exp1–Exp3.
 
 ## Setup
 
@@ -117,6 +119,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 ./phase3.sh --quick --exp2-tag exp2_quick
 ```
 
+```bash
+.venv/bin/python -m visualization.results --exp1-tag exp1_quick --exp2-tag exp2_quick --exp3-tag exp3_quick
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -156,6 +162,7 @@ docs/optimizer_phase2.md CMA-ES and L-BFGS-B for the 25-D adaptive rule
 docs/partially_informed.md Exp2-PI: partially_informed.sh and the test sweep over p
 docs/optimizer_phase3.md Exp3: amortized warm starts, fine-tuning, oracle, report
 docs/experiments.md      running the experiment scripts: order, hand-overs, options, outputs
+docs/visualization.md    figures and animations of the results
 phase1.sh                Exp1: methods x seeds, ablation, test comparison, b_F*
 phase2.sh                Exp2: 2x3 matrix x starts, Time-25, H3, ID / OOD / Scale tests, theta_U
 partially_informed.sh    Exp2-PI at informed fraction p: phase 1 + ablations, FI controls, phase 2, test sweep
@@ -205,13 +212,17 @@ optimizer/
   run_amortized.py       command line: solve, fit, finetune, oracle, select, report
 visualization/
   plots.py               map, episode and trajectory drawing
-  animate.py             rollout animation
+  animate.py             rollout animation; animate_grid: several rules side by side
+  collect.py             load the phase-script results, select the rules, evaluate and simulate them (p = 1)
+  figures.py             convergence, wall-clock, test-metric, weight and trajectory figures
+  results.py             command line: every figure and animation of Exp1-Exp3
 tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
 tests/optimizer/phase1/  optimizer tests (5-D black-box)
 tests/optimizer/phase2/  optimizer tests (25-D, gradients, continuation)
 tests/optimizer/phase3/  Exp3 tests (amortized pipeline, phase3.sh)
 tests/scripts/           phase1.sh and phase2.sh end to end
+tests/visualization/     visualization.results end to end
 ```
 
 ## Data conventions

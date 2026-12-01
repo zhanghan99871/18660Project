@@ -153,7 +153,8 @@ class SearchResult:
     xs: np.ndarray            # (n, d)
     fs: np.ndarray            # (n,)
     rollouts_per_eval: int
-    seconds: float
+    seconds: float            # wall-clock of the whole search, compilation included
+    ts: np.ndarray | None = None   # (n,) seconds since the search started at each evaluation, compilation excluded
 
     @property
     def start(self) -> np.ndarray:
@@ -176,6 +177,12 @@ class SearchResult:
         k = int(np.argmin(self.fs[:n]))
         return self.xs[k].copy(), float(self.fs[k]), n
 
+    def trace(self) -> dict:
+        """The objective and elapsed time of every evaluation, for convergence and wall-clock plots."""
+        ts = self.ts if self.ts is not None else np.full(len(self.fs), np.nan)
+        return {"f": [float(f"{v:.6g}") for v in self.fs], "t": [round(float(v), 3) for v in ts],
+                "rollouts_per_eval": self.rollouts_per_eval}
+
 
 def local_search(problem: Problem, x0, rollouts: int, sigma0: float, seed: int,
                  popsize: int | None = None) -> SearchResult:
@@ -184,15 +191,21 @@ def local_search(problem: Problem, x0, rollouts: int, sigma0: float, seed: int,
     x0 = np.clip(np.asarray(x0, dtype=np.float64), problem.lower, problem.upper)
     n_total = int(rollouts) // rpe
     if n_total < 1:                                   # budget 0: the start, not evaluated
-        return SearchResult(x0[None, :], np.zeros(0), rpe, 0.0)
+        return SearchResult(x0[None, :], np.zeros(0), rpe, 0.0, np.zeros(0))
     t0 = time.perf_counter()
+    if problem.warmup is not None:                    # compile the single-point call outside the timed trace
+        problem.warmup([1])
+    t1 = time.perf_counter()
     xs, fs = [x0], [problem.f(x0)]
+    ts = [time.perf_counter() - t1]
     if n_total > 1:
         result = cmaes(problem, Budget(max_evals=n_total - 1), seed=seed, x0=x0, sigma0=sigma0, popsize=popsize,
                        restarts=False)
         xs += list(result.history["x"])
         fs += list(result.history["f"])
-    return SearchResult(np.asarray(xs), np.asarray(fs, dtype=np.float64), rpe, time.perf_counter() - t0)
+        ts += list(ts[0] + np.asarray(result.history["time"]))
+    return SearchResult(np.asarray(xs), np.asarray(fs, dtype=np.float64), rpe, time.perf_counter() - t0,
+                        np.asarray(ts, dtype=np.float64))
 
 
 # --------------------------------------------------------------------------- #
@@ -222,7 +235,8 @@ def solve_map(m: MapEpisodes, theta_u, mu: float, rollouts: int, sigma0: float, 
     return {"split": m.split, "map_id": m.map_id, "scenario": m.scenario, "psi": list(m.psi),
             "theta_star": theta.tolist(), "objective_start": float(search.fs[0]) if len(search.fs) else None,
             "objective_best": value, "distance_from_theta_u": float(np.linalg.norm(theta - np.asarray(theta_u))),
-            "evals": n, "rollouts": n * problem.rollouts_per_eval, "seconds": round(search.seconds, 2)}
+            "evals": n, "rollouts": n * problem.rollouts_per_eval, "seconds": round(search.seconds, 2),
+            "trace": search.trace()}
 
 
 # --------------------------------------------------------------------------- #
@@ -292,11 +306,12 @@ def starts_for(m: MapEpisodes, model: AmortizedModel, sim) -> dict[str, np.ndarr
 
 def finetune_map(m: MapEpisodes, model: AmortizedModel, methods, budgets, sigma0: float, seed: int, sim, cfg,
                  data_dir, ft_mu: float = 0.0, popsize: int | None = None, horizon: int | None = None,
-                 loss_weights: dict | None = None) -> list[dict]:
+                 loss_weights: dict | None = None, traces: dict | None = None) -> list[dict]:
     """One row per method and budget: the best rule within the budget, scored on the evaluation episodes.
 
     U-0 and A-0 are zero-shot (one row, budget 0). The fine-tuned methods run one
     CMA-ES search of the largest budget, whose prefixes give the smaller budgets.
+    With `traces` (a dict), each fine-tuned method's search trace is stored in it.
     """
     budgets = sorted(set(int(b) for b in budgets))
     starts = starts_for(m, model, sim)
@@ -316,6 +331,8 @@ def finetune_map(m: MapEpisodes, model: AmortizedModel, methods, budgets, sigma0
             continue
         problem = map_problem(m, sim, cfg, data_dir, "adapt", x0, ft_mu, horizon, loss_weights)
         search = local_search(problem, x0, max(budgets), sigma0, seed + m.map_id, popsize)
+        if traces is not None:
+            traces[method] = search.trace() | {"seconds": round(search.seconds, 2)}
         for B in budgets:
             theta, value, n = search.best_within(B)
             rows.append({"map_id": m.map_id, "split": m.split, "scenario": m.scenario, "method": method, "budget": B,
@@ -329,6 +346,7 @@ def oracle_map(m: MapEpisodes, model: AmortizedModel, rollouts: int, sigma0: flo
     """theta_oracle: mu = 0 searches from theta_U, g(psi) and (0, b_hand); the best on the adaptation episodes."""
     problem = map_problem(m, sim, cfg, data_dir, "adapt", horizon=horizon, loss_weights=loss_weights)
     runs = {}
+    t0 = time.perf_counter()
     for name, x0 in starts_for(m, model, sim).items():
         search = local_search(problem, x0, rollouts, sigma0, seed + m.map_id, popsize)
         theta, value, n = search.best_within(rollouts)
@@ -338,6 +356,7 @@ def oracle_map(m: MapEpisodes, model: AmortizedModel, rollouts: int, sigma0: flo
             "theta": runs[best]["theta"].tolist(), "objective_adapt": runs[best]["objective_adapt"],
             "objective_adapt_by_start": {k: v["objective_adapt"] for k, v in runs.items()},
             "rollouts": sum(v["rollouts"] for v in runs.values()), "budget_per_start": int(rollouts),
+            "seconds": round(time.perf_counter() - t0, 2),
             **evaluate_on(m, runs[best]["theta"], sim, cfg, data_dir, horizon=horizon)}
 
 
