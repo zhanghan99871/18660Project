@@ -50,7 +50,7 @@ from visualization.collect import (BLUE, ORANGE, PHASE1_STYLE, REFERENCE, VIOLET
 
 SCALE_SPLITS = tuple(f"test_scale_n{n}_{s}" for s in ("fixed_area", "fixed_density") for n in (20, 50, 100))
 KEYS = ("task_loss", "success_and_collision_free", "success_rate", "collision_free_rate", "arrival")
-FIG4_STYLE = {"fixed5": ("Fixed-5 (Exp1 CMA-ES)", BLUE), "adaptive": ("Adaptive-25 (theta_U's cell)", ORANGE),
+FIG4_STYLE = {"fixed5": ("Fixed-5 (Exp1 CMA-ES)", BLUE), "adaptive": ("Adaptive-25", ORANGE),
               "time": ("Time-25", VIOLET)}
 
 
@@ -144,6 +144,25 @@ def _runs(args):
     p1 = load_phase1(args.results_root, tags[1]) if tags[1] else None
     p2 = load_phase2(args.results_root, tags[2]) if tags[2] else None
     return tags, p1, p2
+
+
+def protocol_cell(results_root: Path, tag: str | None, p2) -> str | None:
+    """The Exp2 protocol cell (<method>_<schedule>) that Time-25 and H3 were trained with.
+
+    From phase2.sh's protocol.txt; else from the Time-25 / H3 group names; else theta_U's cell. Figure 4
+    and H3 compare runs of this one cell, so the controllers or training sets differ but not the optimizer.
+    """
+    if p2 is None:
+        return None
+    path = Path(results_root) / "experiments" / str(tag) / "protocol.txt"
+    if path.exists() and ":" in path.read_text():
+        method, _, sim = path.read_text().strip().partition(":")
+        return f"{method}_{sim}"
+    for key in p2.groups:
+        for suffix in ("_time", "_h3"):
+            if key.endswith(suffix):
+                return key[: -len(suffix)]
+    return p2.theta_u_dir.parent.name if p2.theta_u_dir else None
 
 
 def _group_rules(p1, p2, scope: str, sim, cfg, data_dir) -> list[dict]:
@@ -266,17 +285,18 @@ def cmd_generalization(args) -> Path | None:
         gap_groups.append((g["name"], g["color"], runs))
     AF.gap_figure(gap_groups, sets, out / "gap.png")
 
-    # Figure 4: Fixed-5 (Exp1 CMA-ES seeds), Adaptive-25 (theta_U's cell), Time-25
+    # Figure 4: Fixed-5 (Exp1 CMA-ES seeds), Adaptive-25 and Time-25 of the same protocol cell
     by_key = {g["key"]: g for g in groups}
-    theta_cell = p2.theta_u_dir.parent.name if p2 is not None and p2.theta_u_dir else None
-    chosen = [("fixed5", by_key.get("exp1:cmaes")),
-              ("adaptive", by_key.get(f"exp2:{theta_cell}") if theta_cell else None),
-              ("time", next((g for k, g in by_key.items() if k.startswith("exp2:") and k.endswith("_time")), None))]
+    cell = protocol_cell(args.results_root, tags[2], p2)
+    chosen = [("fixed5", by_key.get("exp1:cmaes")), ("adaptive", by_key.get(f"exp2:{cell}") if cell else None),
+              ("time", by_key.get(f"exp2:{cell}_time") if cell else None)]
     controllers = []
     for style, g in chosen:
         if g is None:
             continue
         name, color = FIG4_STYLE[style]
+        if style != "fixed5":
+            name += f" ({cell_style(cell)[0]})"
         controllers.append((name, color, [{s: cache.data[f"{rule.run}|{rule.key}|{s}|{tests[s].horizon}"]
                                            for s in tests} for _, rule in g["runs"]]))
     id_n = int(cfg.split(id_names[0]).n_agents) if id_names else None
@@ -285,7 +305,7 @@ def cmd_generalization(args) -> Path | None:
 
     md = _gap_markdown(groups, rows, sets, tags, args.scope)
     (out / "gap.md").write_text(md)
-    h3 = _h3_markdown(groups, rows, sets, theta_cell)
+    h3 = _h3_markdown(groups, rows, sets, cell)
     (out / "h3.md").write_text(h3)
     summary = ["## Generalization gap and Figure 4", "",
                f"Tags: Exp1 `{tags[1]}`, Exp2 `{tags[2]}`; scope {args.scope}; test splits "
@@ -293,9 +313,10 @@ def cmd_generalization(args) -> Path | None:
                "- [`gap.png`](gap.png): the generalization gap per run (dots) and its median, per test set: "
                "task loss test − train (positive: worse on the test set) and success-and-collision-free "
                "train − test (positive: a drop); T-Scale is the mean over the scale splits",
-               "- [`fig4_tests.png`](fig4_tests.png): Figure 4, Fixed-5 / Adaptive-25 / Time-25 on T-ID, T-OOD "
-               "and T-Scale (N at fixed area and at fixed density; N = " + (f"{id_n}" if id_n else "?")
-               + " is T-ID), median over runs with the spread; dashed: hand-tuned",
+               "- [`fig4_tests.png`](fig4_tests.png): Figure 4, Fixed-5 (the Exp1 CMA-ES seeds) and Adaptive-25 / "
+               f"Time-25 of the protocol cell `{cell}` on T-ID, T-OOD and T-Scale (N at fixed area and at fixed "
+               "density; N = " + (f"{id_n}" if id_n else "?") + " is T-ID), median over runs with the spread; "
+               "dashed: hand-tuned",
                "- [`gap.csv`](gap.csv): every run on its training split and every test split, with the gaps",
                "- [`evaluations.json`](evaluations.json): the cached evaluations", "", md, "", h3]
     (out / "summary.md").write_text("\n".join(summary) + "\n")
@@ -323,7 +344,8 @@ def _gap_markdown(groups, rows, sets, tags, scope) -> str:
                     by_run.setdefault(r["run"], []).append(r)
             cells.append(_spread([np.mean([x["task_loss_gap"] for x in v]) for v in by_run.values()]))
             cells.append(_spread([np.mean([x["scf_drop"] for x in v]) for v in by_run.values()]))
-        lines.append(f"| {g['name']} | {len(train)} | `{train[0]['split']}` | {_value([r['task_loss'] for r in train])} "
+        lines.append(f"| {g['name']} | {len(train)} | `{train[0]['split']}` "
+                     f"| {_value([r['task_loss'] for r in train])} "
                      f"| {_value([r['success_and_collision_free'] for r in train])} | " + " | ".join(cells) + " |")
     lines += ["", "### Every test split (median over runs: task loss / s&cf)", "",
               "| Group | " + " | ".join(dict.fromkeys(r["split"] for r in rows if r["set"] != "train")) + " |",
@@ -339,28 +361,34 @@ def _gap_markdown(groups, rows, sets, tags, scope) -> str:
     return "\n".join(lines)
 
 
-def _h3_markdown(groups, rows, sets, theta_cell) -> str:
-    """H3: the multi-map cell of theta_U vs the single-map (H3) runs of the same protocol."""
-    multi = next((g for g in groups if theta_cell and g["key"] == f"exp2:{theta_cell}"), None)
-    single = next((g for g in groups if g["key"].startswith("exp2:") and g["key"].endswith("_h3")), None)
+def _h3_markdown(groups, rows, sets, cell) -> str:
+    """H3: the multi-map runs of the protocol cell vs the single-map (H3) runs of the same cell."""
+    multi = next((g for g in groups if cell and g["key"] == f"exp2:{cell}"), None)
+    single = next((g for g in groups if cell and g["key"] == f"exp2:{cell}_h3"), None)
     if multi is None or single is None:
-        return "### H3 (multi-map vs single-map training)\n\nNo theta_U cell or no H3 runs in the Exp2 invocation."
+        return ("### H3 (multi-map vs single-map training)\n\nNo H3 runs, or no multi-map runs of the same protocol "
+                "cell, in the Exp2 invocation.")
+
+    def per_run(g, s, key):
+        by_run = {}
+        for r in rows:
+            if r["group"] == g["name"] and r["set"] == s:
+                by_run.setdefault(r["run"], []).append(r[key])
+        return [float(np.mean(v)) for v in by_run.values()]
+
     lines = ["### H3 (multi-map vs single-map training)", "",
-             f"Multi-map: {multi['name']} on `{multi['runs'][0][0]['config']['split']}`; single-map: {single['name']} "
-             f"on `{single['runs'][0][0]['config']['split']}`. H3 expects the smaller gap for multi-map training.", "",
-             "| Test set | Multi-map task-loss gap | Single-map task-loss gap | Multi-map s&cf drop | Single-map s&cf drop |",
-             "|---|---|---|---|---|"]
+             f"The same protocol cell `{cell}`: multi-map on `{multi['runs'][0][0]['config']['split']}`, single-map on "
+             f"`{single['runs'][0][0]['config']['split']}`. H3 expects the smaller gap for multi-map training. The "
+             "single map is one scenario (a bottleneck), easier or harder than the test mixture, so its gap also "
+             "reflects that difference: compare the test values too.", "",
+             "| Test set | Task-loss gap, multi | single | Test task loss, multi | single | s&cf drop, multi | single "
+             "| Test s&cf, multi | single |", "|---|---|---|---|---|---|---|---|---|"]
     for s in sets:
-        vals = {}
-        for g in (multi, single):
-            by_run = {}
-            for r in rows:
-                if r["group"] == g["name"] and r["set"] == s:
-                    by_run.setdefault(r["run"], []).append(r)
-            vals[g["key"]] = ([np.mean([x["task_loss_gap"] for x in v]) for v in by_run.values()],
-                              [np.mean([x["scf_drop"] for x in v]) for v in by_run.values()])
-        m, s1 = vals[multi["key"]], vals[single["key"]]
-        lines.append(f"| {s} | {_spread(m[0])} | {_spread(s1[0])} | {_spread(m[1])} | {_spread(s1[1])} |")
+        cells = []
+        for key, fmt in (("task_loss_gap", _spread), ("task_loss", _value), ("scf_drop", _spread),
+                         ("success_and_collision_free", _value)):
+            cells += [fmt(per_run(multi, s, key)), fmt(per_run(single, s, key))]
+        lines.append(f"| {s} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -474,7 +502,7 @@ def cmd_pi(args) -> Path | None:
     paths = [AF.fig9(stats, split, train_p, out / f"fig9_{split}.png") for split in splits]
     tag = sweep_tag(sweep)
     lines = ["## Figure 9: partially informed swarm across p", "",
-             f"Test sweep `{sweep}` (rules trained at p = {train_p:g})." if train_p is not None else f"Test sweep `{sweep}`.",
+             f"Test sweep `{sweep}`" + (f" (rules trained at p = {train_p:g})." if train_p is not None else "."),
              "", "Median over seeds / starts; whiskers: IQR (three runs or more) or min–max. Filled markers at T, "
              "hollow at 2T (evaluated for small p only). Uninformed arrival is undefined at p = 1.", ""]
     lines += [f"- [`{p.name}`]({p.name}): {split}: overall (top) and uninformed (bottom) arrival vs the tested p; "

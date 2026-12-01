@@ -63,7 +63,8 @@ def gap_figure(groups: list[tuple[str, str, list[dict]]], sets: list[str], path:
         ax.axvline(0.0, color=REFERENCE, lw=1, zorder=2)
         ax.set_yticks(y, names if j == 0 else [""] * len(names), fontsize=8, color=TEXT)
         ax.set_ylim(-0.6, len(names) - 0.4)
-        style(ax, label if j % len(sets) == 0 else "", title=f"{s}: {'task loss' if key == 'task_loss_gap' else 's&cf'}")
+        short = "task loss" if key == "task_loss_gap" else "s&cf"
+        style(ax, label if j % len(sets) == 0 else "", title=f"{s}: {short}")
     rows = fig_legend(fig, [plt.Line2D([], [], ls="", marker="o", color=TEXT_2, ms=4),
                             plt.Line2D([], [], ls="", marker="o", color=TEXT_2, ms=8),
                             plt.Line2D([], [], color=REFERENCE, lw=1)],

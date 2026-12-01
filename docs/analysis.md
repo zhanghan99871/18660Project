@@ -67,7 +67,7 @@ evaluation is cached there, so an interrupted run resumes, and a later run redra
 | Train | the hard task loss and success-and-collision-free rate of the run's rule on **its own training split** (`exp1_train`, `exp2_train`, or the single bottleneck map for H3), at the training horizon |
 | Test | the same on T-ID (`test_id`), T-OOD (`test_ood`) and T-Scale (the six `test_scale_n{20,50,100}_{fixed_area,fixed_density}` splits), each at its own horizon |
 | Gap | **task loss: test − train** (positive: worse on the test set) and **success-and-collision-free: train − test** (positive: a drop), per run and test split; T-Scale also as the mean over the scale splits. Groups report the median over runs and the range |
-| H3 | the gap of θ_U's cell (multi-map training on `exp2_train`) next to the H3 runs (the same protocol on one bottleneck map). H3 expects the smaller gap for multi-map training |
+| H3 | within the protocol cell of Time-25 and H3 (`protocol.txt`): the multi-map runs (on `exp2_train`) next to the H3 runs (on one bottleneck map), gaps and test values side by side. H3 expects the smaller gap for multi-map training. The single map is one scenario, easier or harder than the test mixture, so its gap also reflects that difference; the test values compare directly |
 
 - The rules are evaluated exactly as in the phase scripts: hard simulator, every agent informed, the
   frozen feature centering μ_z^FI, and Time-25 keeps its training clock at other horizons.
@@ -76,14 +76,18 @@ evaluation is cached there, so an interrupted run resumes, and a later run redra
 
 ### Figure 4 (`generalization` stage)
 
-The three controllers of the doc's Figure 4, from the same evaluations:
+The three controllers of the doc's Figure 4, from the same evaluations. Adaptive-25 and Time-25
+come from the same protocol cell (the one `phase2.sh` chose for Time-25 and H3, `protocol.txt`), so
+they differ in the controller only, not in the optimizer or budget:
 
 | Controller | Runs |
 |---|---|
 | Fixed-5 | the Exp1 CMA-ES runs (every seed; b_F* is one of them) |
-| Adaptive-25 | the runs of θ_U's cell (every start; θ_U is one of them) |
+| Adaptive-25 | the runs of the protocol cell (every start; usually θ_U's cell) |
 | Time-25 | the Time-25 runs (every start) |
 | hand-tuned | reference, dashed |
+
+Without `protocol.txt` the cell comes from the Time-25 / H3 group names, else θ_U's cell.
 
 ### Figure 9 (`pi` stage)
 
@@ -155,8 +159,10 @@ Measured on a 4-core CPU container:
 
 | What | Time |
 |---|---|
-| `generalization`, per run: its training split and the eight test splits (T-ID and T-OOD with 100 episodes, six scale splits with 50 episodes, N up to 100) | about 45 s |
+| `generalization`, per run: its training split and the eight test splits (T-ID and T-OOD with 100 episodes, six scale splits with 50 episodes, N up to 100) | about 43 s |
 | `generalization`, `SCOPE=selected` on 10 groups (a small Exp1 + Exp2) | 7.5 min |
+| `generalization`, `SCOPE=all` on the same 20 runs | about 14.5 min |
+| a redraw with `--from` (every evaluation cached) | 1 s |
 | `pi` (reads the sweep, no simulation) | seconds |
 
 A full Exp1 (25 runs) and Exp2 (24 runs) at `SCOPE=all` takes about 35–40 min; the N = 100 scale

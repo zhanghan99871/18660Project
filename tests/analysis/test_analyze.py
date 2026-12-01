@@ -144,6 +144,17 @@ def test_figure9_aggregates_the_sweep(runs):
     assert "p = 0.5" in (runs["pi"] / "summary.md").read_text()
 
 
+def test_protocol_cell(runs, tmp_path):
+    p2 = C.load_phase2(runs["results"], "t2")
+    assert A.protocol_cell(runs["results"], "t2", p2) == "cmaes_hard"           # from the Time-25 / H3 groups
+    assert "`cmaes_hard`" in (runs["gen"] / "h3.md").read_text()                  # H3 within one cell
+    (tmp_path / "experiments" / "t2").mkdir(parents=True)
+    (tmp_path / "experiments" / "t2" / "protocol.txt").write_text("cmaes:continuation\n")
+    assert A.protocol_cell(tmp_path, "t2", p2) == "cmaes_continuation"           # phase2.sh's choice first
+    assert A.protocol_cell(tmp_path, "t2", None) is None
+    assert "protocol cell `cmaes_hard`" in (runs["gen"] / "summary.md").read_text()   # Figure 4's cell
+
+
 def test_helpers(runs):
     assert A.sweep_tag(runs["sweep"]) == "pt" and A.find_sweep(runs["results"], "pt") == runs["sweep"]
     assert A.find_sweep(runs["results"], "nope") is None
