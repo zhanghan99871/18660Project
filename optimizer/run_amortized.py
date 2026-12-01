@@ -22,6 +22,10 @@ rollouts; on a map one evaluation costs its number of adaptation episodes (8).
   select    the fine-tuning sigma0 with the lowest median validation task loss
   report    anytime curves, Delta_U / Delta_A, budget-to-target, break-even, figures
 
+Partially informed (Exp3-PI): `solve --p 0.2` runs every step at informed
+fraction p; fit, finetune and oracle take p from the solves and the model.
+theta_U must then be a rule trained at the same p (its feature centering).
+
 solve, finetune and oracle write one file per map (maps/map_<id>.json) and take
 --maps / --n-maps to run a subset; --into <folder> adds maps to an earlier
 folder with the same settings and skips maps already done, so long runs can be
@@ -126,7 +130,8 @@ def _select_maps(split: str, args, sim, cfg, data_dir) -> list:
     return split_maps(split, sim, cfg, data_dir, ids)
 
 
-SETTINGS = {"solve": ("split", "mu", "budget", "sigma0", "popsize", "seed", "horizon", "safety_weight", "theta_u"),
+SETTINGS = {"solve": ("split", "mu", "budget", "sigma0", "popsize", "seed", "horizon", "safety_weight", "theta_u",
+                      "p"),
             "finetune": ("split", "model", "budgets", "sigma0", "ft_mu", "popsize", "seed", "horizon",
                          "safety_weight", "methods"),
             "oracle": ("split", "model", "budget", "sigma0", "popsize", "seed", "horizon", "safety_weight")}
@@ -140,6 +145,7 @@ def _out_dir(kind: str, args) -> Path:
         if not (into / "config.yaml").exists():
             raise SystemExit(f"--into {into}: not an output folder (no config.yaml)")
         old = yaml.safe_load((into / "config.yaml").read_text())
+        old = {"p": 1.0} | old                          # folders made before p was recorded: p = 1
         differ = {k: (old.get(k), config.get(k)) for k in SETTINGS[kind] if old.get(k) != config.get(k)}
         if differ:
             raise SystemExit(f"--into {into}: settings differ from that folder's: {differ}")
@@ -167,13 +173,31 @@ def load_model(folder: Path) -> tuple[AmortizedModel, dict]:
     return AmortizedModel.from_dict(data["model"]), data
 
 
+def model_p(data: dict) -> float:
+    """The informed fraction a model was fitted at (models made before p was recorded: 1)."""
+    return float(data.get("p", 1.0))
+
+
+def _theta_u_dir(spec: str) -> Path:
+    path = Path(spec)
+    if path.is_file():                                  # e.g. results/experiments/<tag>/theta_U.txt
+        path = Path(path.read_text().strip())
+    return path
+
+
+def theta_u_p(spec: str) -> float | None:
+    """The informed fraction theta_U was trained with (None for the hand-tuned rule, which has no centering)."""
+    if spec == "hand":
+        return None
+    config, _, _, _ = load_run(_theta_u_dir(spec))
+    return float(config.get("p") or 1.0)
+
+
 def load_theta_u(spec: str, sim) -> tuple[np.ndarray, str]:
     """theta_U from a run_adaptive folder (its selected rule), a file holding such a path, or 'hand'."""
     if spec == "hand":
         return cold_start(sim), "hand-tuned rule (A = 0, b_hand)"
-    path = Path(spec)
-    if path.is_file():                                  # e.g. results/experiments/<tag>/theta_U.txt
-        path = Path(path.read_text().strip())
+    path = _theta_u_dir(spec)
     _, _, controller, theta = load_run(path)
     if controller.kind != "adaptive":
         raise SystemExit(f"{path}: theta_U must be an adaptive (25-D) run, got {controller.kind}")
@@ -184,21 +208,28 @@ def load_theta_u(spec: str, sim) -> tuple[np.ndarray, str]:
 # solve
 # --------------------------------------------------------------------------- #
 def cmd_solve(args) -> Path:
+    if not 0 < args.p <= 1:
+        raise SystemExit(f"--p must be in (0, 1], got {args.p}")
     sim, cfg, data_dir, weights = _context(args)
+    trained_p = theta_u_p(args.theta_u)
+    if trained_p is not None and not math.isclose(trained_p, args.p):
+        raise SystemExit(f"theta_U was trained at p = {trained_p:g}, but --p is {args.p:g}: Exp3 at p needs a theta_U "
+                         f"trained at the same p (its feature centering); use partially_informed.sh's theta_U")
     theta_u, source = load_theta_u(args.theta_u, sim)
     maps = _select_maps(args.split, args, sim, cfg, data_dir)
     out_dir = _out_dir("solve", args)
     if not (out_dir / "theta_u.json").exists():
-        _write(out_dir / "theta_u.json", {"theta_u": theta_u.tolist(), "source": source, "mu": args.mu})
+        _write(out_dir / "theta_u.json", {"theta_u": theta_u.tolist(), "source": source, "mu": args.mu, "p": args.p})
     print(f"per-map solves on {args.split}: {len(maps)} maps, mu = {args.mu:g}, {args.budget} rollouts each, "
-          f"sigma0 = {args.sigma0:g}; theta_U = {source}")
+          f"sigma0 = {args.sigma0:g}" + (f", informed fraction p = {args.p:g}" if args.p < 1 else "")
+          + f"; theta_U = {source}")
     for k, m in enumerate(maps, 1):
         path = _map_file(out_dir, m.map_id)
         if path.exists():
             print(f"  map {m.map_id} done already")
             continue
         rec = solve_map(m, theta_u, args.mu, args.budget, args.sigma0, args.seed, sim, cfg, data_dir, args.popsize,
-                        args.horizon, weights)
+                        args.horizon, weights, args.p)
         _write(path, rec)
         print(f"  [{k}/{len(maps)}] map {m.map_id} ({m.scenario}): objective {rec['objective_start']:.4f} -> "
               f"{rec['objective_best']:.4f}, |theta* - theta_U| {rec['distance_from_theta_u']:.2f}, "
@@ -222,7 +253,8 @@ def _solve_set(folder: Path) -> dict:
     records = _map_records(folder)
     if not records:
         raise SystemExit(f"{folder}: no per-map solves")
-    return {"folder": str(folder), "mu": float(meta["mu"]), "theta_u": np.asarray(meta["theta_u"]),
+    return {"folder": str(folder), "mu": float(meta["mu"]), "p": float(meta.get("p", 1.0)),
+            "theta_u": np.asarray(meta["theta_u"]),
             "source": meta["source"], "psi": np.asarray([r["psi"] for r in records]),
             "theta_star": np.asarray([r["theta_star"] for r in records]),
             "rollouts": int(sum(r["rollouts"] for r in records)), "maps": len(records)}
@@ -233,12 +265,15 @@ def cmd_fit(args) -> Path:
     sets = [_solve_set(Path(f)) for f in args.solves]
     if any(not np.allclose(s["theta_u"], sets[0]["theta_u"]) for s in sets):
         raise SystemExit("the solve folders were made from different theta_U")
+    p = sets[0]["p"]
+    if any(not math.isclose(s["p"], p) for s in sets):
+        raise SystemExit(f"the solve folders were made at different informed fractions {[s['p'] for s in sets]}")
     lower, upper = box(sim)
     lambdas = _floats(args.lambdas)
     val_maps = _select_maps(args.val_split, args, sim, cfg, data_dir)
-    print(f"validation: {len(val_maps)} maps of {args.val_split}")
+    print(f"validation: {len(val_maps)} maps of {args.val_split}" + (f", p = {p:g}" if p < 1 else ""))
 
-    base = [evaluate_on(m, sets[0]["theta_u"], sim, cfg, data_dir, horizon=args.horizon) for m in val_maps]
+    base = [evaluate_on(m, sets[0]["theta_u"], sim, cfg, data_dir, horizon=args.horizon, p=p) for m in val_maps]
     rows = [{"mu": None, "lambda_W": None, "rule": "theta_U (U-0)", "val_task_loss":
              float(np.mean([b["task_loss"] for b in base])), "val_success_and_collision_free":
              float(np.mean([b["success_and_collision_free"] for b in base]))}]
@@ -246,7 +281,7 @@ def cmd_fit(args) -> Path:
     for s in sets:
         for lam in lambdas:
             model = fit_ridge(s["psi"], s["theta_star"], s["theta_u"], lam, lower, upper, args.intercept)
-            res = [evaluate_on(m, model.predict(np.asarray(m.psi)), sim, cfg, data_dir, horizon=args.horizon)
+            res = [evaluate_on(m, model.predict(np.asarray(m.psi)), sim, cfg, data_dir, horizon=args.horizon, p=p)
                    for m in val_maps]
             Y = s["theta_star"] - s["theta_u"]
             pred = model.predict(s["psi"]) - s["theta_u"]
@@ -263,7 +298,7 @@ def cmd_fit(args) -> Path:
     config = {k: (str(v) if isinstance(v, Path) else [str(x) for x in v] if isinstance(v, list) else v)
               for k, v in vars(args).items() if k != "func"}
     out_dir = make_run_dir("optimizer_phase3/models", config, args.results_root, args.tag)
-    _write(out_dir / "model.json", {"model": model.to_dict(), "mu": s["mu"], "lambda_W": row["lambda_W"],
+    _write(out_dir / "model.json", {"model": model.to_dict(), "mu": s["mu"], "p": p, "lambda_W": row["lambda_W"],
                                     "solves": s["folder"], "theta_u_source": s["source"],
                                     "offline_rollouts": s["rollouts"], "train_maps": s["maps"],
                                     "intercept": bool(args.intercept), "val_split": args.val_split,
@@ -280,7 +315,8 @@ def cmd_fit(args) -> Path:
 # --------------------------------------------------------------------------- #
 def cmd_finetune(args) -> Path:
     sim, cfg, data_dir, weights = _context(args)
-    model, _ = load_model(args.model)
+    model, data = load_model(args.model)
+    p = model_p(data)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
     unknown = [m for m in methods if m not in METHODS]
     if unknown:
@@ -289,7 +325,7 @@ def cmd_finetune(args) -> Path:
     maps = _select_maps(args.split, args, sim, cfg, data_dir)
     out_dir = _out_dir("finetune", args)
     print(f"fine-tuning on {args.split}: {len(maps)} maps, {methods}, budgets {budgets} rollouts, "
-          f"sigma0 = {args.sigma0:g}")
+          f"sigma0 = {args.sigma0:g}" + (f", informed fraction p = {p:g} (the model's)" if p < 1 else ""))
     for k, m in enumerate(maps, 1):
         path = _map_file(out_dir, m.map_id)
         if path.exists():
@@ -297,7 +333,7 @@ def cmd_finetune(args) -> Path:
             continue
         traces = {}
         rows = finetune_map(m, model, methods, budgets, args.sigma0, args.seed, sim, cfg, data_dir, args.ft_mu,
-                            args.popsize, args.horizon, weights, traces)
+                            args.popsize, args.horizon, weights, traces, p)
         _write(path, {"map_id": m.map_id, "split": m.split, "psi": list(m.psi), "rows": rows, "traces": traces})
         final = {r["method"]: r["task_loss"] for r in rows if r["budget"] == (max(budgets) if r["method"] in
                                                                                 FINE_TUNED else 0)}
@@ -309,17 +345,19 @@ def cmd_finetune(args) -> Path:
 
 def cmd_oracle(args) -> Path:
     sim, cfg, data_dir, weights = _context(args)
-    model, _ = load_model(args.model)
+    model, data = load_model(args.model)
+    p = model_p(data)
     maps = _select_maps(args.split, args, sim, cfg, data_dir)
     out_dir = _out_dir("oracle", args)
-    print(f"oracle on {args.split}: {len(maps)} maps, 3 starts x {args.budget} rollouts, sigma0 = {args.sigma0:g}")
+    print(f"oracle on {args.split}: {len(maps)} maps, 3 starts x {args.budget} rollouts, sigma0 = {args.sigma0:g}"
+          + (f", informed fraction p = {p:g} (the model's)" if p < 1 else ""))
     for k, m in enumerate(maps, 1):
         path = _map_file(out_dir, m.map_id)
         if path.exists():
             print(f"  map {m.map_id} done already")
             continue
         rec = oracle_map(m, model, args.budget, args.sigma0, args.seed, sim, cfg, data_dir, args.popsize,
-                         args.horizon, weights)
+                         args.horizon, weights, p)
         _write(path, rec)
         print(f"  [{k}/{len(maps)}] map {m.map_id} ({m.scenario}): best start {rec['best_start']}, "
               f"eval task loss {rec['task_loss']:.4f}", flush=True)
@@ -575,6 +613,8 @@ def _parse(argv):
     p.add_argument("--budget", type=int, default=3200, help="rollouts per map (B_map)")
     p.add_argument("--sigma0", type=float, default=0.2)
     p.add_argument("--popsize", type=int, help="CMA-ES population (default 13 for 25-D)")
+    p.add_argument("--p", type=float, default=1.0, help="informed fraction of every Exp3 step (fit, finetune and "
+                                                        "oracle take it from the solves); theta_U trained at this p")
     _maps_args(p)
     _common(p)
     p.set_defaults(func=cmd_solve)

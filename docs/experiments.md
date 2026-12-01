@@ -7,7 +7,7 @@ Four scripts at the project root run the design doc's experiment protocols
 |---|---|---|
 | `phase1.sh` | Exp1, the 5-D fixed rule | Random search, BO, CMA-ES and Diffusion Evolution × 5 seeds, the 3-D CMA-ES ablation × 5, the test comparison, b_F* |
 | `phase2.sh` | Exp2, the 25-D adaptive rule | The 2×3 optimizer × smoothing matrix × 3 start points, Time-25 and H3 with the chosen protocol, tests on ID / OOD / Scale, θ_U |
-| `partially_informed.sh` | Exp2-PI | The fixed rule and its ablations at an informed fraction p, the FI controls, the adaptive rule at p, the test sweep over p ([its own guide](partially_informed.md)) |
+| `partially_informed.sh` | Exp2-PI, Exp3-PI | The fixed rule and its ablations at an informed fraction p, the FI controls, the adaptive rule at p, the test sweep over p, and Exp3 at p (`phase3.sh --p`) ([its own guide](partially_informed.md)) |
 | `phase3.sh` | Exp3, amortized warm starts | Per-map solves on 96 training maps, the ridge model g(ψ), fine-tuning U-0 / A-0 / FT-cold / FT-U / FT-A on the test maps, the oracle, the report ([phase-3 guide](optimizer_phase3.md)) |
 
 They only call the existing commands (`optimizer.run`, `optimizer.run_adaptive`,
@@ -56,6 +56,7 @@ Three settings apply to every script:
 phase1.sh                    -> results/experiments/<exp1 tag>/b_F_star.txt   (the best Exp1 rule)
 phase2.sh --exp1-tag <tag>   -> results/experiments/<exp2 tag>/theta_U.txt    (the best adaptive rule)
 partially_informed.sh        <- FI_ADAPTIVE_RUN=$(cat results/experiments/<exp2 tag>/theta_U.txt)
+                                (its exp3 stage runs phase3.sh --p from its own theta_U^PI)
 phase3.sh --exp2-tag <tag>   <- theta_U.txt: the universal rule the per-map solves start from
 ```
 
@@ -200,7 +201,8 @@ results/experiments/<tag>/log.txt, runs.txt, summary.md, protocol.txt, theta_U.t
 ## 5. `partially_informed.sh`
 
 Exp2-PI at one training informed fraction p, with phase 1, its ablations,
-the FI controls, phase 2 and the test sweep over p. See
+the FI controls, phase 2 and the test sweep over p, then Exp3 at p (the
+`exp3` stage: `phase3.sh --p` from the best adaptive rule trained at p). See
 [partially_informed.md](partially_informed.md). Pass θ_U from `phase2.sh` as
 the adaptive transfer baseline:
 
@@ -210,6 +212,16 @@ FI_ADAPTIVE_RUN=$(cat results/experiments/exp2_main/theta_U.txt) ./partially_inf
 
 ```bash
 for p in 0.5 0.2 0.1; do STARTS=1 ./partially_informed.sh --p $p; done
+```
+
+Add Exp3 to an earlier invocation, or skip it:
+
+```bash
+./partially_informed.sh --stages exp3 --tag pi0.2_20261130-120000
+```
+
+```bash
+./partially_informed.sh --stages pi,fi,adaptive,test
 ```
 
 ## 6. `phase3.sh`

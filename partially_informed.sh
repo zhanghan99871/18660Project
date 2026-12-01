@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Exp2-PI (design doc §4.5, §8.2): the partially informed swarm at informed fraction p.
+# Exp2-PI and Exp3-PI (design doc §4.5, §8.2): the partially informed swarm at informed fraction p.
 #
-#   ./partially_informed.sh                              # p = 0.2, the full protocol (several hours)
+#   ./partially_informed.sh                              # p = 0.2, the full protocol (about a day)
 #   ./partially_informed.sh --p 0.5
-#   ./partially_informed.sh --quick               # smoke run: 1 seed, 60 evals, 120 s, p in {1, 0.2}
+#   ./partially_informed.sh --quick               # smoke run: 1 seed, 60 evals, 120 s, p in {1, 0.2}, Exp3 --quick
 #   ./partially_informed.sh --stages test --tag pi0.2_20261130-120000   # re-test earlier runs
+#   ./partially_informed.sh --stages exp3 --tag pi0.2_20261130-120000   # add Exp3 to earlier runs
 #
-# Stages (--stages, comma-separated, default pi,fi,adaptive,test):
+# Stages (--stages, comma-separated, default pi,fi,adaptive,test,exp3):
 #   pi        phase 1 at p: Fixed-5 and the ablations Fixed-4 (no alignment), Fixed-4 (no cohesion) and
 #             Fixed-3 on $PI_TRAIN (M = 32), CMA-ES with $EVALS evaluations, one run per seed in $SEEDS,
 #             validated on $PI_VAL at p
@@ -17,6 +18,9 @@
 #   test      python -m experiments.pi_evaluate on every run of this tag plus the FI transfer baselines:
 #             every rule at each p in $TEST_PS on $TEST_SPLITS, 2T for p <= 0.2, FI adaptive rules
 #             with gamma missing = 0 and 1, and the hand-tuned reference
+#   exp3      Exp3 at p: theta_U^PI = the adaptive run with the best validation success-and-collision-free
+#             rate (ties: lower task loss), then ./phase3.sh --p <p> --tag <tag>_exp3 from it: per-map solves,
+#             the amortized model, fine-tuning and the oracle on $EXP3_TEST_SPLITS, every step at p
 #
 # Every run is tagged <tag>_<stage>[_<mask>]; the default tag is pi<p>_<timestamp>, so each invocation
 # is separate. Pass --tag to add stages to an earlier invocation.
@@ -29,11 +33,17 @@
 #   TEST_SPLITS [pi_test_id,pi_test_ood]  LONG_P_MAX [0.2]
 #   FI_ADAPTIVE_RUN [latest p = 1 run of the phase-2 cell with the same safety weight; "none" to skip]
 #   HORIZON (override T, quick looks only)  DATA_DIR  DATA_CONFIG  RESULTS_ROOT [results]  PYTHON [.venv/bin/python]
+#   EXP3_TEST_SPLITS [exp3_test_interp exp3_test_extrap]  EXP3_STAGES [all of phase3.sh's]  EXP3_MVP [0; 1: --mvp]
+#   and phase3.sh's own options (TRAIN_SPLIT, VAL_SPLIT, TRAIN_MAPS, VAL_MAPS, TEST_MAPS, MUS, LAMBDAS, B_MAP,
+#   SOLVE_SIGMA0, SIGMAS, METHODS, BUDGETS, ORACLE_BUDGET), which it reads from the environment
 #
-# Output: the training runs go to $RESULTS_ROOT/partially_informed/<tag>/ (optimizer/cmaes/ and
-# optimizer_phase2/), apart from the Exp1 / Exp2 runs, so they never become the "latest run" of
-# optimizer.eval, optimizer.compare or run_adaptive --init auto. The test sweep goes to
+# Output: the training runs go to $RESULTS_ROOT/partially_informed/<tag>/ (optimizer/cmaes/,
+# optimizer_phase2/ and, for Exp3, optimizer_phase3/ and experiments/<tag>_exp3/), apart from the
+# Exp1 / Exp2 / Exp3 runs, so they never become the "latest run" of optimizer.eval, optimizer.compare
+# or run_adaptive --init auto. That folder also holds the selections: b_F_star.txt (the warm start),
+# fi_adaptive.txt (the FI transfer baseline) and theta_U.txt (Exp3's start). The test sweep goes to
 # $RESULTS_ROOT/partially_informed/<timestamp>_<tag>/ and the log to $RESULTS_ROOT/partially_informed/<tag>.log.
+# Draw everything with: python -m visualization.results --pi-tag <tag>
 
 set -euo pipefail
 
@@ -45,7 +55,7 @@ cd "$ROOT"
 
 P=0.2
 TAG=""
-STAGES="pi,fi,adaptive,test"
+STAGES="pi,fi,adaptive,test,exp3"
 QUICK=0
 
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -84,6 +94,7 @@ FI_TRAIN="${FI_TRAIN:-exp2_train}"
 FI_VAL="${FI_VAL:-val_id}"
 TEST_SPLITS="${TEST_SPLITS:-pi_test_id,pi_test_ood}"
 LONG_P_MAX="${LONG_P_MAX:-0.2}"
+EXP3_TEST_SPLITS="${EXP3_TEST_SPLITS:-exp3_test_interp exp3_test_extrap}"
 RESULTS_ROOT="${RESULTS_ROOT:-$ROOT/results}"
 TAG="${TAG:-pi${P}_$(date +%Y%m%d-%H%M%S)}"
 read -r -a MASK_LIST <<< "${MASKS:-full no_alignment no_cohesion no_alignment_cohesion}"
@@ -130,6 +141,25 @@ runs_of() {  # sub_dir pattern
 
 has_stage() { [[ ",$STAGES," == *",$1,"* ]]; }
 
+# The run with the best validation success-and-collision-free rate (ties: lower task loss); runs
+# without a validation report rank by their training loss, after every validated run.
+pick_best() {
+  "$PYTHON" - "$@" <<'EOF'
+import json, sys
+best = None
+for d in sys.argv[1:]:
+    try:
+        report = json.load(open(f"{d}/validation.json"))
+        v = report.get("selected") or report["optimized"]          # phase 2 / phase 1
+        key = (0, -v["success_and_collision_free"], v["task_loss"])
+    except FileNotFoundError:
+        key = (1, 0.0, json.load(open(f"{d}/result.json"))["f_best"])
+    if best is None or key < best[0]:
+        best = (key, d)
+print(best[1])
+EOF
+}
+
 say "Exp2-PI: p = $P, tag $TAG, stages $STAGES"
 say "seeds [$SEEDS], starts [$STARTS], phase-1 evals $EVALS, phase-2 $P2_METHOD/$P2_SIM ${P2_BUDGET[*]}," \
     "safety weight ${SAFETY_WEIGHT:-config}, test p [$TEST_PS] on $TEST_SPLITS"
@@ -161,20 +191,9 @@ if has_stage adaptive; then
     say "adaptive: no PI Fixed-5 run with tag ${TAG}_pi_full; run the pi stage first"
     exit 1
   fi
-  INIT=$("$PYTHON" - "${PI_FULL[@]}" <<'EOF'
-import json, sys
-best = None
-for d in sys.argv[1:]:
-    try:
-        v = json.load(open(f"{d}/validation.json"))["optimized"]
-        key = (-v["success_and_collision_free"], v["task_loss"])
-    except FileNotFoundError:                     # no validation: rank by training loss
-        key = (0.0, json.load(open(f"{d}/result.json"))["f_best"])
-    if best is None or key < best[0]:
-        best = (key, d)
-print(best[1])
-EOF
-)
+  INIT=$(pick_best "${PI_FULL[@]}")
+  mkdir -p "$PI_ROOT"
+  echo "$INIT" > "$PI_ROOT/b_F_star.txt"
   say "adaptive: warm start b_F* from $INIT"
   for start in $STARTS; do
     say "adaptive: $P2_METHOD/$P2_SIM, start $start (p = $P, $PI_TRAIN)"
@@ -217,6 +236,8 @@ EOF
   elif [[ -n "$FI_ADAPTIVE" ]]; then
     say "test: FI adaptive transfer baseline $FI_ADAPTIVE"
     RUNS+=("$FI_ADAPTIVE")
+    mkdir -p "$PI_ROOT"
+    echo "$FI_ADAPTIVE" > "$PI_ROOT/fi_adaptive.txt"
   else
     say "test: no FI adaptive run in $FI_P2_BASE with safety weight ${SAFETY_WEIGHT:-config} found;" \
         "the adaptive transfer baseline is skipped"
@@ -233,6 +254,31 @@ EOF
   dir=$(run_py -m experiments.pi_evaluate --runs "${RUNS[@]}" --ps "$TEST_PS" --splits "$TEST_SPLITS" \
         --long-p-max "$LONG_P_MAX" --hand-tuned --tag "$TAG" "${TEST_ARGS[@]}")
   say "test: summary in $dir/summary.md"
+fi
+
+# ---------------------------------------------------------------- Exp3 at p
+if has_stage exp3; then
+  mapfile -t ADAPTIVE < <(runs_of "$P2_SUB" "*_${TAG}_adaptive")
+  if [[ ${#ADAPTIVE[@]} -eq 0 ]]; then
+    say "exp3: no adaptive run with tag ${TAG}_adaptive; run the adaptive stage first"
+    exit 1
+  fi
+  THETA_U=$(pick_best "${ADAPTIVE[@]}")
+  mkdir -p "$PI_ROOT"
+  echo "$THETA_U" > "$PI_ROOT/theta_U.txt"
+  say "exp3: theta_U (best validation success-and-collision-free of ${#ADAPTIVE[@]} adaptive runs) $THETA_U"
+  EXP3_ARGS=(--p "$P" --tag "${TAG}_exp3")
+  [[ $QUICK -eq 1 ]] && EXP3_ARGS+=(--quick)
+  [[ "${EXP3_MVP:-0}" == 1 ]] && EXP3_ARGS+=(--mvp)
+  [[ -n "${EXP3_STAGES:-}" ]] && EXP3_ARGS+=(--stages "$EXP3_STAGES")
+  say "exp3: phase3.sh ${EXP3_ARGS[*]} on [$EXP3_TEST_SPLITS], outputs in $PI_ROOT"
+  # phase3.sh writes into this tag's folder; its test splits are EXP3_TEST_SPLITS (TEST_SPLITS is ours)
+  if ! THETA_U="$PI_ROOT/theta_U.txt" RESULTS_ROOT="$PI_ROOT" TEST_SPLITS="$EXP3_TEST_SPLITS" PYTHON="$PYTHON" \
+       "$ROOT/phase3.sh" "${EXP3_ARGS[@]}" 2>&1 | tee -a "$LOG" >&2; then
+    say "FAILED: phase3.sh; see $PI_ROOT/experiments/${TAG}_exp3/log.txt"
+    exit 1
+  fi
+  say "exp3: summary in $PI_ROOT/experiments/${TAG}_exp3/summary.md"
 fi
 
 say "done (tag $TAG, log $LOG)"
