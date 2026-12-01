@@ -1,0 +1,24 @@
+[11:39:22] analysis in /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis: stages generalization,pi
+[11:39:22] generalization: Exp1 exp1_main, Exp2 exp2_main, scope all; T-ID [test_id], T-OOD [test_ood], T-Scale [test_scale_n20_fixed_area test_scale_n50_fixed_area test_scale_n100_fixed_area test_scale_n20_fixed_density test_scale_n50_fixed_density test_scale_n100_fixed_density]
+generalization: 13 runs in 13 groups (scope all) on their training split and 8 test splits: test_id, test_ood, test_scale_n20_fixed_area, test_scale_n50_fixed_area, test_scale_n100_fixed_area, test_scale_n20_fixed_density, test_scale_n50_fixed_density, test_scale_n100_fixed_density
+  [1/13] Exp1 CMA-ES, seed 0: train task loss 0.209, 11s
+  [2/13] Exp1 BO, seed 0: train task loss 0.214, 12s
+  [3/13] Exp1 Diffusion Evolution, seed 0: train task loss 0.257, 13s
+  [4/13] Exp1 Random search, seed 0: train task loss 0.245, 14s
+  [5/13] Exp1 CMA-ES, Fixed-3 ablation, seed 0: train task loss 0.306, 20s
+  [6/13] Exp2 CMA-ES, continuation, seed 1 start 1: train task loss 0.265, 26s
+  [7/13] Exp2 CMA-ES, fixed soft, seed 1 start 1: train task loss 0.272, 27s
+  [8/13] Exp2 CMA-ES, hard, seed 1 start 1: train task loss 0.274, 29s
+  [9/13] Exp2 L-BFGS-B, continuation = theta_U, seed 1 start 1: train task loss 0.277, 30s
+  [10/13] Exp2 L-BFGS-B, fixed soft, seed 1 start 1: train task loss 0.274, 31s
+  [11/13] Exp2 L-BFGS-B, hard, seed 1 start 1: train task loss 0.274, 32s
+  [12/13] Exp2 Time-25 (L-BFGS-B, continuation), seed 1 start 1: train task loss 0.274, 38s
+  [13/13] Exp2 H3 single map (L-BFGS-B, continuation), seed 1 start 1: train task loss 0.337, 40s
+generalization: 125 new evaluations, 41s; /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/index.md
+results: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/generalization
+[11:40:05]   -> /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/generalization
+[11:40:05] pi: Figure 9 from the test sweep of pi0.2_20261130-132045
+pi: tag pi0.2_20261130-132045, 334 sweep rows, 2 splits; /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/index.md
+results: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/pi
+[11:40:06]   -> /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/pi
+[11:40:06] done: /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/index.md (log /home/chealisa/Desktop/optim/project/18660Project/results/analysis/20261201-113922_analysis/log.txt)

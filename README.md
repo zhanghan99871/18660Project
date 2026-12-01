@@ -28,6 +28,11 @@ the report. **[Visualizing the results](docs/visualization.md)** covers
 `visualization.results`: convergence and wall-clock plots, test metrics,
 trajectories and side-by-side animations of every method of Exp1–Exp3, fully
 informed or at the informed fraction of a `partially_informed.sh` run (`--pi-tag`).
+**[Analysis](docs/analysis.md)** covers `analyze.sh`: the generalization gap
+(train vs T-ID / T-OOD / T-Scale) with H3, Figure 4 with T-Scale and Figure 9;
+loss and success along optimization (evaluations and wall-clock) and over
+simulation time for every method of Phases 1–3; and success vs the training p
+across `partially_informed.sh` invocations.
 
 ## Setup
 
@@ -129,6 +134,10 @@ created, so every entry point calls `swarm.config.configure_jax(...)` first.
 .venv/bin/python -m visualization.results --exp1-tag exp1_quick --exp2-tag exp2_quick --exp3-tag exp3_quick
 ```
 
+```bash
+./analyze.sh --quick --exp1-tag exp1_quick --exp2-tag exp2_quick --exp3-tag exp3_quick --pi-tag pi_quick
+```
+
 `build_datasets` writes every split to `data/<split>.npz` + `.json` (about 13 s,
 2.5 MB). These files are the common random numbers shared by all optimizers.
 Each carries a hash of the settings that produced it; loading a split whose
@@ -169,10 +178,12 @@ docs/partially_informed.md Exp2-PI / Exp3-PI: partially_informed.sh, the test sw
 docs/optimizer_phase3.md Exp3: amortized warm starts, fine-tuning, oracle, report
 docs/experiments.md      running the experiment scripts: order, hand-overs, options, outputs
 docs/visualization.md    figures and animations of the results
+docs/analysis.md         analyze.sh: generalization gap, Figure 4 (with T-Scale), Figure 9, progress, timeline, p-sweep
 phase1.sh                Exp1: methods x seeds, ablation, test comparison, b_F*
 phase2.sh                Exp2: 2x3 matrix x starts, Time-25, H3, ID / OOD / Scale tests, theta_U
 partially_informed.sh    Exp2-PI / Exp3-PI at informed fraction p: phase 1 + ablations, FI controls, phase 2, test sweep, Exp3
 phase3.sh                Exp3: per-map solves, ridge g(psi), fine-tuning, oracle, report
+analyze.sh               after the experiments: generalization gap and H3, Figures 4 and 9, loss / success curves, p-sweep
 swarm/
   config.py              strict SimParams loader, config hashing, precision switch
   geometry.py            differentiable norms, clipnorm, smoothstep, swept geometry (JAX)
@@ -191,7 +202,7 @@ swarm/
   dynamics.py            damped semi-implicit Euler with limits
   losses.py              swept task losses
   rollout.py             scan rollouts, batch/population objectives, gradients
-  metrics.py             evaluation: contacts/events, arrival, deadlock, completion
+  metrics.py             evaluation: contacts/events, arrival, deadlock, completion; per-step timeline
 experiments/
   common.py              run directories with config snapshot and git hash
   build_datasets.py      generate and cache all splits
@@ -200,6 +211,7 @@ experiments/
   baseline.py            fixed rule on benchmark maps: per-scenario metrics, animations
   benchmark.py           timings, c_grad, budget planning
   pi_evaluate.py         Exp2-PI test sweep over p (2T, gamma missing 0 / 1, ablation gaps)
+  analyze.py             generalization gap, H3, Figure 4; Figure 9; progress, timeline and p-sweep curves
 optimizer/
   problem.py             Problem (box + batched objective), analytic test functions
   budget.py              Budget, Tracker (evals / rollouts / wall-clock), OptimizeResult
@@ -222,6 +234,7 @@ visualization/
   collect.py             load the phase-script results, select the rules, evaluate and simulate them (p = 1)
   figures.py             convergence, wall-clock, test-metric, weight and trajectory figures
   results.py             command line: every figure and animation of Exp1-Exp3
+  analysis_figures.py    figures of experiments.analyze: the gap, Figures 4 and 9, progress, timeline, p-sweep
 tests/unit/              data and infrastructure tests
 tests/simulation/        simulator tests
 tests/optimizer/phase1/  optimizer tests (5-D black-box)
@@ -229,6 +242,7 @@ tests/optimizer/phase2/  optimizer tests (25-D, gradients, continuation)
 tests/optimizer/phase3/  Exp3 tests (amortized pipeline, phase3.sh)
 tests/scripts/           phase1.sh and phase2.sh end to end
 tests/visualization/     visualization.results end to end
+tests/analysis/          experiments.analyze and analyze.sh end to end
 ```
 
 ## Data conventions

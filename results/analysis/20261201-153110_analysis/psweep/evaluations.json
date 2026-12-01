@@ -1,0 +1,1122 @@
+{
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133924-260862_seed0_pi0.1_20261130-133923_pi_full|pi_full|pi_test_id|400|p0.1": {
+  "task_loss": 0.4508178326145884,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.56,
+  "collision_free_rate": 0.64,
+  "arrival": 0.7453333467245102
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133924-260862_seed0_pi0.1_20261130-133923_pi_full|pi_full|pi_test_ood|400|p0.1": {
+  "task_loss": 0.8938815890392293,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.34,
+  "collision_free_rate": 0.46,
+  "arrival": 0.4766666749864817
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133930-899573_seed1_pi0.1_20261130-133923_pi_full|pi_full|pi_test_id|400|p0.1": {
+  "task_loss": 0.45616892921196045,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.34,
+  "collision_free_rate": 0.76,
+  "arrival": 0.6880000212043523
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133930-899573_seed1_pi0.1_20261130-133923_pi_full|pi_full|pi_test_ood|400|p0.1": {
+  "task_loss": 0.9769597757557084,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.3,
+  "collision_free_rate": 0.6,
+  "arrival": 0.4580000124871731
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133937-440447_seed2_pi0.1_20261130-133923_pi_full|pi_full|pi_test_id|400|p0.1": {
+  "task_loss": 0.5081522070717964,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.98,
+  "arrival": 0.5806666888296604
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133937-440447_seed2_pi0.1_20261130-133923_pi_full|pi_full|pi_test_ood|400|p0.1": {
+  "task_loss": 0.7314528527785064,
+  "success_and_collision_free": 0.18,
+  "success_rate": 0.2,
+  "collision_free_rate": 0.82,
+  "arrival": 0.39466667748987677
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133943-943320_seed0_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.1": {
+  "task_loss": 0.8343163397381825,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.68,
+  "arrival": 0.11066667340695859
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133943-943320_seed0_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.1": {
+  "task_loss": 0.9692163033274737,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.62,
+  "arrival": 0.08600000500679016
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133950-884428_seed1_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.1": {
+  "task_loss": 0.8283622851981334,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.44,
+  "arrival": 0.18066667683422566
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133950-884428_seed1_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.1": {
+  "task_loss": 0.9951913877220651,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.18,
+  "arrival": 0.1546666757762432
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133957-813277_seed2_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.1": {
+  "task_loss": 0.9091866219103024,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.6,
+  "arrival": 0.15466667599976064
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-133957-813277_seed2_pi0.1_20261130-133923_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.1": {
+  "task_loss": 1.1975953011886644,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.34,
+  "arrival": 0.13666667439043523
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134004-724864_seed0_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 0.7699479508556801,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.88,
+  "arrival": 0.2006666801869869
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134004-724864_seed0_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 1.044565148807234,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.76,
+  "arrival": 0.17666667819023132
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134011-651023_seed1_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 0.763666319463979,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.86,
+  "arrival": 0.19933334544301032
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134011-651023_seed1_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 1.1236425282240294,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.72,
+  "arrival": 0.18466667674481868
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134018-524287_seed2_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 0.7928263813117873,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.88,
+  "arrival": 0.20133334621787072
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134018-524287_seed2_pi0.1_20261130-133923_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 1.1262377323386543,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.62,
+  "arrival": 0.18533334463834764
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134025-398558_seed0_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 1.2647588244440968,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.9,
+  "arrival": 0.11933334171772003
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134025-398558_seed0_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 1.8084310675533701,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.5,
+  "arrival": 0.08533333957195283
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134032-522402_seed1_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 1.2727930082784011,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.84,
+  "arrival": 0.11333334147930145
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134032-522402_seed1_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 2.35683188533581,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.09200000673532487
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134039-640915_seed2_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.1": {
+  "task_loss": 1.2600913809070107,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.74,
+  "arrival": 0.1106666749715805
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134039-640915_seed2_pi0.1_20261130-133923_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.1": {
+  "task_loss": 1.8821749734994677,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.0933333396166563
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134046-786944_seed0_pi0.1_20261130-133923_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.274026929594596,
+  "success_and_collision_free": 0.56,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9633333373069763
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134046-786944_seed0_pi0.1_20261130-133923_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8860355720044175,
+  "success_and_collision_free": 0.4,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.6933333422988653
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134053-309089_seed1_pi0.1_20261130-133923_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.25760349570604846,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.86,
+  "arrival": 0.9573333370685577
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134053-309089_seed1_pi0.1_20261130-133923_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8375314973391055,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.64,
+  "arrival": 0.6660000099241734
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134059-854160_seed2_pi0.1_20261130-133923_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.2923247572316407,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.74,
+  "arrival": 0.956000006198883
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134059-854160_seed2_pi0.1_20261130-133923_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.9525134075161023,
+  "success_and_collision_free": 0.38,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.5,
+  "arrival": 0.6646666764467954
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134106-321624_seed0_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.4354935658727357,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.32,
+  "collision_free_rate": 0.52,
+  "arrival": 0.8306667011976242
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134106-321624_seed0_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.527620605653547,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.36,
+  "arrival": 0.5780000177770853
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134113-223441_seed1_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.43084580930835237,
+  "success_and_collision_free": 0.16,
+  "success_rate": 0.16,
+  "collision_free_rate": 0.68,
+  "arrival": 0.7353333693742752
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134113-223441_seed1_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.5189195038489727,
+  "success_and_collision_free": 0.12,
+  "success_rate": 0.12,
+  "collision_free_rate": 0.34,
+  "arrival": 0.4913333541154861
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134120-182149_seed2_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.3993326625584168,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.66,
+  "arrival": 0.7886666983366013
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134120-182149_seed2_pi0.1_20261130-133923_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 3.196140091747054,
+  "success_and_collision_free": 0.22,
+  "success_rate": 0.22,
+  "collision_free_rate": 0.34,
+  "arrival": 0.5540000208467245
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134127-089833_seed0_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.2393648014092494,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9680000042915344
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134127-089833_seed0_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.937559539810588,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.7140000121295452
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134134-060476_seed1_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.23588648145012617,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134134-060476_seed1_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.9395676232544303,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.52,
+  "arrival": 0.7053333453088999
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134140-974879_seed2_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.233062124135118,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.72,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134140-974879_seed2_pi0.1_20261130-133923_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.8355493807462514,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.56,
+  "arrival": 0.6933333427459002
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134147-975311_seed0_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.43837577871065897,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.58,
+  "arrival": 0.8066666984558105
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134147-975311_seed0_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.2841669841784715,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5933333569765091
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134155-174844_seed1_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.4784793861409855,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.62,
+  "arrival": 0.6293333661556244
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134155-174844_seed1_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 2.864952859816545,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.41400002293288707
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134202-289482_seed2_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.48189747863417504,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.6,
+  "arrival": 0.7706666946411133
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer/cmaes/20261130-134202-289482_seed2_pi0.1_20261130-133923_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.5049683837688534,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5626666865497828
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer_phase2/cmaes_hard/20261130-134209-395145_seed1_start1_pi0.1_20261130-133923_adaptive|cmaes_hard|pi_test_id|400|p0.1": {
+  "task_loss": 0.48443010385824065,
+  "success_and_collision_free": 0.5,
+  "success_rate": 0.54,
+  "collision_free_rate": 0.8,
+  "arrival": 0.7280000147223472
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.1_20261130-133923/optimizer_phase2/cmaes_hard/20261130-134209-395145_seed1_start1_pi0.1_20261130-133923_adaptive|cmaes_hard|pi_test_ood|400|p0.1": {
+  "task_loss": 0.7343774136259482,
+  "success_and_collision_free": 0.32,
+  "success_rate": 0.36,
+  "collision_free_rate": 0.56,
+  "arrival": 0.4366666727513075
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132046-137552_seed0_pi0.2_20261130-132045_pi_full|pi_full|pi_test_id|400|p0.2": {
+  "task_loss": 0.387786441763622,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.6,
+  "collision_free_rate": 0.64,
+  "arrival": 0.8573333496600389
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132046-137552_seed0_pi0.2_20261130-132045_pi_full|pi_full|pi_test_ood|400|p0.2": {
+  "task_loss": 1.0285042599203904,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.4,
+  "collision_free_rate": 0.52,
+  "arrival": 0.5606666825711727
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132052-744152_seed1_pi0.2_20261130-132045_pi_full|pi_full|pi_test_id|400|p0.2": {
+  "task_loss": 0.3800696466999313,
+  "success_and_collision_free": 0.52,
+  "success_rate": 0.6,
+  "collision_free_rate": 0.74,
+  "arrival": 0.8700000190734863
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132052-744152_seed1_pi0.2_20261130-132045_pi_full|pi_full|pi_test_ood|400|p0.2": {
+  "task_loss": 0.8740150000265361,
+  "success_and_collision_free": 0.3,
+  "success_rate": 0.36,
+  "collision_free_rate": 0.54,
+  "arrival": 0.5653333500027656
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132059-301891_seed2_pi0.2_20261130-132045_pi_full|pi_full|pi_test_id|400|p0.2": {
+  "task_loss": 0.3976212607449508,
+  "success_and_collision_free": 0.48,
+  "success_rate": 0.6,
+  "collision_free_rate": 0.66,
+  "arrival": 0.8460000151395798
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132059-301891_seed2_pi0.2_20261130-132045_pi_full|pi_full|pi_test_ood|400|p0.2": {
+  "task_loss": 1.1514418472363412,
+  "success_and_collision_free": 0.3,
+  "success_rate": 0.34,
+  "collision_free_rate": 0.6,
+  "arrival": 0.5586666802316904
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132105-855893_seed0_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.2": {
+  "task_loss": 0.6616240019535463,
+  "success_and_collision_free": 0.02,
+  "success_rate": 0.02,
+  "collision_free_rate": 0.58,
+  "arrival": 0.47200002774596217
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132105-855893_seed0_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.2": {
+  "task_loss": 1.6081565074223383,
+  "success_and_collision_free": 0.04,
+  "success_rate": 0.04,
+  "collision_free_rate": 0.38,
+  "arrival": 0.3193333499133587
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132112-918651_seed1_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.2": {
+  "task_loss": 0.6794946907202458,
+  "success_and_collision_free": 0.08,
+  "success_rate": 0.08,
+  "collision_free_rate": 0.56,
+  "arrival": 0.4686666886508465
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132112-918651_seed1_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.2": {
+  "task_loss": 1.513075145342698,
+  "success_and_collision_free": 0.04,
+  "success_rate": 0.04,
+  "collision_free_rate": 0.34,
+  "arrival": 0.3226666843146086
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132119-887028_seed2_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.2": {
+  "task_loss": 0.6650137915235432,
+  "success_and_collision_free": 0.02,
+  "success_rate": 0.04,
+  "collision_free_rate": 0.4,
+  "arrival": 0.4873333579301834
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132119-887028_seed2_pi0.2_20261130-132045_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.2": {
+  "task_loss": 1.896789753035101,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.06,
+  "collision_free_rate": 0.34,
+  "arrival": 0.3340000169724226
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132126-873088_seed0_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 0.542771933712221,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.88,
+  "arrival": 0.40866669207811357
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132126-873088_seed0_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 0.7869678831172585,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.72,
+  "arrival": 0.3380000203847885
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132133-828134_seed1_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 0.5382642445666038,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.86,
+  "arrival": 0.41533335894346235
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132133-828134_seed1_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 0.8895157453465216,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.72,
+  "arrival": 0.34133335381746294
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132140-778269_seed2_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 0.5391546857351538,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.8,
+  "arrival": 0.41533335864543913
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132140-778269_seed2_pi0.2_20261130-132045_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 0.8247859787164011,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.68,
+  "arrival": 0.3400000198930502
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132147-750720_seed0_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 1.1503544068702778,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.64,
+  "arrival": 0.21666668176651002
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132147-750720_seed0_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 2.3426997356851174,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.44,
+  "arrival": 0.16866667859256268
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132154-814988_seed1_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 1.1233273206984504,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.7,
+  "arrival": 0.21266668260097504
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132154-814988_seed1_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 2.3000292495819528,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.42,
+  "arrival": 0.16733334422111512
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132201-889433_seed2_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.2": {
+  "task_loss": 1.06126588470267,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.72,
+  "arrival": 0.21533334910869598
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132201-889433_seed2_pi0.2_20261130-132045_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.2": {
+  "task_loss": 2.5100354868225394,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.17133334562182426
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132209-013395_seed0_pi0.2_20261130-132045_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.274026929594596,
+  "success_and_collision_free": 0.56,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9633333373069763
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132209-013395_seed0_pi0.2_20261130-132045_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8860355720044175,
+  "success_and_collision_free": 0.4,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.6933333422988653
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132215-575048_seed1_pi0.2_20261130-132045_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.25760349570604846,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.86,
+  "arrival": 0.9573333370685577
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132215-575048_seed1_pi0.2_20261130-132045_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8375314973391055,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.64,
+  "arrival": 0.6660000099241734
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132222-039159_seed2_pi0.2_20261130-132045_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.2923247572316407,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.74,
+  "arrival": 0.956000006198883
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132222-039159_seed2_pi0.2_20261130-132045_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.9525134075161023,
+  "success_and_collision_free": 0.38,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.5,
+  "arrival": 0.6646666764467954
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132228-517541_seed0_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.4354935658727357,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.32,
+  "collision_free_rate": 0.52,
+  "arrival": 0.8306667011976242
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132228-517541_seed0_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.527620605653547,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.36,
+  "arrival": 0.5780000177770853
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132235-426569_seed1_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.43084580930835237,
+  "success_and_collision_free": 0.16,
+  "success_rate": 0.16,
+  "collision_free_rate": 0.68,
+  "arrival": 0.7353333693742752
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132235-426569_seed1_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.5189195038489727,
+  "success_and_collision_free": 0.12,
+  "success_rate": 0.12,
+  "collision_free_rate": 0.34,
+  "arrival": 0.4913333541154861
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132242-302478_seed2_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.3993326625584168,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.66,
+  "arrival": 0.7886666983366013
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132242-302478_seed2_pi0.2_20261130-132045_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 3.196140091747054,
+  "success_and_collision_free": 0.22,
+  "success_rate": 0.22,
+  "collision_free_rate": 0.34,
+  "arrival": 0.5540000208467245
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132249-292685_seed0_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.2393648014092494,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9680000042915344
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132249-292685_seed0_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.937559539810588,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.7140000121295452
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132256-183489_seed1_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.23588648145012617,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132256-183489_seed1_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.9395676232544303,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.52,
+  "arrival": 0.7053333453088999
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132303-179751_seed2_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.233062124135118,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.72,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132303-179751_seed2_pi0.2_20261130-132045_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.8355493807462514,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.56,
+  "arrival": 0.6933333427459002
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132310-073259_seed0_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.43837577871065897,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.58,
+  "arrival": 0.8066666984558105
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132310-073259_seed0_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.2841669841784715,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5933333569765091
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132317-147967_seed1_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.4784793861409855,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.62,
+  "arrival": 0.6293333661556244
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132317-147967_seed1_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 2.864952859816545,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.41400002293288707
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132324-139278_seed2_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.48189747863417504,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.6,
+  "arrival": 0.7706666946411133
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer/cmaes/20261130-132324-139278_seed2_pi0.2_20261130-132045_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.5049683837688534,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5626666865497828
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer_phase2/cmaes_hard/20261130-132331-257492_seed1_start1_pi0.2_20261130-132045_adaptive|cmaes_hard|pi_test_id|400|p0.2": {
+  "task_loss": 0.3670207224794612,
+  "success_and_collision_free": 0.46,
+  "success_rate": 0.62,
+  "collision_free_rate": 0.66,
+  "arrival": 0.8833333498239517
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.2_20261130-132045/optimizer_phase2/cmaes_hard/20261130-132331-257492_seed1_start1_pi0.2_20261130-132045_adaptive|cmaes_hard|pi_test_ood|400|p0.2": {
+  "task_loss": 0.7599083628505773,
+  "success_and_collision_free": 0.3,
+  "success_rate": 0.36,
+  "collision_free_rate": 0.5,
+  "arrival": 0.5826666827499867
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130207-863246_seed0_pi0.5_20261130-130206_pi_full|pi_full|pi_test_id|400|p0.5": {
+  "task_loss": 0.3003321163182898,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.56,
+  "collision_free_rate": 0.7,
+  "arrival": 0.8826666921377182
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130207-863246_seed0_pi0.5_20261130-130206_pi_full|pi_full|pi_test_ood|400|p0.5": {
+  "task_loss": 0.9485409915300497,
+  "success_and_collision_free": 0.38,
+  "success_rate": 0.46,
+  "collision_free_rate": 0.46,
+  "arrival": 0.6386666782200336
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130214-432013_seed1_pi0.5_20261130-130206_pi_full|pi_full|pi_test_id|400|p0.5": {
+  "task_loss": 0.33406901776318415,
+  "success_and_collision_free": 0.56,
+  "success_rate": 0.84,
+  "collision_free_rate": 0.6,
+  "arrival": 0.9260000056028366
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130214-432013_seed1_pi0.5_20261130-130206_pi_full|pi_full|pi_test_ood|400|p0.5": {
+  "task_loss": 0.9666426264052873,
+  "success_and_collision_free": 0.38,
+  "success_rate": 0.5,
+  "collision_free_rate": 0.46,
+  "arrival": 0.6406666773557663
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130220-923211_seed2_pi0.5_20261130-130206_pi_full|pi_full|pi_test_id|400|p0.5": {
+  "task_loss": 0.36014571242430804,
+  "success_and_collision_free": 0.48,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.56,
+  "arrival": 0.9286666741967201
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130220-923211_seed2_pi0.5_20261130-130206_pi_full|pi_full|pi_test_ood|400|p0.5": {
+  "task_loss": 1.4084408585557955,
+  "success_and_collision_free": 0.36,
+  "success_rate": 0.56,
+  "collision_free_rate": 0.4,
+  "arrival": 0.6773333413153887
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130227-726414_seed0_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.5": {
+  "task_loss": 0.9298384182272541,
+  "success_and_collision_free": 0.3,
+  "success_rate": 0.32,
+  "collision_free_rate": 0.46,
+  "arrival": 0.7933333629369735
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130227-726414_seed0_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.5": {
+  "task_loss": 3.675239190913619,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.3,
+  "arrival": 0.6126666899770499
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130234-921420_seed1_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.5": {
+  "task_loss": 0.5152322702007267,
+  "success_and_collision_free": 0.3,
+  "success_rate": 0.36,
+  "collision_free_rate": 0.34,
+  "arrival": 0.7920000284910202
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130234-921420_seed1_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.5": {
+  "task_loss": 2.699919136267319,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.32,
+  "arrival": 0.5820000172406435
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130241-892779_seed2_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_id|400|p0.5": {
+  "task_loss": 0.6806580761261398,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.34,
+  "collision_free_rate": 0.52,
+  "arrival": 0.7773333621025086
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130241-892779_seed2_pi0.5_20261130-130206_pi_no_alignment|pi_no_alignment|pi_test_ood|400|p0.5": {
+  "task_loss": 2.9405796475815675,
+  "success_and_collision_free": 0.2,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.28,
+  "arrival": 0.5866666886210442
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130248-836254_seed0_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.31140916382456557,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.06,
+  "collision_free_rate": 0.76,
+  "arrival": 0.7553333771228791
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130248-836254_seed0_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 0.8685233983699839,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.08,
+  "collision_free_rate": 0.46,
+  "arrival": 0.5686666972935199
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130255-765996_seed1_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.3344979649157185,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.06,
+  "collision_free_rate": 0.74,
+  "arrival": 0.7540000450611114
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130255-765996_seed1_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 0.9809265298186637,
+  "success_and_collision_free": 0.08,
+  "success_rate": 0.1,
+  "collision_free_rate": 0.52,
+  "arrival": 0.56866669498384
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130302-626432_seed2_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.31349436485963644,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.06,
+  "collision_free_rate": 0.8,
+  "arrival": 0.7546667063236236
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130302-626432_seed2_pi0.5_20261130-130206_pi_no_cohesion|pi_no_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 0.8950479202381442,
+  "success_and_collision_free": 0.06,
+  "success_rate": 0.08,
+  "collision_free_rate": 0.52,
+  "arrival": 0.5620000334084034
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130309-515419_seed0_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.8549019319954597,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.54,
+  "arrival": 0.5020000183582306
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130309-515419_seed0_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 3.514514604584468,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.32,
+  "arrival": 0.39600001737475393
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130316-568520_seed1_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.7635072929850356,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.64,
+  "arrival": 0.5000000184774399
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130316-568520_seed1_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 2.6252567180989974,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.38,
+  "arrival": 0.4013333509862423
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130323-638563_seed2_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_id|400|p0.5": {
+  "task_loss": 0.8515786833071877,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.56,
+  "arrival": 0.5040000206232071
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130323-638563_seed2_pi0.5_20261130-130206_pi_no_alignment_cohesion|pi_no_alignment_cohesion|pi_test_ood|400|p0.5": {
+  "task_loss": 2.892932946682801,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.3,
+  "arrival": 0.3980000185966492
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130330-720185_seed0_pi0.5_20261130-130206_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.274026929594596,
+  "success_and_collision_free": 0.56,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.62,
+  "arrival": 0.9633333373069763
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130330-720185_seed0_pi0.5_20261130-130206_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8860355720044175,
+  "success_and_collision_free": 0.4,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.6933333422988653
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130337-217397_seed1_pi0.5_20261130-130206_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.25760349570604846,
+  "success_and_collision_free": 0.78,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.86,
+  "arrival": 0.9573333370685577
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130337-217397_seed1_pi0.5_20261130-130206_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.8375314973391055,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.64,
+  "arrival": 0.6660000099241734
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130343-752491_seed2_pi0.5_20261130-130206_fi_full|fi_full|pi_test_id|400": {
+  "task_loss": 0.2923247572316407,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.88,
+  "collision_free_rate": 0.74,
+  "arrival": 0.956000006198883
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130343-752491_seed2_pi0.5_20261130-130206_fi_full|fi_full|pi_test_ood|400": {
+  "task_loss": 0.9525134075161023,
+  "success_and_collision_free": 0.38,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.5,
+  "arrival": 0.6646666764467954
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130350-224671_seed0_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.4354935658727357,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.32,
+  "collision_free_rate": 0.52,
+  "arrival": 0.8306667011976242
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130350-224671_seed0_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.527620605653547,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.36,
+  "arrival": 0.5780000177770853
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130357-193792_seed1_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.43084580930835237,
+  "success_and_collision_free": 0.16,
+  "success_rate": 0.16,
+  "collision_free_rate": 0.68,
+  "arrival": 0.7353333693742752
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130357-193792_seed1_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 2.5189195038489727,
+  "success_and_collision_free": 0.12,
+  "success_rate": 0.12,
+  "collision_free_rate": 0.34,
+  "arrival": 0.4913333541154861
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130404-090298_seed2_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_id|400": {
+  "task_loss": 0.3993326625584168,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.66,
+  "arrival": 0.7886666983366013
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130404-090298_seed2_pi0.5_20261130-130206_fi_no_alignment|fi_no_alignment|pi_test_ood|400": {
+  "task_loss": 3.196140091747054,
+  "success_and_collision_free": 0.22,
+  "success_rate": 0.22,
+  "collision_free_rate": 0.34,
+  "arrival": 0.5540000208467245
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130411-065229_seed0_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.2393648014092494,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9680000042915344
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130411-065229_seed0_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.937559539810588,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.48,
+  "arrival": 0.7140000121295452
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130417-991038_seed1_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.23588648145012617,
+  "success_and_collision_free": 0.62,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.68,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130417-991038_seed1_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.9395676232544303,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.52,
+  "arrival": 0.7053333453088999
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130424-885313_seed2_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_id|400": {
+  "task_loss": 0.233062124135118,
+  "success_and_collision_free": 0.66,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.72,
+  "arrival": 0.9660000038146973
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130424-885313_seed2_pi0.5_20261130-130206_fi_no_cohesion|fi_no_cohesion|pi_test_ood|400": {
+  "task_loss": 0.8355493807462514,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.56,
+  "arrival": 0.6933333427459002
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130431-773729_seed0_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.43837577871065897,
+  "success_and_collision_free": 0.28,
+  "success_rate": 0.28,
+  "collision_free_rate": 0.58,
+  "arrival": 0.8066666984558105
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130431-773729_seed0_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.2841669841784715,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5933333569765091
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130438-849652_seed1_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.4784793861409855,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.62,
+  "arrival": 0.6293333661556244
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130438-849652_seed1_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 2.864952859816545,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.4,
+  "arrival": 0.41400002293288707
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130445-835161_seed2_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_id|400": {
+  "task_loss": 0.48189747863417504,
+  "success_and_collision_free": 0.24,
+  "success_rate": 0.24,
+  "collision_free_rate": 0.6,
+  "arrival": 0.7706666946411133
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer/cmaes/20261130-130445-835161_seed2_pi0.5_20261130-130206_fi_no_alignment_cohesion|fi_no_alignment_cohesion|pi_test_ood|400": {
+  "task_loss": 3.5049683837688534,
+  "success_and_collision_free": 0.26,
+  "success_rate": 0.26,
+  "collision_free_rate": 0.38,
+  "arrival": 0.5626666865497828
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer_phase2/cmaes_hard/20261130-130453-005483_seed1_start1_pi0.5_20261130-130206_adaptive|cmaes_hard|pi_test_id|400|p0.5": {
+  "task_loss": 0.2714530479500327,
+  "success_and_collision_free": 0.56,
+  "success_rate": 0.82,
+  "collision_free_rate": 0.6,
+  "arrival": 0.9266666740179061
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/partially_informed/pi0.5_20261130-130206/optimizer_phase2/cmaes_hard/20261130-130453-005483_seed1_start1_pi0.5_20261130-130206_adaptive|cmaes_hard|pi_test_ood|400|p0.5": {
+  "task_loss": 1.0206896573651614,
+  "success_and_collision_free": 0.4,
+  "success_rate": 0.54,
+  "collision_free_rate": 0.42,
+  "arrival": 0.6373333395272494
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|fi_adaptive|pi_test_id|400": {
+  "task_loss": 0.24431076404392324,
+  "success_and_collision_free": 0.68,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.76,
+  "arrival": 0.9626666688919068
+ },
+ "/home/chealisa/Desktop/optim/project/18660Project/results/optimizer_phase2/lbfgsb_continuation/20261130-115715-175357_seed1_start1_exp2_main_matrix|fi_adaptive|pi_test_ood|400": {
+  "task_loss": 1.0204968705591397,
+  "success_and_collision_free": 0.42,
+  "success_rate": 0.52,
+  "collision_free_rate": 0.58,
+  "arrival": 0.6893333416432142
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_id|400|p0.1": {
+  "task_loss": 0.9096381547288533,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 1.0,
+  "arrival": 0.10400000795722007
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_ood|400|p0.1": {
+  "task_loss": 0.9649683042585383,
+  "success_and_collision_free": 0.0,
+  "success_rate": 0.0,
+  "collision_free_rate": 0.92,
+  "arrival": 0.07800000533461571
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_id|400|p0.2": {
+  "task_loss": 0.6558040554753248,
+  "success_and_collision_free": 0.02,
+  "success_rate": 0.02,
+  "collision_free_rate": 0.96,
+  "arrival": 0.3193333527445793
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_ood|400|p0.2": {
+  "task_loss": 0.8675107749176267,
+  "success_and_collision_free": 0.02,
+  "success_rate": 0.02,
+  "collision_free_rate": 0.74,
+  "arrival": 0.21266667693853378
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_id|400|p0.5": {
+  "task_loss": 0.4099710550538715,
+  "success_and_collision_free": 0.22,
+  "success_rate": 0.22,
+  "collision_free_rate": 0.7,
+  "arrival": 0.7206666958332062
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_ood|400|p0.5": {
+  "task_loss": 0.9082702847353369,
+  "success_and_collision_free": 0.12,
+  "success_rate": 0.12,
+  "collision_free_rate": 0.44,
+  "arrival": 0.5340000206232071
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_id|400": {
+  "task_loss": 0.3795185856151079,
+  "success_and_collision_free": 0.44,
+  "success_rate": 0.9,
+  "collision_free_rate": 0.46,
+  "arrival": 0.9653333377838135
+ },
+ "configs/frozen.yaml|hand_tuned|pi_test_ood|400": {
+  "task_loss": 2.2694825558231986,
+  "success_and_collision_free": 0.34,
+  "success_rate": 0.54,
+  "collision_free_rate": 0.34,
+  "arrival": 0.7740000155568123
+ }
+}

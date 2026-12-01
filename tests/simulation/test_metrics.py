@@ -4,7 +4,7 @@ import pytest
 
 from swarm.config import load_sim_params
 from swarm.controllers import ControllerSpec, logits_from_weights
-from swarm.metrics import evaluate, summarize, swept_contacts, swept_min_clearance, trajectory_metrics
+from swarm.metrics import evaluate, summarize, swept_contacts, swept_min_clearance, timeline, trajectory_metrics
 from swarm.model import Episode, SimSpec
 from swarm.rollout import Trajectory, terms
 
@@ -149,3 +149,18 @@ def test_halving_dt_preserves_outcomes(make_episode, sim):
     t2 = np.asarray(m2.completion_step) * half.simulation.dt
     np.testing.assert_allclose(t1, t2, rtol=0.1)
     np.testing.assert_allclose(m1.min_clearance, m2.min_clearance, atol=0.03)
+
+
+def test_timeline_ends_at_the_episode_metrics(make_episode, sim):
+    """swarm.metrics.timeline: at T it equals evaluate (loss, arrival, collision-free); arrival is arrival_curve."""
+    eps = Episode(*(jnp.stack(f) for f in zip(
+        make_episode(centers=[[5.0, 5.0]], radii=[0.8]), make_episode(seed=1), make_episode(seed=2))))
+    spec = SimSpec(sim, ControllerSpec("fixed"), horizon=150)
+    m, tl = evaluate(B_SAFE, eps, spec), timeline(B_SAFE, eps, spec, chunk=2)
+    assert tl.loss.shape == tl.arrival.shape == tl.collision_free.shape == (3, 151)
+    np.testing.assert_allclose(tl.loss[:, -1], m.loss.total, rtol=1e-10)
+    np.testing.assert_allclose(tl.arrival, m.arrival_curve, atol=1e-12)
+    np.testing.assert_array_equal(tl.collision_free[:, -1], m.collision_free)
+    cf = np.asarray(tl.collision_free)
+    assert cf[:, 0].all() and (np.diff(cf.astype(int), axis=1) <= 0).all()     # once lost, never regained
+    assert np.isfinite(np.asarray(tl.loss)).all()

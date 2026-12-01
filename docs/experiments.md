@@ -58,6 +58,7 @@ phase2.sh --exp1-tag <tag>   -> results/experiments/<exp2 tag>/theta_U.txt    (t
 partially_informed.sh        <- FI_ADAPTIVE_RUN=$(cat results/experiments/<exp2 tag>/theta_U.txt)
                                 (its exp3 stage runs phase3.sh --p from its own theta_U^PI)
 phase3.sh --exp2-tag <tag>   <- theta_U.txt: the universal rule the per-map solves start from
+analyze.sh                   <- reads the Exp1 / Exp2 invocations and the PI test sweep: the gap, Figures 4 and 9
 ```
 
 - **b_F\*** is the Exp1 run with the best validation success-and-collision-free
@@ -249,6 +250,14 @@ The same for a `partially_informed.sh` invocation, at its p:
 
 ```bash
 python -m visualization.results --pi-tag pi0.2_20261201-120000
+```
+
+The generalization gap (train vs T-ID / T-OOD / T-Scale, and H3), Figure 4 with
+T-Scale and Figure 9 (arrival vs p) come from `analyze.sh`
+([analysis.md](analysis.md)):
+
+```bash
+./analyze.sh --exp1-tag exp1_main --exp2-tag exp2_main --pi-tag pi0.2_main
 ```
 
 `results/experiments/<tag>/summary.md` lists the comparison of every test

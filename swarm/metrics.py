@@ -219,3 +219,65 @@ def summarize(m: EpisodeMetrics, spec: SimSpec) -> dict[str, float]:
     for name in LossTerms._fields[:-1]:
         out[f"loss_{name}"] = float(np.mean(a(getattr(m.loss, name))))
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Per-step curves (simulation time)
+# --------------------------------------------------------------------------- #
+class Timeline(NamedTuple):
+    """Per-step curves of one episode, index t = 0..T (state after t steps)."""
+
+    loss: jnp.ndarray            # (T+1,) task loss of the episode cut after t steps; equals metrics.loss.total at T
+    arrival: jnp.ndarray         # (T+1,) fraction of agents inside the goal at t
+    collision_free: jnp.ndarray  # (T+1,) no contact of any kind on the segments up to t
+
+
+def trajectory_timeline(traj: Trajectory, ep: Episode, spec: SimSpec) -> Timeline:
+    """The task loss, arrival and collision-free status over simulation time, from one scan.
+
+    The loss at t is `combine` of the step sums of segments 0..t-1 and the goal term at x_t, normalized
+    by t steps: the task loss the episode would have if it ended at t (at t = 0 only the goal term).
+    """
+    sim: SimParams = spec.sim
+    e, r_a = sim.evaluation, sim.agent.radius
+    T, n = traj.u.shape[0], traj.x.shape[1]
+    L0 = initial_scale(ep.x0, ep.goal, sim.loss.L0_floor)
+    k = ep.centers.shape[0]
+    dtype = traj.x.dtype
+    zero = jnp.zeros((), dtype)
+
+    def body(c, inp):
+        prev, events, sums = c
+        x0, x1, u = inp
+        hits = swept_contacts(x0, x1, ep, r_a, e.contact_tol)
+        events = events + sum(jnp.sum(h & ~p) for h, p in zip(hits, prev)).astype(events.dtype)
+        sums = StepTerms(*(a + b for a, b in zip(sums, step_terms(x0, x1, u, ep, L0, sim))))
+        return (hits, events, sums), (events, sums)
+
+    init = ((jnp.zeros((n, n), bool), jnp.zeros((n, k), bool), jnp.zeros(n, bool)), jnp.zeros((), jnp.int32),
+            StepTerms(zero, zero, zero, zero, zero))
+    _, (events, sums) = jax.lax.scan(body, init, (traj.x[:-1], traj.x[1:], traj.u))
+    steps = jnp.arange(1, T + 1, dtype=dtype)
+    loss = jax.vmap(lambda s, x, t: combine(s, x, ep, L0, n, t, sim).total)(sums, traj.x[1:], steps)
+    loss0 = combine(StepTerms(zero, zero, zero, zero, zero), traj.x[0], ep, L0, n, 1, sim).total
+    inside = jnp.linalg.norm(traj.x - ep.goal, axis=-1) <= ep.goal_radius
+    return Timeline(loss=jnp.concatenate([loss0[None], loss]), arrival=jnp.mean(inside, axis=1),
+                    collision_free=jnp.concatenate([jnp.ones(1, bool), events == 0]))
+
+
+@partial(jax.jit, static_argnames="spec")
+def _timeline_batch(theta, episodes: Episode, spec: SimSpec, eta, mu_z) -> Timeline:
+    def one(ep):
+        return trajectory_timeline(simulate(theta, ep, spec, eta, mu_z), ep, spec)
+
+    return jax.vmap(one)(episodes)
+
+
+def timeline(theta, episodes: Episode, spec: SimSpec, eta=0.0, mu_z=None, chunk: int = 64) -> Timeline:
+    """Timeline of every episode of a batched Episode (leading axis B), `chunk` episodes per call."""
+    n_ep = episodes.x0.shape[0]
+    parts = [_timeline_batch(theta, take(episodes, slice(i, i + chunk)), spec, eta, mu_z)
+             for i in range(0, n_ep, chunk)]
+    if len(parts) == 1:
+        return parts[0]
+    return jax.tree.map(lambda *xs: jnp.concatenate(xs), *parts)
