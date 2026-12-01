@@ -133,7 +133,12 @@ checkpoint is tested on `PROGRESS_SPLIT` (test_id), hard simulator, every agent 
 - **Curves:** test task loss, success rate and success-and-collision-free rate, vs evaluations
   (Phase 3: rollouts) and vs wall-clock seconds (compilation excluded; Phase 2 also excludes its
   validation checkpoints). The median over seeds / starts / maps with the spread; a run holds its last
-  value until the group's last run ends.
+  value until the group's last run ends. The task loss axis is logarithmic (the first random rules of
+  Phase 1 can be a hundred times worse than the final ones).
+- **Steps and markers:** Phases 1 and 2 are steps (the rule a run holds changes only when a better one
+  is found); a marker sits at each checkpoint (its median position over runs), the points actually
+  tested. Phase 3 joins its few budgets with straight lines. A batch method whose evaluations finish
+  together (one Diffusion Evolution generation) shows as markers at one wall-clock time.
 - **References:** the hand-tuned rule (Phases 1, 2) and the zero-shot starts U-0, A-0 (Phase 3), dashed.
 - **Cost:** one test evaluation per distinct rule: checkpoints at which a run's best rule has not
   changed share one cached evaluation.
@@ -252,9 +257,16 @@ Measured on a 4-core CPU container:
 | `generalization`, `SCOPE=all` on the same 20 runs | about 14.5 min |
 | a redraw with `--from` (every evaluation cached) | 1 s |
 | `pi` (reads the sweep, no simulation) | seconds |
+| `progress`: one rule on test_id (100 episodes, 30 agents) | about 3 s |
+| `progress` on a small Exp1 (10 runs, budget 40) + Exp2 (10 runs) + Exp3: 161 checkpoints, 68 distinct rules | about 4 min (8.6 min when every checkpoint was evaluated) |
+| `timeline` on the same invocations: 67 rules (Phase 3: every map's rules on its evaluation episodes) | about 1.3 min |
+| `psweep`, one `partially_informed.sh` invocation (42 rule × split evaluations) | about 70 s |
 
 A full Exp1 (25 runs) and Exp2 (24 runs) at `SCOPE=all` takes about 35–40 min; the N = 100 scale
-splits are the most expensive. `--quick` or `SCOPE=selected` cut it to one run per group.
+splits are the most expensive. `--quick` or `SCOPE=selected` cut it to one run per group. `progress`
+costs one test evaluation per distinct best-so-far rule: at most `PROGRESS_POINTS` per run, usually
+fewer (a run's best rule changes less and less often), so about 10–15 min for a full Exp1 + Exp2;
+`PROGRESS_POINTS=5` halves it.
 
 ## 6. Tests
 

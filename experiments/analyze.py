@@ -735,7 +735,7 @@ def cmd_progress(args) -> Path | None:
                     refs.append((name, color, ls, {k: float(np.median([z[k] for z in zero])) for k in PROGRESS_KEYS}))
             path = AF.progress_figure(groups, refs, out / f"progress_phase3_{sname}.png",
                                       f"Phase 3 (Exp3 `{tags[3]}`) on {sname}: fine-tuning, evaluation episodes, "
-                                      "median over maps", "fine-tuning budget (rollouts)")
+                                      "median over maps", "fine-tuning budget (rollouts)", steps=False)
             lines.append(f"- [`{path.name}`]({path.name}): Phase 3 on `{sname}`: each fine-tuning method's rule "
                          "at every budget, on the maps' held-out evaluation episodes, vs rollouts and wall-clock "
                          "seconds (median over maps); dashed: the zero-shot starts")

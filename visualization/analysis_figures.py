@@ -1,4 +1,5 @@
-"""Figures of experiments.analyze: the generalization gap, Figure 4 (with T-Scale) and Figure 9.
+"""Figures of experiments.analyze: the generalization gap, Figure 4 (with T-Scale), Figure 9, the loss and
+success curves along optimization (progress) and over simulation time (timeline), and the p-sweep.
 
 Same conventions as visualization.figures (dataviz skill): hue = entity in the palette's fixed order,
 references in gray and dashed, one y-axis per panel, legends always, text in text inks. A value over
@@ -21,6 +22,15 @@ from visualization.collect import REFERENCE  # noqa: E402
 from visualization.figures import SURFACE, TEXT, TEXT_2, fig_legend, save, style  # noqa: E402
 
 SETTING_NAMES = {"fixed_area": "fixed area", "fixed_density": "fixed density"}
+
+
+def log_loss_axis(ax) -> None:
+    """A logarithmic task-loss axis with plain tick labels (1, 2, 5 per decade): a failing rule can sit
+    orders of magnitude above the rest."""
+    ax.set_yscale("log")
+    ax.yaxis.set_major_locator(ticker.LogLocator(subs=(1.0, 2.0, 5.0)))
+    ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_minor_formatter(ticker.NullFormatter())
 
 
 def spread(vals) -> tuple[float, float, float]:
@@ -212,11 +222,21 @@ PROGRESS_METRICS = (("task_loss", "test task loss"), ("success_rate", "success r
                     ("success_and_collision_free", "success & collision-free"))
 
 
-def progress_figure(groups: list, refs: list, path: Path, title: str, x_label: str) -> Path:
-    """Rows: test task loss, success rate, success-and-collision-free; columns: vs effort, vs wall-clock.
+def _linear_on_grid(x, y, grid, until: float) -> np.ndarray:
+    """Straight lines between the points, the last value held until `until`; NaN outside [x[0], until]."""
+    x, y, grid = np.asarray(x, float), np.asarray(y, float), np.asarray(grid, float)
+    out = np.interp(grid, x, y)
+    return np.where((grid < x[0] * (1 - 1e-9)) | (grid > until * (1 + 1e-9)), np.nan, out)
+
+
+def progress_figure(groups: list, refs: list, path: Path, title: str, x_label: str, steps: bool = True) -> Path:
+    """Rows: test task loss (log), success rate, success-and-collision-free; columns: vs effort, vs wall-clock.
 
     groups: (name, colour, line style, [per run {"evals": [..], "seconds": [..], metric: [..]}]): the median
     over runs with the spread, each run holding its value until the group's last run ends (figures.band).
+    steps: the best-so-far rule holds between checkpoints (Phases 1, 2); else straight lines between the
+    points (Phase 3's few fine-tuning budgets). A marker sits at each checkpoint (its median position over runs),
+    so a run whose evaluations all finish at once (one generation) still shows.
     refs: (name, colour, line style, {metric: value} or None), horizontal.
     """
     from visualization.figures import band, on_grid
@@ -228,14 +248,21 @@ def progress_figure(groups: list, refs: list, path: Path, title: str, x_label: s
             ax = axes[i, j]
             for name, color, ls, curves in groups:
                 end = max(max(c[xk]) for c in curves)
-                grid = np.linspace(0, end if end > 0 else 1.0, 240)
-                rows = np.vstack([on_grid(c[xk], c[mk], grid, end) for c in curves])
-                band(ax, grid, rows, color, ls, name if (i, j) == (0, 0) else None, lw=1.8)
+                k = min(len(c[xk]) for c in curves)
+                marks = np.median(np.array([c[xk][:k] for c in curves], dtype=np.float64), axis=0)
+                grid = np.union1d(np.linspace(0, end if end > 0 else 1.0, 240), marks)
+                read = on_grid if steps else _linear_on_grid
+                rows = np.vstack([read(c[xk], c[mk], grid, end) for c in curves])
+                med = band(ax, grid, rows, color, ls, name if (i, j) == (0, 0) else None, lw=1.8)
+                at = med[np.searchsorted(grid, marks)]
+                ax.plot(marks, at, ls="", marker="o", ms=4, color=color, mec=SURFACE, mew=0.8, zorder=3)
             for name, color, ls, values in refs:
                 if values is not None:
                     ax.axhline(values[mk], color=color, lw=1.2, ls=(0, (4, 3)) if ls == "--" else ls,
                                label=name if (i, j) == (0, 0) else None)
-            if mk != "task_loss":
+            if mk == "task_loss":
+                log_loss_axis(ax)
+            else:
                 ax.set_ylim(-0.04, 1.04)
             style(ax, xlabel if i == len(PROGRESS_METRICS) - 1 else "", mlabel if j == 0 else "",
                   f"{mlabel} vs {'effort' if xk == 'evals' else 'wall-clock'}")
@@ -269,10 +296,7 @@ def timeline_figure(columns: list, path: Path) -> Path:
             for name, color, ls, c in entries:
                 ax.plot(c["t"], c[mk], color=color, lw=1.8, ls=(0, (4, 3)) if ls == "--" else ls, label=name)
             if mk == "loss":
-                ax.set_yscale("log")
-                ax.yaxis.set_major_locator(ticker.LogLocator(subs=(1.0, 2.0, 5.0)))
-                ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))
-                ax.yaxis.set_minor_formatter(ticker.NullFormatter())
+                log_loss_axis(ax)
             else:
                 ax.set_ylim(-0.04, 1.04)
             style(ax, "simulation time t (s)" if i == len(TIMELINE_METRICS) - 1 else "", mlabel if j == 0 else "",
